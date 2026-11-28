@@ -109,11 +109,44 @@ function renderPlanner(r){
       });item.append(b);}
     target.append(item);
   }
+  const plan=r.advisory_task_plan;
+  if(plan){
+    const panel=document.createElement('details');panel.id='plannerTaskPlan';panel.className='dd-message';
+    const heading=document.createElement('summary');heading.textContent='查看相关机理的诊断任务规划';panel.append(heading);
+    const note=document.createElement('p');note.className='dd-note';note.textContent='仅供人工审核的上游关系与证据需求；不是自动执行计划或真实因果判定。';panel.append(note);
+    if(plan.status!=='REVIEW_REQUIRED'){
+      const reason=document.createElement('p');reason.textContent='当前关系图不足以形成无环审核任务，请先澄清机理。';panel.append(reason);
+    }else{
+      const sourceById=new Map((plan.evidence_catalog||[]).map(e=>[e.id,e.text]));
+      const order=new Map(plan.tasks.map((t,i)=>[t.id,i+1]));
+      const list=document.createElement('ol');
+      for(const t of plan.tasks){
+        const li=document.createElement('li');
+        const title=document.createElement('strong');
+        title.textContent=t.type==='review_relation'?
+          '核对关系：'+t.relation.driver+' → '+t.relation.response+'（'+(t.relation.kind==='tracking_difference'?'跟踪':'经验响应')+'）':
+          '核对证据充分性与后续验证需求';
+        li.append(title);
+        const requirement=document.createElement('p');requirement.className='dd-note';
+        const steps=(t.depends_on||[]).map(id=>order.get(id)).filter(Number.isInteger);
+        requirement.textContent=(steps.length?'依赖步骤 '+steps.join('、')+'；':'')+
+          (t.type==='review_relation'?'核对参量、单位、方向与适用工况；确认后才考虑 autogen 单关系建模。':
+          '检查正常训练、校准与验证证据；DOR 当前可用于已确认关系的后续校准，不会自动复测。');
+        li.append(requirement);
+        if(t.evidence&&t.evidence.length){
+          const quote=document.createElement('p');quote.className='dd-note';quote.textContent='原文依据：'+t.evidence.map(id=>id+' '+(sourceById.get(id)||'')).join(' ｜ ');li.append(quote);
+        }
+        list.append(li);
+      }
+      panel.append(list);
+    }
+    target.append(panel);
+  }
   for(const q of r.questions){const item=document.createElement('div');item.className='dd-message';const p=document.createElement('p');p.textContent=q.question;item.append(p);evidenceText(item,q.evidence);$('plannerQuestions').append(item);}
   if(r.questions.length){const p=document.createElement('p');p.className='dd-note';p.textContent='请把回答补充到机理描述后重新规划；不会把整个历史对话再次发送。';$('plannerQuestions').append(p);}
   const u=r.usage||{},a=r.current_usage||{};
   const fmt=x=>Number.isInteger(x)?String(x):'未返回';
-  $('plannerUsage').textContent=(r.route==='LOCAL_UNIQUE_PROPOSAL'?'本地唯一候选检索；':r.route&&r.route.startsWith('LOCAL_')?'本地检查/澄清；':'')+(r.cache_hit?'复用相同输入的短时缓存；本次新生成0次。':'本次模型生成'+r.generation_calls+'次。')+' 输入 Token '+fmt(a.input_tokens)+'；输出 Token '+fmt(a.output_tokens)+'；服务端缓存 Token '+fmt(a.cached_input_tokens)+(r.cache_hit?'；原请求输入 '+fmt(u.input_tokens)+' / 输出 '+fmt(u.output_tokens):'')+'。';
+  $('plannerUsage').textContent=(r.route==='LOCAL_UNIQUE_PROPOSAL'?'本地唯一候选检索；':r.route==='LOCAL_CATALOG_GOAL_PROPOSAL'?'领域术语精确映射；':r.route&&r.route.startsWith('LOCAL_')?'本地检查/澄清；':'')+(r.cache_hit?'复用相同输入的短时缓存；本次新生成0次。':'本次模型生成'+r.generation_calls+'次。')+' 输入 Token '+fmt(a.input_tokens)+'；输出 Token '+fmt(a.output_tokens)+'；服务端缓存 Token '+fmt(a.cached_input_tokens)+(r.cache_hit?'；原请求输入 '+fmt(u.input_tokens)+' / 输出 '+fmt(u.output_tokens):'')+'。';
 }
 async function plannerStatus(){
   try{plannerConfig=await api('/api/v2/diagnostic-design/planner-status');

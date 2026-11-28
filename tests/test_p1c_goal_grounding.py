@@ -110,3 +110,19 @@ def test_catalog_goal_linking_on_frozen_m01():
     assert route=="LOCAL_CATALOG_GOAL_PROPOSAL"
     candidates,_=r.resolve(prepared,raw,m,e,c)
     assert [x["relation"] for x in candidates if x["status"]=="REVIEW_REQUIRED"]==case["expected"]
+
+
+def test_advisory_plan_grounded_original_text_and_hash(monkeypatch):
+    from scripts.server import diagnostic_mechanism_planner as p
+    from tests.test_diagnostic_mechanism_planner import metadata
+    monkeypatch.setenv("AAS_PLANNER_STRATEGY","adaptive")
+    monkeypatch.setenv("AAS_PLANNER_PROVIDER","disabled")
+    m=metadata()
+    result=p.plan(m,use_cache=False)
+    plan=result["advisory_task_plan"]
+    assert result["generation_calls"]==0 and plan["status"]=="REVIEW_REQUIRED"
+    assert plan["input_sha256"]==result["input_sha256"]
+    ev=p.clauses(p.normalize(m)["mechanism"])
+    assert plan["evidence_catalog"]==[{"id":sid,"text":source} for sid,source in ev.items()]
+    assert plan["plan_sha256"]==p.digest({k:v for k,v in plan.items() if k!="plan_sha256"})
+    assert not plan["execution_authorized"]

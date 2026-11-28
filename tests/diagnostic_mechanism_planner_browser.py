@@ -33,6 +33,16 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         expect(f.locator("#plannerAsk")).to_be_enabled(timeout=15000)
         f.locator("#plannerAsk").click();expect(f.locator("#plannerResults")).to_be_visible(timeout=15000)
         expect(f.locator("#plannerUsage")).to_contain_text("输入 Token 713")
+        if strategy=="retrieval":
+            panel=f.locator("#plannerTaskPlan")
+            expect(panel).to_be_visible()
+            panel.locator("summary").click()
+            expect(panel).to_contain_text("rw_speed → rw_temp")
+            expect(panel).to_contain_text("原文依据")
+            expect(panel).to_contain_text("不会自动复测")
+            expect(panel.locator("ol > li")).to_have_count(2)
+        else:
+            expect(f.locator("#plannerTaskPlan")).to_have_count(0)
         f.locator("#plannerPanel").scroll_into_view_if_needed();page.screenshot(path=str(evidence/"01-proposed-relation-fixture.png"))
         f.locator("#plannerAsk").click()
         expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
@@ -45,6 +55,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         f.locator("#relationConfirmed").check()
         # A change to a factual input invalidates the previous approved proof.
         f.locator("#goal").fill("另一个检测目标");expect(f.locator("#relationConfirmed")).not_to_be_checked()
+        expect(f.locator("#plannerTaskPlan")).to_have_count(0)
         f.locator("#goal").fill(m["goal"])
         f.locator("#plannerAsk").click();expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
         f.get_by_role("button",name="采用此建议（仍需确认）").click()

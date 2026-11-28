@@ -306,7 +306,15 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
         # and execution contracts remain unchanged.
         if len(candidates)==1 and candidates[0]["status"]=="REVIEW_REQUIRED":
             result["upstream_evidence"]=r.diagnostic_subgraph(prepared,normalized,candidates[0]["relation"]["response"])
-            result["advisory_task_plan"]=r.diagnostic_task_plan(prepared,normalized,candidates[0]["relation"]["response"])
+            advisory=r.diagnostic_task_plan(prepared,normalized,candidates[0]["relation"]["response"])
+            # Evidence references are resolved from this request's original
+            # source, never generated or fetched from an untrusted plan.
+            ids={sid for task in advisory["tasks"] for sid in task.get("evidence",[])}
+            if not ids.issubset(ev):raise ValueError("诊断任务引用无效原文证据")
+            advisory["evidence_catalog"]=[{"id":sid,"text":source} for sid,source in ev.items() if sid in ids]
+            advisory["input_sha256"]=result["input_sha256"]
+            advisory["plan_sha256"]=digest(advisory)
+            result["advisory_task_plan"]=advisory
         with _LOCK:
             _CACHE[key]={"created":time.monotonic(),"result":result};_CACHE.move_to_end(key);_purge()
         return result
