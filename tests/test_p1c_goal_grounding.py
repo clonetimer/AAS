@@ -67,6 +67,7 @@ def test_advisory_task_dag_dependency_order_and_no_execution():
     p["options"].append({"id":"R3","kind":"affine_response","driver":"C2","response":"C3","evidence":["S3"]})
     plan=r.diagnostic_task_plan(p,m,"pressure_out")
     assert plan["status"]=="REVIEW_REQUIRED" and plan["generation_calls"]==0
+    assert plan["schema"]=="AAS-ADVISORY-TASK-DAG/2"
     tasks=plan["tasks"]
     assert [t["id"] for t in tasks]==["review:R1","review:R3","review:R2","review:evidence"]
     assert tasks[1]["depends_on"]==["review:R1"]
