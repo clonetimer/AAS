@@ -31,6 +31,7 @@ MAX_CELL = 2048
 MIN_ROLE_ROWS = 20
 SCHEMA = 'AAS-DIAGNOSTIC-DESIGN-P0/1'
 ROLES = ('train', 'calibration', 'validation', 'final')
+ROLE_NAMES = {'train':'训练','calibration':'校准','validation':'开发验证','final':'最终留出'}
 MISSING = frozenset(('', 'na', 'n/a', 'null', 'none', 'nan'))
 _ID = re.compile(r'^[0-9a-f]{32}$')
 # Explicit confirmation is still mandatory: names cannot prove observability.
@@ -307,24 +308,29 @@ def audit(raw,filename,request):
               'rows':count,'start_time':time_values[a] if count else None,'end_time':time_values[b-1] if count else None,
               'normal':lab.count(0),'abnormal':lab.count(1),'unknown':lab.count(None),'embargo_excluded':a-initial}
         if count<MIN_ROLE_ROWS:
-            blockers.append('{}：隔离后仅 {} 行，至少需要 {} 行（仅为初步数据检查，不代表独立样本数）。'.format(role,count,MIN_ROLE_ROWS))
+            blockers.append('{}：隔离后仅 {} 行，至少需要 {} 行（仅为初步数据检查，不代表独立样本数）。'.format(ROLE_NAMES[role],count,MIN_ROLE_ROWS))
         if role in ('train','calibration') and label and (item['abnormal'] or item['unknown']):
-            blockers.append('{} 含异常或未知标签，正常学习/校准数据不合格。请准备可信正常的早期时段。'.format(role))
+            blockers.append('{} 含异常或未知标签，正常学习/校准数据不合格。请准备可信正常的早期时段。'.format(ROLE_NAMES[role]))
         if context and count:
             vals={row[h.index(context)] for row in r[a:b]}
             item['context_count']=len(vals)
             if role=='train':ctx_seen=vals
             else:
                 item['unseen_context_count']=len(vals-ctx_seen)
-                if vals-ctx_seen:warnings.append('{} 出现训练未覆盖工况，后续需限制适用范围。'.format(role))
+                if vals-ctx_seen:warnings.append('{} 出现训练未覆盖工况，后续需限制适用范围。'.format(ROLE_NAMES[role]))
         if count:prev_end=ts[b-1]
         ranges.append(item)
     if not label:
         warnings.append('无真值标签。需人工确认训练和校准时段可信正常；后续只能评价正常参考和无标签推理，不能报告实测漏诊率。')
     elif any(x['unknown'] for x in ranges[2:]):
         warnings.append('验证或最终留出含未知标签，不能将其当作正常或计算完整漏诊率。')
-    if label and not any(x['abnormal'] for x in ranges[2:]):
-        warnings.append('留出数据未见已标注异常，不能证明异常召回能力。')
+    if label:
+        for item in ranges[2:]:
+            title=ROLE_NAMES[item['role']]
+            if item['normal']==0:
+                warnings.append(title+'缺少已标注正常样本，不能验证该时段的误报率。')
+            if item['abnormal']==0:
+                warnings.append(title+'缺少已标注异常样本，不能验证该时段的漏报率或异常召回。')
     clean_config={'equipment':equip,'goal':goal,'mechanism':mechanism,'time_column':tcol,'time_mode':mode,
         'timezone':offset if mode=='iso8601' else '', 'label_column':label,'context_column':context,
         'observations':[{'name':x['name'],'unit':x['unit'].strip()} for x in features],

@@ -39,7 +39,7 @@
 </form>
 <section class="dd-panel" id="auditPanel" hidden>
 <h2>3. 审查并冻结数据方案</h2>
-<p id="auditSummary" role="status"></p>
+<p id="auditSummary" role="status"></p><p class="dd-note">训练：学习正常行为；校准：确定报警参考；开发验证：比较实际效果；最终留出：选定方案后才用于独立时间段检验。</p>
 <div class="dd-table-scroll"><table><thead><tr><th>用途</th><th>数据行</th><th>起止时间</th><th>正常 / 异常 / 未知</th><th>隔离排除</th></tr></thead><tbody id="roleRows"></tbody></table></div>
 <div id="messages" aria-live="polite"></div>
 <label class="dd-check"><input id="normalConfirmed" type="checkbox">我已核实训练、校准时段为可信正常运行；理解时间隔离不代表统计独立。</label>

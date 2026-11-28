@@ -164,3 +164,12 @@ def test_real_http_auth_origin_audit_freeze(tmp_path):
         assert call('/api/v2/diagnostic-design/projects')['projects'][0]['id']==p['id']
         with pytest.raises(HTTPError) as e:call('/api/v2/diagnostic-design/project?id=../secret')
         assert e.value.code==400
+
+
+def test_each_heldout_role_requires_class_support_for_rates():
+    raw=csv_data();a=d.audit(raw,'flight.csv',request(raw))
+    assert any('最终留出缺少已标注正常样本' in x for x in a['plan']['warnings'])
+    assert any('开发验证出现训练未覆盖工况' in x for x in a['plan']['warnings'])
+    raw=csv_data().replace(b',1\n',b',0\n');a=d.audit(raw,'flight.csv',request(raw))
+    assert any('开发验证缺少已标注异常样本' in x for x in a['plan']['warnings'])
+    assert any('最终留出缺少已标注异常样本' in x for x in a['plan']['warnings'])
