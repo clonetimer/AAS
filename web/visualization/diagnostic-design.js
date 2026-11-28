@@ -180,6 +180,41 @@ $('documentPlan').addEventListener('click',async()=>{
   }catch(e){if(epoch===documentEpoch)setStatus('documentStatus',e.message,true);}
   finally{button.disabled=false;}
 });
+let activeDiscoveryEpoch=0;
+function clearActiveDiscovery(){
+  activeDiscoveryEpoch++;$('activeDiscoveryResults').replaceChildren();$('activeDiscoveryStatus').textContent='';
+}
+for(const id of ['activeDiscoveryFile','activeDiscoveryAuthorized','goal','equipment','file']){
+  $(id).addEventListener('change',clearActiveDiscovery);
+}
+$('activeDiscoveryRun').addEventListener('click',async()=>{
+  clearActiveDiscovery();
+  const epoch=activeDiscoveryEpoch,button=$('activeDiscoveryRun'),file=$('activeDiscoveryFile').files[0];
+  if(!file||!file.size||file.size>2000000||!$('activeDiscoveryAuthorized').checked){
+    setStatus('activeDiscoveryStatus','请选择 2 MB 以内的已授权离线仿真证据文件。',true);return;
+  }
+  button.disabled=true;setStatus('activeDiscoveryStatus','正在计算候选机理后验与信息增益…');
+  try{
+    // Send original JSON bytes to preserve server-side duplicate-key checks.
+    const result=await api('/api/v2/diagnostic-design/active-discovery',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:file});
+    if(epoch!==activeDiscoveryEpoch)return;
+    const out=$('activeDiscoveryResults'),advice=result.advisory;
+    const states={UNIQUE_SUPPORTED:'已有候选中存在受支持的唯一结构（尚未认证）',ALTERNATIVES:'仍有多个可信候选',UNIDENTIFIABLE:'当前证据无法区分机理',HYPOTHESIS_CLASS_INADEQUATE:'证据或候选空间不足'};
+    const text=document.createElement('p');text.textContent=states[advice.identifiability_status]||advice.status;out.append(text);
+    const list=document.createElement('ul');
+    for(const c of advice.candidate_structures){
+      const row=document.createElement('li');row.textContent=c.structure_id+'：'+(100*c.posterior_mass).toFixed(2)+'%（条件后验）';list.append(row);
+    }
+    out.append(list);
+    if(advice.next_experiment){
+      const next=document.createElement('p');next.textContent='建议优先获取离线证据：'+advice.next_experiment.experiment_id+'；成本 '+advice.next_experiment.cost+'（不自动执行）';out.append(next);
+    }else{const next=document.createElement('p');next.textContent='没有推荐的进一步实验，请核对候选空间或证据。';out.append(next);}
+    const note=document.createElement('p');note.className='dd-note';note.textContent='证据稳定性 '+advice.evidence_stability_status+'；输入 SHA-256 '+result.request_sha256+'。仿真来源与工况适用性未独立验证，不是故障诊断或机理认证。';out.append(note);
+    setStatus('activeDiscoveryStatus','离线数值分析完成；本次模型 Token 0。');
+  }catch(e){if(epoch===activeDiscoveryEpoch)setStatus('activeDiscoveryStatus',e.message,true);}
+  finally{button.disabled=false;}
+});
 function plannerButtons(){
   $('plannerAsk').disabled=plannerBusy||!plannerConfig||!(plannerConfig.assistant_available||plannerConfig.configured)||!inspected||
     (plannerConfig.provider==='openai'&&!plannerConfig.assistant_available&&!$('plannerCloudConsent').checked);

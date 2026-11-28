@@ -61,6 +61,15 @@
 <p id="plannerStatus" role="status" aria-live="polite"></p>
 <div id="plannerResults" hidden><div id="plannerCandidates"></div><div id="plannerQuestions"></div><p id="plannerUsage" class="dd-note"></p></div>
 </div>
+<details id="activeDiscovery" class="dd-result-note">
+<summary>机理仍有歧义？使用离线仿真证据（可选）</summary>
+<p class="dd-note">仅接受已准备好的 AAS 主动机理发现 JSON（最多 2 MB）：候选粒子、仿真样本与已获取的离线观测。不会读取当前遥测或留出集，不会执行实验，不会自动修改已确认机理。需安装可选 DOR/ISGN 运行组件。</p>
+<label>离线仿真证据文件<input id="activeDiscoveryFile" type="file" accept=".json,application/json"></label>
+<label class="dd-check"><input id="activeDiscoveryAuthorized" type="checkbox">我确认有权使用这些仿真证据，不含真实故障标签、最终留出或隐藏机理真值。</label>
+<button type="button" id="activeDiscoveryRun">分析机理歧义与下一证据需求</button>
+<p id="activeDiscoveryStatus" role="status" aria-live="polite"></p>
+<div id="activeDiscoveryResults"></div>
+</details>
 <h3>让设备机理参与检测（可选）</h3>
 <p class="dd-note">可采用助手建议，或手动从已选参量中确认一条同时刻关系。暂不支持只适用部分工况或有动态滞后的关系。若不能确认，请保留仅数据驱动检测。</p>
 <label>关系类型<select id="relationKind"><option value="">不使用机理候选</option><option value="tracking_difference">指令与测量应该接近（同单位）</option><option value="affine_response">响应随输入变化（从正常数据学习）</option></select></label>

@@ -42,6 +42,7 @@ jobs:
           mkdir -p evidence
           git rev-parse HEAD > evidence/revision.txt
           python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
+          python -m scripts.server.diagnostic_active_discovery --prepare-dor upstream/dor --providers runtime/diagnostic_discovery
           python -m venv runtime/design-python
           python - <<'PY'
           import os,sys,subprocess
@@ -52,7 +53,7 @@ jobs:
           subprocess.check_call([str(exe),'-m','pip','check'])
           (root/'evidence/provider-pip-freeze.txt').write_bytes(subprocess.check_output([str(exe),'-m','pip','freeze']))
           with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as f:
-              f.write('AAS_DESIGN_PYTHON='+str(exe)+'\nAAS_DESIGN_PROVIDER_ROOT='+str(root/'runtime/diagnostic_design')+'\n')
+              f.write('AAS_DESIGN_PYTHON='+str(exe)+'\nAAS_DESIGN_PROVIDER_ROOT='+str(root/'runtime/diagnostic_design')+'\nAAS_DISCOVERY_PROVIDER_ROOT='+str(root/'runtime/diagnostic_discovery')+'\n')
           PY
       - uses: actions/setup-python@v5
         with:
@@ -63,7 +64,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/test_p1c_dor_bridge.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python -m pytest -q tests/test_p1c_active_discovery.py tests/test_p1c_dor_bridge.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python -m scripts.benchmark_p1c_active_discovery --output evidence/active-discovery-comparison.json
           python - <<'PY'
           import shutil
           shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
