@@ -3,7 +3,6 @@ import math
 import os
 import pytest
 from scripts.server import diagnostic_lagged_solver as solver
-from tests.diagnostic_mechanism_planner_browser import metadata
 from tests.diagnostic_design_http_fixture import design_http_server
 from urllib.request import build_opener,HTTPCookieProcessor,Request
 from urllib.error import HTTPError
