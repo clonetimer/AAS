@@ -120,6 +120,30 @@ def prepare(meta,ev,ch):
     schema=p.obj({"choice":p.enum([o["id"] for o in options]+["NONE"])})
     return {**base,"options":options,"schema":schema,"messages":[{"role":"system","content":SYSTEM},{"role":"user","content":p.compact(payload)}]}
 
+def _goal_match(prepared,meta):
+    """Select only an explicitly named response channel from a unique option.
+
+    No physical inference, fuzzy similarity or synonym expansion. A negative
+    goal, driver-only mention, or multiple channel targets cannot be selected.
+    """
+    goal=meta["goal"]
+    if re.search(r"不是|而非|排除|避免|不要|非.*任务|not\s+.*(?:task|goal)|except|exclude|without",goal,re.I):
+        return None
+    options=prepared["options"]
+    if len(options)<2:return None
+    obs=meta["observations"]
+    mentions={c["name"] for c in obs if _hit(c["name"],goal)}
+    if not mentions:return None
+    names={"C"+str(i+1):c["name"] for i,c in enumerate(obs)}
+    matched=[o for o in options if names[o["response"]] in mentions]
+    if len(matched)!=1:return None
+    target=matched[0]
+    # An additional named input or output of another relation is ambiguous.
+    others={names[o[k]] for o in options if o is not target for k in ("driver","response")}
+    if mentions & others:return None
+    if names[target["driver"]] in mentions:return None
+    return {"choice":target["id"]}
+
 def route(prepared,meta,strategy,model_configured):
     """Triage by evidence, not model self-reported confidence."""
     if prepared["block"]:return "LOCAL_CLARIFICATION",None
@@ -128,6 +152,8 @@ def route(prepared,meta,strategy,model_configured):
         return "LOCAL_UNIQUE_PROPOSAL",{"choice":prepared["options"][0]["id"]}
     if re.search(r"未决定|尚未确定|优先级不明|不分优先|同时关注|均需|都要|no priority|undecided",meta["goal"],re.I):
         return "LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"}
+    grounded=_goal_match(prepared,meta)
+    if grounded is not None:return "LOCAL_GOAL_GROUNDED_PROPOSAL",grounded
     if not model_configured:return "LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"}
     return "LLM_SHORTLIST_SELECTION",None
 
