@@ -7,7 +7,7 @@
     "held_out_truth_loaded": false,
     "true_structure_loaded": false
   },
-    "hypothesis": {
+  "hypothesis": {
     "id": "H2",
     "family": "lagged_response",
     "driver": {
@@ -34,7 +34,26 @@
     ],
     "signal_codes": [
       "lag_response"
-    ]
+    ],
+    "simulator_contract": {
+      "adapter": "NEW_SOLVER_ADAPTER_REQUIRED",
+      "inputs": [
+        "time_history",
+        "sampling_interval",
+        "lagged_input_output_pairs"
+      ],
+      "outputs": [
+        "lag_response"
+      ],
+      "assumptions": [
+        "time_history"
+      ],
+      "requires_operator_model_review": true,
+      "requires_simulation_bank": true,
+      "ready_for_isgn": false
+    },
+    "proposal_is_evidence": false,
+    "execution_authorized": false
   },
   "source_evidence": [
     {
