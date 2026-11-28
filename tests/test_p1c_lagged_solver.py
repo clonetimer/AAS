@@ -1,0 +1,123 @@
+import copy
+import math
+import os
+import pytest
+from scripts.server import diagnostic_lagged_solver as solver
+from tests.diagnostic_mechanism_planner_browser import metadata
+from tests.diagnostic_design_http_fixture import design_http_server
+from urllib.request import build_opener,HTTPCookieProcessor,Request
+from urllib.error import HTTPError
+import json
+
+def _series(delay,phase,steps=72):
+    u=[0.45*math.sin(.11*t+phase)+.22*math.cos(.047*t+phase*.7)+(0.18 if t>24+int(phase*2) else 0.0) for t in range(steps)]
+    y=[];prev=0.0
+    for t in range(steps):
+        delayed=u[t-delay] if t>=delay else 0.0
+        prev=.1+.76*prev+.21*delayed+.002*math.sin(.31*t+phase)
+        y.append(prev)
+    return u,y
+
+def fixture():
+    train=[]
+    for i,phase in enumerate((0.0,.7,1.4,2.1)):
+        u,y=_series(2,phase)
+        train.append({"sequence_id":"normal_"+str(i),"role":"TRAIN_NORMAL_SIMULATION",
+                      "time_s":[round(.1*t,6) for t in range(len(u))],"input":u,"output":y})
+    weak=[0.0]*8+[.25]*40+[0.0]*24
+    strong=[0.0]*8+[2.0]*24+[-1.0]*16+[0.0]*24
+    _,observed=_series(2,.3)
+    return {
+        "schema":solver.SCHEMA,"authorized":True,"source":"OPERATOR_DECLARED_SIMULATION_REPLAY",
+        "truth_quarantine":{"truth_channels_allowed":False,"held_out_truth_loaded":False,"true_structure_loaded":False},
+        "hypothesis_expansion_sha256":"a"*64,
+        "hypothesis":{"id":"H2","family":"lagged_response",
+            "driver":{"id":"C1","name":"input_u","unit":"V"},
+            "response":{"id":"C2","name":"output_y","unit":"degC"},
+            "support_status":"HYPOTHESIS_ONLY","scope":"lagged",
+            "evidence":[{"id":"S1","text":"响应相对于输入存在可观察的时间滞后。"}],
+            "contradictions":[],"assumption_codes":["time_history"],"signal_codes":["lag_response"]},
+        "source_evidence":[{"id":"S1","text":"响应相对于输入存在可观察的时间滞后。"}],
+        "training_sequences":train,"max_delay_samples":3,
+        "experiments":[
+            {"experiment_id":"calibration_replay","input_profile":weak,"initial_input":0.0,"initial_output":0.0,
+             "repeats":1,"unit_cost":.2,"execution_mode":"OFFLINE_REPLAY","safety_eligible":True,
+             "observed_output":observed,"observation_role":"SIMULATION_REPLAY_CALIBRATION"},
+            {"experiment_id":"weak","input_profile":weak,"initial_input":0.0,"initial_output":0.0,
+             "repeats":1,"unit_cost":1.0,"execution_mode":"SIMULATION","safety_eligible":True},
+            {"experiment_id":"strong","input_profile":strong,"initial_input":0.0,"initial_output":0.0,
+             "repeats":1,"unit_cost":1.0,"execution_mode":"SIMULATION","safety_eligible":True}
+        ],
+        "remaining_budget":2.0
+    }
+
+def test_lagged_solver_builds_evidence_bound_isgn_bank():
+    request=fixture()
+    active,receipt=solver.build_active_request(request)
+    assert receipt["model"]==solver.MODEL_ID
+    assert receipt["hypothesis_expansion_sha256"]=="a"*64
+    assert receipt["hypothesis_space_coverage_complete"] is False
+    assert receipt["training_sequences"]==4
+    assert len(receipt["delay_structures"])>=2
+    assert {x["delay_samples"] for x in receipt["delay_structures"]}.issubset({0,1,2,3})
+    assert len(active["particles"])==receipt["particle_count"]<=16
+    assert len(active["bank"])==len(active["particles"])*3
+    assert len(active["observations"])==1
+    assert all(len(s)==8 for row in active["bank"] for s in row["samples"])
+    assert all(row["execution_mode"]!="LIVE" for row in active["experiments"])
+
+def test_lagged_solver_actual_pinned_isgn_and_dor(tmp_path):
+    if not os.environ.get("AAS_DISCOVERY_PROVIDER_ROOT"):
+        pytest.skip("optional exact-source runtime not prepared")
+    result=solver.run_solver(tmp_path,fixture())
+    assert result["schema"]==solver.RESULT_SCHEMA
+    assert result["active_discovery"]["provider_commit"]=="604fea653fb9f3f640ac2693496fff24d5dcd097"
+    assert result["active_discovery"]["observations_used"]==1
+    assert result["active_discovery"]["generation_calls"]==0
+    assert result["active_discovery"]["input_tokens"]==result["active_discovery"]["output_tokens"]==0
+    assert result["active_discovery"]["execution_authorized"] is False
+    assert result["solver_receipt"]["model"]==solver.MODEL_ID
+    assert result["solver_receipt"]["hypothesis_space_coverage_complete"] is False
+    assert result["active_discovery"]["advisory"]["identifiability_status"]!="UNIQUE_SUPPORTED"
+    assert result["execution_authorized"] is False and result["diagnosis_claim_allowed"] is False
+    # Raw training sequences and raw output vectors are not copied into the receipt.
+    assert "training_sequences" not in result["solver_receipt"]
+    assert "observed_output" not in json.dumps(result["solver_receipt"])
+
+@pytest.mark.parametrize("mutate",[
+    lambda q:q["hypothesis"].update(family="hysteresis"),
+    lambda q:q["hypothesis"].update(assumption_codes=["normal_only"]),
+    lambda q:q["hypothesis"].update(scope="all"),
+    lambda q:q["hypothesis"].update(evidence=[{"id":"S99","text":"fabricated"}]),
+    lambda q:q["training_sequences"][0].update(role="FINAL_TEST"),
+    lambda q:q["training_sequences"][0]["time_s"].__setitem__(2,99.0),
+    lambda q:q["experiments"][0].update(execution_mode="LIVE"),
+    lambda q:q["experiments"][0].update(observation_role="FINAL_TEST"),
+    lambda q:q.update(max_delay_samples=4),
+    lambda q:q["truth_quarantine"].update(true_structure_loaded=True),
+])
+def test_lagged_solver_refuses_out_of_contract_inputs(mutate):
+    request=fixture();mutate(request)
+    with pytest.raises((ValueError,TypeError)):
+        solver.build_active_request(request)
+
+def test_lagged_solver_http_endpoint_requires_auth_and_runs_real_solver(tmp_path):
+    if not os.environ.get("AAS_DISCOVERY_PROVIDER_ROOT"):
+        pytest.skip("optional exact-source runtime not prepared")
+    with design_http_server(tmp_path) as (url,_):
+        endpoint=url+"/api/v2/diagnostic-design/lagged-solver"
+        client=build_opener(HTTPCookieProcessor())
+        def post(path,payload):
+            raw=json.dumps(payload,ensure_ascii=False).encode()
+            with client.open(Request(path,data=raw,headers={"Content-Type":"application/json"}),timeout=90) as response:
+                return json.load(response)
+        with pytest.raises(HTTPError) as denied:post(endpoint,fixture())
+        assert denied.value.code==401
+        for op in ("setup","login"):
+            post(url+"/api/auth/"+op,{"username":"fixture-admin","password":"Fixture-password-123"})
+        result=post(endpoint,fixture())
+        assert result["solver_receipt"]["model"]==solver.MODEL_ID
+        assert result["active_discovery"]["generation_calls"]==0
+        assert result["execution_authorized"] is False
+        with pytest.raises(HTTPError) as invalid:post(endpoint,{**fixture(),"truth_quarantine":{"truth_channels_allowed":True,"held_out_truth_loaded":False,"true_structure_loaded":False}})
+        assert invalid.value.code==400
