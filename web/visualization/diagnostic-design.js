@@ -219,6 +219,50 @@ $('activeDiscoveryRun').addEventListener('click',async()=>{
   }catch(e){if(epoch===activeDiscoveryEpoch)setStatus('activeDiscoveryStatus',e.message,true);}
   finally{button.disabled=false;}
 });
+let laggedSolverEpoch=0;
+function clearLaggedSolver(){
+  laggedSolverEpoch++;$('laggedSolverResults').replaceChildren();$('laggedSolverStatus').textContent='';
+}
+for(const id of ['laggedSolverFile','laggedSolverAuthorized','file']){
+  $(id).addEventListener('change',clearLaggedSolver);
+}
+$('laggedSolverRun').addEventListener('click',async()=>{
+  clearLaggedSolver();
+  const epoch=laggedSolverEpoch,button=$('laggedSolverRun'),file=$('laggedSolverFile').files[0];
+  if(!file||!file.size||file.size>2000000||!$('laggedSolverAuthorized').checked){
+    setStatus('laggedSolverStatus','请选择 2 MB 以内、已授权且不含最终留出的仿真 JSON。',true);return;
+  }
+  button.disabled=true;setStatus('laggedSolverStatus','正在拟合一阶滞后候选并生成 ISGN 仿真银行…');
+  try{
+    const result=await api('/api/v2/diagnostic-design/lagged-solver',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:file});
+    if(epoch!==laggedSolverEpoch)return;
+    const out=$('laggedSolverResults'),receipt=result.solver_receipt,active=result.active_discovery,advice=active.advisory;
+    const summary=document.createElement('p');
+    summary.textContent='模型 '+receipt.model+'；正常训练序列 '+receipt.training_sequences+' 组；采样间隔 '+receipt.sample_interval_s+' s；粒子 '+receipt.particle_count+' 个。';
+    out.append(summary);
+    const list=document.createElement('ul');
+    for(const row of receipt.delay_structures){
+      const item=document.createElement('li');
+      item.textContent=row.structure_id+'：延迟 '+row.delay_samples+' 个采样点；'+row.particle_count+' 个参数粒子；训练 RMSE 中位数 '+row.median_train_rmse.toPrecision(4);
+      list.append(item);
+    }
+    out.append(list);
+    const state=document.createElement('p');
+    state.textContent='ISGN 可辨识性：'+advice.identifiability_status+'；证据稳定性：'+advice.evidence_stability_status+'。';
+    out.append(state);
+    if(advice.next_experiment){
+      const next=document.createElement('p');next.textContent='建议下一项离线证据：'+advice.next_experiment.experiment_id+'；估计成本 '+advice.next_experiment.cost+'（仅建议，不执行）。';out.append(next);
+    }else{
+      const next=document.createElement('p');next.textContent='当前没有满足正信息增益和预算门槛的下一项实验建议。';out.append(next);
+    }
+    const note=document.createElement('p');note.className='dd-note';
+    note.textContent='训练数据摘要 '+receipt.solver_request_sha256+'；模型 Token 0。该求解器仅覆盖一阶稳定 ARX 与有限整数延迟，未覆盖高阶、非线性和工况切换机理；不构成物理机理认证。';
+    out.append(note);
+    setStatus('laggedSolverStatus','求解器与 ISGN 离线计算完成；本次模型 Token 0。');
+  }catch(e){if(epoch===laggedSolverEpoch)setStatus('laggedSolverStatus',e.message,true);}
+  finally{button.disabled=false;}
+});
 let hypothesisBusy=false,hypothesisEpoch=0;
 function clearHypotheses(){
   hypothesisEpoch++;$('hypothesisResults').replaceChildren();$('hypothesisResults').hidden=true;
