@@ -161,6 +161,13 @@ $('documentPlan').addEventListener('click',async()=>{
       for(const task of plan.tasks){
         const item=document.createElement('li');
         item.textContent=task.type==='review_relation'?'核对 '+task.relation.driver+' → '+task.relation.response+'；原文 '+task.evidence.join('、'):'核对证据充分性与后续验证需求';
+        if(task.requirements){
+          for(const group of task.requirements){
+            const p=document.createElement('p');p.textContent=group.relation.driver+' → '+group.relation.response;
+            item.append(p);
+            for(const check of group.checks){const q=document.createElement('p');q.className='dd-note';q.textContent='• '+check.description;item.append(q);}
+          }
+        }
         list.append(item);
       }
       target.append(list);
@@ -236,6 +243,21 @@ function renderPlanner(r){
           (t.type==='review_relation'?'核对参量、单位、方向与适用工况；确认后才考虑 autogen 单关系建模。':
           '检查正常训练、校准与验证证据；DOR 当前可用于已确认关系的后续校准，不会自动复测。');
         li.append(requirement);
+        if(t.requirements&&t.requirements.length){
+          for(const group of t.requirements){
+            const heading=document.createElement('p');heading.className='dd-note';
+            heading.textContent=group.relation.driver+' → '+group.relation.response+'：证据核对清单';li.append(heading);
+            const checks=document.createElement('ul');
+            for(const check of group.checks){
+              const item=document.createElement('li');
+              item.textContent=check.description+'（需核对：'+check.evidence_roles.join('、')+'）';
+              checks.append(item);
+            }
+            li.append(checks);
+          }
+          const policy=document.createElement('p');policy.className='dd-note';
+          policy.textContent='缺少证据时请求人工补充；DOR 不会自动发起复测或改变数据。';li.append(policy);
+        }
         if(t.evidence&&t.evidence.length){
           const quote=document.createElement('p');quote.className='dd-note';quote.textContent='原文依据：'+t.evidence.map(id=>id+' '+(sourceById.get(id)||'')).join(' ｜ ');li.append(quote);
         }
