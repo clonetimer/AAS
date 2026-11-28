@@ -36,15 +36,6 @@ def source_files(source,destination,commit):
         p.write_bytes(git("cat-file","blob",blob,cwd=source));count+=1
     return count
 
-def write_demo(root):
-    # Same publicly described synthetic QA fixture shape. No original telemetry.
-    p=root/"web/visualization/diagnostic-design-example.csv"
-    with p.open("w",encoding="utf-8",newline="") as f:
-        w=csv.writer(f,lineterminator="\n");w.writerow(["time_s","rw_speed","rw_temp","mode","label"])
-        for i in range(480):
-            x=math.sin(i*.17);abnormal=int(i>=372)
-            w.writerow([i,x,25+2*x+.025*math.cos(i*.61)+.32*abnormal,"pointing",abnormal])
-
 def build(source,autogen,dor,output):
     if os.name!="nt" or sys.version_info[:2]!=(3,11):raise ValueError("Windows CPython 3.11 build host required")
     source=Path(source).resolve();output=Path(output).resolve()
@@ -89,7 +80,7 @@ def build(source,autogen,dor,output):
             p=root/name;p.write_bytes(git("show",commit+":deploy/windows/"+name,cwd=source))
         (root/"验证完整性.cmd").write_bytes(b'@echo off\r\n"%~dp0.python311\\python.exe" -B "%~dp0scripts\\verify_diagnostic_portable.py"\r\nif errorlevel 1 echo Verification failed.\r\npause\r\n')
         (root/"使用说明.txt").write_text("AAS 智能诊断便携版（离线研究候选）\n1. 完整解压到新的本机可写目录，双击 Start-AAS.cmd。\n2. 创建本机管理员账号，自动进入智能诊断设计。上传自有 CSV 或 Excel；首次可下载合成示例练习。\n3. 确认机理与参量、正常时段及数据划分；自动设计、锁定检验、下载模型、新遥测回放。\n4. 关闭网页不会停止服务；双击 Stop-AAS.cmd。备份前请停止服务，保留 datasets、configs、models、outputs。不要覆盖已有目录。\n无需安装 Python 或联网安装依赖。不含示例历史库、预置模型、PyTorch/torchvision；其他 AAS 功能未作本介质完整验收。仅 Windows x64，使用已安装浏览器；可能依赖系统 VC++ 运行库。Python 3.11.9 是固定旧版 Windows 运行时，正式发布前需安全维护审查。仅地面离线，不用于飞行控制。模型及派生数据须保密。\n",encoding="utf-8-sig")
-        write_demo(root)
+        if not (root/'web/visualization/diagnostic-design-example.csv').is_file():raise ValueError('missing synthetic example')
         (root/"runtime/provenance.json").write_text(json.dumps({"python_url":PYTHON_URL,"python_sha256":PYTHON_SHA,"wheel_hashes":receipt,"source_commit":commit,"provider_commits":{"autogen":AUTOGEN_COMMIT,"dor":DOR_COMMIT}},indent=2),encoding="utf-8")
         marker={"schema":"AAS-DIAGNOSTIC-PORTABLE/1","source_commit":commit,"provider_commits":{"autogen":AUTOGEN_COMMIT,"dor":DOR_COMMIT},"packages":required,"scope":"DIAGNOSTIC_DESIGN_ONLY","entries":{p.relative_to(root).as_posix():{"sha256":sha256_file(p),"bytes":p.stat().st_size} for p in sorted(root.rglob("*")) if p.is_file()}}
         (root/"portable-diagnostic.json").write_text(json.dumps(marker,ensure_ascii=False,indent=2),encoding="utf-8")

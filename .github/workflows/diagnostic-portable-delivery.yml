@@ -1,0 +1,65 @@
+name: P2-B Windows diagnostic portable delivery
+on:
+  push:
+    branches: ['feat/zero-code-diagnosis-p2b']
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
+          path: upstream/autogen
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/DOR
+          ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
+          path: upstream/dor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare acceptance tools on build host only
+        run: |
+          python -m pip install playwright==1.51.0 pytest==8.3.5 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6
+          python -m playwright install chromium
+      - name: Original Windows deployment regressions
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          python -m pytest -q tests/test_windows_deploy_scripts.py tests/test_windows_offline_package_builder.py tests/test_powershell_syntax.py tests/test_home_quick_access.py tests/test_local_service_control.py
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy delivery regression failed' }
+      - name: Build real portable ZIP with embedded interpreter and local wheel install
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force evidence,dist | Out-Null
+          python -m scripts.build_diagnostic_portable --source . --autogen upstream/autogen --dor upstream/dor --out dist/AAS-diagnostic-Windows-x64.zip --receipt evidence/build.json
+          if ($LASTEXITCODE -ne 0) { throw 'Portable build failed' }
+      - name: Actual production service + browser + restricted outbound probe + restart
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          python tests/diagnostic_portable_acceptance.py dist/AAS-diagnostic-Windows-x64.zip evidence
+          if ($LASTEXITCODE -ne 0) { throw 'Portable acceptance failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aas-p2b-portable-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AAS-diagnostic-Windows-x64
+          path: dist/AAS-diagnostic-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
