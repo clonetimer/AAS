@@ -60,3 +60,25 @@ def test_upstream_cycle_and_block_refused():
     assert r.diagnostic_subgraph(p,m,"pressure_out")["status"]=="NEEDS_CLARIFICATION"
     p["block"]="scope"
     assert r.mechanism_graph(p,m)=={"nodes":[],"edges":[]}
+
+
+def test_advisory_task_dag_dependency_order_and_no_execution():
+    p,m=_prep("检测 pressure_out")
+    p["options"].append({"id":"R3","kind":"affine_response","driver":"C2","response":"C3","evidence":["S3"]})
+    plan=r.diagnostic_task_plan(p,m,"pressure_out")
+    assert plan["status"]=="REVIEW_REQUIRED" and plan["generation_calls"]==0
+    tasks=plan["tasks"]
+    assert [t["id"] for t in tasks]==["review:R1","review:R3","review:R2","review:evidence"]
+    assert tasks[1]["depends_on"]==["review:R1"]
+    assert tasks[2]["depends_on"]==["review:R3"]
+    assert tasks[-1]["provider_hint"]=="DOR"
+    assert all(t["requires_operator_confirmation"] and not t["execution_authorized"] for t in tasks)
+    assert not plan["execution_authorized"]
+    p["options"].reverse()
+    assert r.diagnostic_task_plan(p,m,"pressure_out")==plan
+
+def test_advisory_task_dag_refuses_cycle():
+    p,m=_prep("检测 pressure_out")
+    p["options"].append({"id":"R3","kind":"affine_response","driver":"C4","response":"C3","evidence":["S3"]})
+    plan=r.diagnostic_task_plan(p,m,"pressure_out")
+    assert plan["status"]=="NEEDS_CLARIFICATION" and not plan["tasks"]
