@@ -22,7 +22,7 @@ from pathlib import Path
 DOR_COMMIT="604fea653fb9f3f640ac2693496fff24d5dcd097"
 SOURCES={
     "isgn_active_discovery.py":("engines/isgn/src/isgn/active_discovery.py","6377f99c3915ac22ca4ec0f0475a6e6646001b74"),
-    "dor_active_discovery_bridge.py":("src/dor/isgn_active_discovery_bridge.py","ff1af15e08e36224cbae0ba596c19c80e6"),
+    "dor_active_discovery_bridge.py":("src/dor/isgn_active_discovery_bridge.py","ff1af15e08e36224cbae0cb10d0ba596c19c80e6"),
 }
 SCHEMA="AAS-OFFLINE-ACTIVE-DISCOVERY/1"
 RESULT_SCHEMA="AAS-OFFLINE-ACTIVE-DISCOVERY-RESULT/1"
