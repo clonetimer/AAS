@@ -215,8 +215,10 @@ def _launch(main,table,key,task_id,project,model,digest,produce,source,providers
 
 def _check_busy(root,main):
     with closing(_conn(root)) as db:
+        d=[r["project_id"] for r in db.execute("SELECT project_id FROM diagnostic_design_runs WHERE status='running'")]
         f=[r["project_id"] for r in db.execute("SELECT project_id FROM diagnostic_design_final WHERE status='running'")]
         r=[x["id"] for x in db.execute("SELECT id FROM diagnostic_design_replays WHERE status='running'")]
+    for x in d:p1.get_run(root,x,main)
     for x in f:_record(root,"final",x,main)
     for x in r:_record(root,"replays",x,main)
 

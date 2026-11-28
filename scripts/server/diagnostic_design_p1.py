@@ -203,14 +203,15 @@ def start(main,project_id):
     with closing(_conn(root)) as db:
         active=[x['project_id'] for x in db.execute("SELECT project_id FROM diagnostic_design_runs WHERE status='running'")]
     for pid in active:get_run(root,pid,main)
+    from scripts.server import diagnostic_design_p2 as frozen
+    frozen._check_busy(root,main)
     prior=get_run(root,project_id,main)
     if prior["status"]=="completed":raise ValueError("本冻结项目已有实验结果；请查看报告")
     if prior["status"]=="running":raise ValueError("本项目正在设计，请查看任务进度")
     task_id=uuid.uuid4().hex
     with closing(_conn(root)) as db,db:
         db.execute("BEGIN IMMEDIATE")
-        if db.execute("SELECT 1 FROM diagnostic_design_runs WHERE status='running'").fetchone():
-            raise ValueError("当前已有诊断设计任务运行中，请等待任务结束")
+        frozen._busy(db)
         db.execute("INSERT INTO diagnostic_design_runs VALUES(?,?, 'running',NULL,NULL,?) ON CONFLICT(project_id) DO UPDATE SET task_id=excluded.task_id,status='running',report_json=NULL,report_sha256=NULL,updated_utc=excluded.updated_utc WHERE diagnostic_design_runs.status NOT IN ('running','completed')",(project_id,task_id,now()))
         row=db.execute("SELECT task_id FROM diagnostic_design_runs WHERE project_id=?",(project_id,)).fetchone()
         if row["task_id"]!=task_id:raise ValueError("该项目已有设计记录")

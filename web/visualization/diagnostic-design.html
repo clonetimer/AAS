@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>智能诊断设计 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
+<script src="diagnostic-design-p2.js" defer></script>
 <script src="diagnostic-design-run.js" defer></script>
 <script src="diagnostic-design.js" defer></script>
 </head>
@@ -12,7 +13,7 @@
 <main class="dd-shell">
 <header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断设计</p><h1>设计异常检测算法</h1><p>提供遥测与卫星机理，完成数据准备后自动比较异常检测方案。无需编写代码或选择算法。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">返回工作台</a></header>
 <div class="dd-steps" aria-label="当前流程"><span class="active">1　导入遥测</span><span id="step2">2　确认机理与参量</span><span id="step3">3　审查并冻结</span></div>
-<p class="dd-boundary">当前版本：P1-B 机理确认、正常行为设计与开发验证。仅离线研究；不自动识别根因、不连接在轨控制系统。</p>
+<p class="dd-boundary">当前版本：P2-A 模型保存、留出检验及历史回放。仅离线研究；不自动识别根因、不连接在轨控制系统。</p>
 <section class="dd-panel" aria-labelledby="uploadTitle">
 <h2 id="uploadTitle">1. 导入历史遥测</h2>
 <p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>
@@ -75,6 +76,41 @@
     <p id="designTraceInfo" class="dd-note"></p>
     <div id="designWarnings"></div>
     <p id="designProvenance" class="dd-note"></p>
+  </div>
+</section>
+<section id="frozenPanel" class="dd-panel" hidden>
+  <h2>5. 保存算法与检验未用时段</h2>
+  <p id="frozenAvailability" role="status"></p>
+  <div id="frozenControls" hidden>
+    <label>待检验的已保存方案<select id="finalCandidate"></select></label>
+    <p id="finalSelectionNote" class="dd-note"></p>
+    <label class="dd-check"><input id="finalConfirm" type="checkbox">我确认锁定此方案。系统只对本项目最后留出的时段检验一次；失败或取消只能重试同一方案。</label>
+    <button id="finalStart" class="primary" disabled>锁定并检验最终留出</button>
+    <p id="frozenProgress" role="status" aria-live="polite"></p>
+    <button id="frozenCancel" hidden>取消当前任务</button>
+    <div id="finalReport" hidden>
+      <h3>最终留出检验结果</h3>
+      <p id="finalSummary"></p>
+      <p class="dd-note">同一批历史遥测的时间留出，不是盲态或独立设备验证；不自动判定上线合格。</p>
+      <a id="exportFrozenModel" class="dd-link" download>下载冻结模型 ZIP</a>
+      <p class="dd-note">模型包仅含数值参数、校准参考与来源/指标说明，不含原始遥测文件或可执行代码。请保管好派生数据。当前不支持导入外部模型包。</p>
+    </div>
+  </div>
+</section>
+<section id="replayPanel" class="dd-panel" hidden>
+  <h2>6. 用已保存的算法检测新遥测</h2>
+  <p>使用已锁定的模型及原校准参考，不重新训练。不计算新文件的监督性能；工况未覆盖时保留未决。</p>
+  <p id="replaySchema" class="dd-note"></p>
+  <label>选择遥测 CSV / Excel（最多5000行、8 MB）<input id="replayFile" type="file" accept=".csv,.xlsx"></label>
+  <label id="replaySheetWrap" hidden>Excel 工作表（仅单表时可留空）<input id="replaySheet" maxlength="128"></label>
+  <label class="dd-check"><input id="replayConfirm" type="checkbox">确认同一设备、相同参量名称、单位、时间单位和工况含义；仅离线回放。</label>
+  <button id="replayStart" class="primary" disabled>开始历史回放</button>
+  <p id="replayProgress" role="status" aria-live="polite"></p>
+  <h3>回放记录</h3><div id="replayList"></div>
+  <div id="replayReport" hidden>
+    <p id="replaySummary"></p><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a>
+    <div class="dd-table-scroll"><table><thead><tr><th>时间</th><th>异常分数</th><th>参考 p 值</th><th>判定</th></tr></thead><tbody id="replayRows"></tbody></table></div>
+    <p class="dd-note">界面显示前30行；下载文件包含全部结果。未决不等于正常，经验 p 值不是故障概率。</p>
   </div>
 </section>
 </main>

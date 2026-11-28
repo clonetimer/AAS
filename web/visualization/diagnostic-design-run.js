@@ -11,7 +11,7 @@ async function api(path,opts={}){
 }
 const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 function endTimer(){if(timer){clearTimeout(timer);timer=null;}}
-function close(){epoch++;endTimer();project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
+function close(){if(window.AASFrozenRun)window.AASFrozenRun.close();epoch++;endTimer();project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
 function cell(tr,t){const td=document.createElement('td');td.textContent=String(t??'—');tr.append(td);}
 function rate(n){return n===null||n===undefined?'不可评价':(100*n).toFixed(1)+'%';}
 function count(n,denom){return n===null||n===undefined?'无标签':!denom?'无已判定样本':String(n)+' / '+denom;}
@@ -58,7 +58,7 @@ function display(r){
   row(labels.portfolio,r.portfolio_metrics,null,null,'需全部候选支持且一致');
   const sel=$('designTraceChoice');sel.replaceChildren();r.validation_results.forEach(x=>{const o=document.createElement('option');o.value=x.candidate;o.textContent=labels[x.candidate]||x.candidate;sel.append(o);});draw();
   $('designWarnings').replaceChildren();r.warnings.forEach(s=>{const p=document.createElement('p');p.className='dd-message';p.textContent=s;$('designWarnings').append(p);});
-  text('designProvenance','实际运行：autogen '+r.providers.autogen.slice(0,8)+' · DOR/FEC '+r.providers.dor.slice(0,8)+'；训练 '+r.role_counts.train+' / 校准 '+r.role_counts.calibration+' / 开发验证 '+r.role_counts.validation+' 行；最终留出未评分。模型尚未导出。');
+  text('designProvenance','实际运行：autogen '+r.providers.autogen.slice(0,8)+' · DOR/FEC '+r.providers.dor.slice(0,8)+'；训练 '+r.role_counts.train+' / 校准 '+r.role_counts.calibration+' / 开发验证 '+r.role_counts.validation+' 行；本次设计未评分最终留出。'+(r.model_saved?'候选模型已保存。':'未保存可复用模型。'));if(window.AASFrozenRun)window.AASFrozenRun.open(project,r);
 }
 function updateButton(ready){$('designStart').disabled=busy||!configured||!ready;}
 async function poll(e){
