@@ -25,7 +25,11 @@ def fixture():
                       "time_s":[round(.1*t,6) for t in range(len(u))],"input":u,"output":y})
     weak=[0.0]*8+[.25]*40+[0.0]*24
     strong=[0.0]*8+[2.0]*24+[-1.0]*16+[0.0]*24
-    _,observed=_series(2,.3)
+    observed=[];previous=0.0
+    for t,value in enumerate(weak):
+        delayed=weak[t-2] if t>=2 else 0.0
+        previous=.1+.76*previous+.21*delayed+.002*math.sin(.31*t+.3)
+        observed.append(previous)
     return {
         "schema":solver.SCHEMA,"authorized":True,"source":"OPERATOR_DECLARED_SIMULATION_REPLAY",
         "truth_quarantine":{"truth_channels_allowed":False,"held_out_truth_loaded":False,"true_structure_loaded":False},
