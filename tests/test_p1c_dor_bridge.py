@@ -60,3 +60,12 @@ def test_blocked_result_remains_blocked_and_no_claim():
     result=validate_active_discovery_advisory(value)
     assert result["status"]=="BLOCKED"
     assert not result["execution_authorized"] and not result["diagnostic_claim_allowed"]
+
+
+def test_malformed_types_and_negative_cost_refused():
+    value=good();value["identifiability_status"]={"state":"UNIQUE_SUPPORTED"}
+    with pytest.raises(ValueError):validate_active_discovery_advisory(value)
+    value=good();value["next_experiment"]["cost"]=-1
+    with pytest.raises(ValueError):validate_active_discovery_advisory(value)
+    value=good();value["safety"]["truth_quarantine_verified"]=1
+    with pytest.raises(ValueError):validate_active_discovery_advisory(value)
