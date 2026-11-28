@@ -58,7 +58,7 @@ function display(r){
   row(labels.portfolio,r.portfolio_metrics,null,null,'需全部候选支持且一致');
   const sel=$('designTraceChoice');sel.replaceChildren();r.validation_results.forEach(x=>{const o=document.createElement('option');o.value=x.candidate;o.textContent=labels[x.candidate]||x.candidate;sel.append(o);});draw();
   $('designWarnings').replaceChildren();r.warnings.forEach(s=>{const p=document.createElement('p');p.className='dd-message';p.textContent=s;$('designWarnings').append(p);});
-  text('designProvenance','实际运行：autogen '+r.providers.autogen.slice(0,8)+' · DOR/FEC '+r.providers.dor.slice(0,8)+'；训练 '+r.role_counts.train+' / 校准 '+r.role_counts.calibration+' / 开发验证 '+r.role_counts.validation+' 行；本次设计未评分最终留出。'+(r.model_saved?'候选模型已保存。':'未保存可复用模型。'));if(window.AASFrozenRun)window.AASFrozenRun.open(project,r);
+  text('designProvenance','实际运行：autogen '+r.providers.autogen.slice(0,8)+' · DOR/FEC '+r.providers.dor.slice(0,8)+'；训练 '+r.role_counts.train+' / 校准 '+r.role_counts.calibration+' / 开发验证 '+r.role_counts.validation+' 行；本次设计：最终留出未评分。'+(r.model_saved?'候选模型已保存。':'未保存可复用模型。'));if(window.AASFrozenRun)window.AASFrozenRun.open(project,r);
 }
 function updateButton(ready){$('designStart').disabled=busy||!configured||!ready;}
 async function poll(e){
