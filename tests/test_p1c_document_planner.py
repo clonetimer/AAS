@@ -57,7 +57,7 @@ def test_document_receipt_binds_planner_and_operator_approval(monkeypatch):
     meta=metadata("检测 signal_y 响应")
     result=advise(FIRST,meta)
     candidate=result["candidates"][0]
-    excerpt="\\n".join(e["text"] for e in candidate["evidence"]).strip()
+    excerpt="\n".join(e["text"] for e in candidate["evidence"]).strip()
     plan_meta={**meta,"mechanism":excerpt}
     monkeypatch.setenv("AAS_PLANNER_STRATEGY","adaptive")
     monkeypatch.setenv("AAS_PLANNER_PROVIDER","disabled")
