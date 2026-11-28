@@ -25,3 +25,5 @@ Actual upstream ParticleSimulationBank, ParameterParticleSMC sequential updates 
 A downloadable synthetic JSON is provided in the workbench. Chromium acceptance executes its actual pinned numerical worker, rather than mocking the DOR reply. The sample is explicitly not equipment data.
 
 Synthetic paired replay comparison: 8 episodes, fixed-first versus information-gain policy with the same bank, cost, observations generated outside the worker and evaluator-only truth. Report entropy, true-structure posterior mass, observed gain, uniqueness state and tokens, retain all results. This is an intentionally separable synthetic scenario, not evidence of general industrial or field performance.
+
+Runtime qualification: retain the configured virtual-environment interpreter path rather than resolving its symlink to a system Python. Require the existing numerical-runtime NumPy 2.2.6 pin in both worker and returned receipt.
