@@ -86,8 +86,9 @@ def test_lagged_solver_actual_pinned_isgn_and_dor(tmp_path):
     assert result["active_discovery"]["advisory"]["identifiability_status"]!="UNIQUE_SUPPORTED"
     assert result["execution_authorized"] is False and result["diagnosis_claim_allowed"] is False
     # Raw training sequences and raw output vectors are not copied into the receipt.
-    assert "training_sequences" not in result["solver_receipt"]
+    assert result["solver_receipt"]["training_sequences"]==4
     assert "observed_output" not in json.dumps(result["solver_receipt"])
+    assert "input_profile" not in json.dumps(result["solver_receipt"])
 
 @pytest.mark.parametrize("mutate",[
     lambda q:q["hypothesis"].update(family="hysteresis"),
