@@ -15,11 +15,11 @@ import math
 import sys
 from pathlib import Path
 
-AUTOGEN_COMMIT="f1c96419e7d08ac46ffd050407163befc9480f4d"
+AUTOGEN_COMMIT="8812cd7ddd4314aad7d46b547e51eec619fac198"
 DOR_COMMIT="604fea653fb9f3f640ac2693496fff24d5dcd097"
 # destination -> repository, source path, immutable Git blob identity
 PROVIDERS={
- "normal_anomaly_design.py":("autogen","source_product/src/phm_design/industrial_contracts/normal_anomaly_design.py","9d53fef8b11cc9a1d7dafc58cf33c5a6c86edf43"),
+ "normal_anomaly_design.py":("autogen","source_product/src/phm_design/industrial_contracts/normal_anomaly_design.py","e240d2dfe9c9b80871439194e3a157ecae8bf969"),
  "dor_arbiter.py":("dor","src/dor/arbiter.py","44b7c40ba7227c9337e1b7772ab6d0b0ce62e8f5"),
  "fec_bridge.py":("dor","engines/fec/fec/extensions/anomaly_score_bridge.py","e0bb042be18bc542a06e97eed9ceeadc6685dae4"),
  "fec/__init__.py":("dor","engines/fec/fec/__init__.py","22d6ced51350a0c63cdc8b507fd6862cf3d56555"),
@@ -79,13 +79,14 @@ def read_csv(p):
 def digest(value):
     return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
-def evaluate(root,train_file,cal_file,val_file,output):
+def evaluate(root,train_file,cal_file,val_file,output,relation_file=None):
     import numpy, pandas, sklearn
     autogen,fec,dor=load_providers(root)
     output=Path(output);work=output.parent
     train=json.loads(Path(train_file).read_text(encoding="utf-8"))
     # No CAL or DEV data has been read by this worker at this point.
-    design=autogen.fit_normal_design(train,normal_confirmed=True)
+    relation=json.loads(Path(relation_file).read_text(encoding='utf-8')) if relation_file else None
+    design=autogen.fit_normal_design(train,normal_confirmed=True,relation=relation)
     source_receipt=design.receipt
     cal=json.loads(Path(cal_file).read_text(encoding="utf-8"))
     val=json.loads(Path(val_file).read_text(encoding="utf-8"))
@@ -156,5 +157,6 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--providers",required=True);p.add_argument("--train",required=True)
     p.add_argument("--cal",required=True);p.add_argument("--validation",required=True);p.add_argument("--output",required=True)
-    a=p.parse_args();evaluate(a.providers,a.train,a.cal,a.validation,a.output)
+    p.add_argument("--relation")
+    a=p.parse_args();evaluate(a.providers,a.train,a.cal,a.validation,a.output,a.relation)
 if __name__=="__main__":main()
