@@ -40,6 +40,7 @@ def fake_ollama(monkeypatch,reply=None):
         def log_message(self,*a):pass
     srv=ThreadingHTTPServer(("127.0.0.1",0),Handler)
     t=threading.Thread(target=srv.serve_forever,daemon=True);t.start()
+    monkeypatch.setenv("AAS_PLANNER_STRATEGY","legacy")
     monkeypatch.setenv("AAS_PLANNER_PROVIDER","ollama");monkeypatch.setenv("AAS_PLANNER_MODEL",MODEL);monkeypatch.setenv("AAS_PLANNER_PORT",str(srv.server_port))
     with p._LOCK:p._CACHE.clear()
     try:yield calls
@@ -129,6 +130,7 @@ def test_local_real_http_cache_and_no_automatic_retry(monkeypatch):
         assert len(calls)==1 and not p._CACHE
 
 def test_disabled_and_cloud_explicit_consent(monkeypatch):
+    monkeypatch.setenv("AAS_PLANNER_STRATEGY","legacy")
     monkeypatch.setenv("AAS_PLANNER_PROVIDER","disabled")
     with pytest.raises(ValueError):p.plan(metadata())
     monkeypatch.setenv("AAS_PLANNER_PROVIDER","openai");monkeypatch.setenv("AAS_PLANNER_MODEL","test-cloud-model")

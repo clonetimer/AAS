@@ -190,11 +190,13 @@ def _model_identity(cfg):
 def _count(v):
     return v if type(v) is int and v>=0 else None
 
-def generate(cfg,messages):
+def generate(cfg,messages,schema=None,max_tokens=None):
+    schema=SCHEMA if schema is None else schema
+    max_tokens=MAX_OUTPUT_TOKENS if max_tokens is None else max_tokens
     t=time.perf_counter();mode=cfg["provider"]
     if mode=="ollama":
-        data=_http(mode,cfg["port"],"/api/chat",{"model":cfg["model"],"messages":messages,"format":SCHEMA,"stream":False,
-            "options":{"temperature":0,"seed":17,"num_ctx":8192,"num_predict":MAX_OUTPUT_TOKENS},"keep_alive":"5m"})
+        data=_http(mode,cfg["port"],"/api/chat",{"model":cfg["model"],"messages":messages,"format":schema,"stream":False,
+            "options":{"temperature":0,"seed":17,"num_ctx":8192,"num_predict":max_tokens},"keep_alive":"5m"})
         if not isinstance(data,dict):raise ValueError("模型服务返回无效响应")
         usage={"input_tokens":_count(data.get("prompt_eval_count")),"output_tokens":_count(data.get("eval_count")),"cached_input_tokens":_count(data.get("prompt_eval_cached_count"))}
         if data.get("done") is not True or data.get("done_reason") not in ("stop",None):raise ValueError("模型输出未完整结束，未采用任何关系")
@@ -203,7 +205,7 @@ def generate(cfg,messages):
         raw=message.get("content");actual_model=data.get("model",cfg["model"])
     else:
         data=_http(mode,None,"/v1/chat/completions",{"model":cfg["model"],"messages":messages,"stream":False,"store":False,
-            "max_completion_tokens":MAX_OUTPUT_TOKENS,"response_format":{"type":"json_schema","json_schema":{"name":"mechanism_plan","strict":True,"schema":SCHEMA}}},key=os.environ["OPENAI_API_KEY"])
+            "max_completion_tokens":max_tokens,"response_format":{"type":"json_schema","json_schema":{"name":"mechanism_plan","strict":True,"schema":schema}}},key=os.environ["OPENAI_API_KEY"])
         if not isinstance(data,dict):raise ValueError("模型服务返回无效响应")
         u=data.get("usage") or {};details=u.get("prompt_tokens_details") or {}
         if not isinstance(u,dict) or not isinstance(details,dict):raise ValueError("模型用量回执无效")
@@ -227,7 +229,7 @@ def _purge():
         if now-_CACHE[k]["created"]>CACHE_TTL:_CACHE.pop(k,None)
     while len(_CACHE)>CACHE_SIZE:_CACHE.popitem(last=False)
 
-def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
+def _plan_legacy(meta,cloud_consent=False,*,verbose=False,use_cache=True):
     normalized,ev,ch,messages=build_input(meta,verbose)
     cfg=config()
     if not cfg["configured"]:raise ValueError(cfg["message"])
@@ -235,7 +237,7 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
     if not _IN_FLIGHT.acquire(blocking=False):raise ValueError("已有机理规划请求运行，请稍后重试")
     try:
         identity=_model_identity(cfg)
-        key=digest({"version":VERSION,"provider":cfg["provider"],"model":identity,"prompt":messages,"schema":SCHEMA})
+        key=digest({"version":VERSION,"provider":cfg["provider"],"model":identity,"input":digest(normalized),"prompt":messages,"schema":SCHEMA})
         with _LOCK:
             _purge();entry=_CACHE.get(key) if use_cache else None
             if entry:
@@ -253,6 +255,50 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
             "usage":usage,"current_usage":usage,"generation_calls":1,"cache_hit":False,
             "max_output_tokens":MAX_OUTPUT_TOKENS,"input_metadata_only":True,"diagnostic_model_executed":False,
             "semantic_truth_verified":False}
+        with _LOCK:
+            _CACHE[key]={"created":time.monotonic(),"result":result};_CACHE.move_to_end(key);_purge()
+        return result
+    finally:_IN_FLIGHT.release()
+
+
+def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
+    """New default is retrieval constrained; legacy is explicit research control."""
+    strategy=os.environ.get("AAS_PLANNER_STRATEGY","retrieval")
+    if strategy=="legacy":return _plan_legacy(meta,cloud_consent,verbose=verbose,use_cache=use_cache)
+    if strategy!="retrieval":raise ValueError("机理规划策略配置无效")
+    from scripts.server import diagnostic_planner_retrieval as r
+    normalized,ev,ch,_=build_input(meta)
+    cfg=config()
+    if not cfg["configured"]:raise ValueError(cfg["message"])
+    if cfg["provider"]=="openai" and cloud_consent is not True:raise ValueError("未授权将机理文本与参量元数据发送云端")
+    prepared=r.prepare(normalized,ev,ch)
+    if not _IN_FLIGHT.acquire(blocking=False):raise ValueError("已有机理规划请求运行，请稍后重试")
+    try:
+        started=time.perf_counter()
+        zero={"input_tokens":0,"output_tokens":0,"cached_input_tokens":0,"latency_ms":0}
+        identity="LOCAL_PRECHECK" if prepared["block"] else _model_identity(cfg)
+        key=digest({"version":r.VERSION,"catalog":prepared["catalog_sha256"],"provider":cfg["provider"],"model":identity,
+                    "input":digest(normalized),"prompt":prepared["messages"],"schema":prepared["schema"],"options":prepared["options"],"block":prepared["block"]})
+        with _LOCK:
+            _purge();entry=_CACHE.get(key) if use_cache else None
+            if entry:
+                _CACHE.move_to_end(key)
+                return {**entry["result"],"cache_hit":True,"generation_calls":0,"current_usage":zero}
+        if prepared["block"]:
+            raw=None;usage=dict(zero);usage["latency_ms"]=round((time.perf_counter()-started)*1000)
+            actual_model="未调用";calls=0;route="LOCAL_CLARIFICATION"
+        else:
+            raw,usage,actual_model=generate(cfg,prepared["messages"],prepared["schema"],r.OUTPUT_LIMIT)
+            if cfg["provider"]=="ollama" and _model_identity(cfg)!=identity:raise ValueError("规划期间本地模型版本发生变化")
+            calls=1;route="LLM_SHORTLIST_SELECTION"
+        candidates,questions=r.resolve(prepared,raw,normalized,ev,ch)
+        result={"schema":VERSION,"strategy":r.VERSION,"catalog_sha256":prepared["catalog_sha256"],
+            "route":route,"retrieved_options":len(prepared["options"]),"proposal_id":secrets.token_hex(16),
+            "status":"REVIEW_REQUIRED" if any(x["status"]=="REVIEW_REQUIRED" for x in candidates) else "NEEDS_CLARIFICATION",
+            "provider":cfg["provider"] if calls else "local_precheck","model":actual_model,"model_identity":identity,
+            "input_sha256":digest(normalized),"prompt_sha256":key,"candidates":candidates,"questions":questions,
+            "usage":usage,"current_usage":usage,"generation_calls":calls,"cache_hit":False,"max_output_tokens":r.OUTPUT_LIMIT,
+            "input_metadata_only":True,"diagnostic_model_executed":False,"semantic_truth_verified":False}
         with _LOCK:
             _CACHE[key]={"created":time.monotonic(),"result":result};_CACHE.move_to_end(key);_purge()
         return result
@@ -276,4 +322,5 @@ def bind_approval(config,confirmed_relation):
     return {"schema":VERSION,"proposal_id":result["proposal_id"],"provider":result["provider"],"model":result["model"],
         "model_identity":result["model_identity"],"input_sha256":result["input_sha256"],"prompt_sha256":result["prompt_sha256"],
         "candidate_index":i,"evidence":c["evidence"],"scope":c["scope"],"usage":result["usage"],
+        "strategy":result.get("strategy","legacy"),"catalog_sha256":result.get("catalog_sha256"),
         "operator_confirmed":True,"semantic_truth_verified":False,"input_metadata_only":True}

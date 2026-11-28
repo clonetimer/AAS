@@ -22,7 +22,7 @@
 <section class="dd-panel" aria-labelledby="uploadTitle">
 <h2 id="uploadTitle">1. 导入历史遥测</h2>
 <p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>
-<label for="file">选择文件</label><input id="file" type="file" accept=".csv,.xlsx">
+<label for="file">选择文件</label><input id="file" type="file" accept=".csv,.xlsx" disabled>
 <div id="csvOptions" class="dd-grid" hidden><label>编码<select id="encoding"><option value="auto">自动识别</option><option value="utf-8">UTF-8</option><option value="gb18030">GB18030</option></select></label><label>分隔符<select id="delimiter"><option value="auto">自动识别</option><option value=",">逗号</option><option value=";">分号</option><option value="tab">Tab</option></select></label></div>
 <label id="sheetWrap" hidden>选择工作表<select id="sheet"></select></label>
 <button id="inspect" class="primary" disabled>检查文件</button>

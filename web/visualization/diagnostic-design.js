@@ -113,7 +113,7 @@ function renderPlanner(r){
   if(r.questions.length){const p=document.createElement('p');p.className='dd-note';p.textContent='请把回答补充到机理描述后重新规划；不会把整个历史对话再次发送。';$('plannerQuestions').append(p);}
   const u=r.usage||{},a=r.current_usage||{};
   const fmt=x=>Number.isInteger(x)?String(x):'未返回';
-  $('plannerUsage').textContent=(r.cache_hit?'复用相同输入的短时缓存；本次新生成0次。':'本次模型生成1次。')+' 输入 Token '+fmt(a.input_tokens)+'；输出 Token '+fmt(a.output_tokens)+'；服务端缓存 Token '+fmt(a.cached_input_tokens)+(r.cache_hit?'；原请求输入 '+fmt(u.input_tokens)+' / 输出 '+fmt(u.output_tokens):'')+'。';
+  $('plannerUsage').textContent=(r.cache_hit?'复用相同输入的短时缓存；本次新生成0次。':'本次模型生成'+r.generation_calls+'次。')+' 输入 Token '+fmt(a.input_tokens)+'；输出 Token '+fmt(a.output_tokens)+'；服务端缓存 Token '+fmt(a.cached_input_tokens)+(r.cache_hit?'；原请求输入 '+fmt(u.input_tokens)+' / 输出 '+fmt(u.output_tokens):'')+'。';
 }
 async function plannerStatus(){
   try{plannerConfig=await api('/api/v2/diagnostic-design/planner-status');
@@ -169,4 +169,6 @@ async function refresh(){try{const r=await api('/api/v2/diagnostic-design/projec
   r.projects.forEach(p=>{const row=document.createElement('div');row.className='dd-project';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.equipment;const sub=document.createElement('small');sub.textContent=p.filename+' · '+p.created_utc;info.append(name,sub);const open=document.createElement('button');open.textContent='查看';open.addEventListener('click',async()=>{try{showProject(await api('/api/v2/diagnostic-design/project?id='+encodeURIComponent(p.id)));}catch(e){setStatus('projects',e.message,true);}});const del=document.createElement('button');del.textContent='删除';del.addEventListener('click',async()=>{if(!confirm('删除此冻结方案？未被其他方案引用的原始文件也会删除。'))return;try{await api('/api/v2/diagnostic-design/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,confirm:true})});$('savedDetail').hidden=true;if(window.AASDiagnosticRun)window.AASDiagnosticRun.close();await refresh();}catch(e){setStatus('projects',e.message,true);}});row.append(info,open,del);$('projects').append(row);});
 }catch(e){setStatus('projects',e.message,true);}}
 $('refresh').addEventListener('click',refresh);refresh();
+$('file').disabled=false;
+if($('file').files.length)$('file').dispatchEvent(new Event('change'));
 })();
