@@ -14,7 +14,7 @@ function endTimer(){if(timer){clearTimeout(timer);timer=null;}}
 function close(){epoch++;endTimer();project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
 function cell(tr,t){const td=document.createElement('td');td.textContent=String(t??'—');tr.append(td);}
 function rate(n){return n===null||n===undefined?'不可评价':(100*n).toFixed(1)+'%';}
-function count(n,denom){return n===null||n===undefined?'不可评价':String(n)+' / '+denom;}
+function count(n,denom){return n===null||n===undefined?'无标签':!denom?'无已判定样本':String(n)+' / '+denom;}
 function row(name,m,fit,score,contexts){
   const tr=document.createElement('tr');
   cell(tr,name);cell(tr,rate(m.coverage)+' ('+m.supported+'/'+m.rows+')');
@@ -30,7 +30,7 @@ function draw(){
   const svg=$('designTrace');svg.replaceChildren();const ns='http://www.w3.org/2000/svg';
   function el(tag,attrs,value){const x=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>x.setAttribute(k,v));if(value!==undefined)x.textContent=value;svg.append(x);return x;}
   const x0=48,x1=780,y0=12,y1=150;
-  [0,.1,.5,1].forEach(v=>{const y=y1-v*(y1-y0);el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:v===.1?'#c85b4d':'currentColor','stroke-opacity':v===.1?'.9':'.16','stroke-dasharray':v===.1?'5 4':'none'});el('text',{x:8,y:y+4,fill:'currentColor','font-size':11},v.toFixed(v===.1?1:0));});
+  [0,.1,.5,1].forEach(v=>{const y=y1-v*(y1-y0);el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:v===.1?'#c85b4d':'currentColor','stroke-opacity':v===.1?'.9':'.16','stroke-dasharray':v===.1?'5 4':'none'});el('text',{x:8,y:y+4,fill:'currentColor','font-size':11},String(v));});
   const rows=candidate.validation;let d='',active=false;
   rows.forEach((r,i)=>{const x=x0+(x1-x0)*i/Math.max(1,rows.length-1);if(r.p===null){active=false;return;}const y=y1-r.p*(y1-y0);d+=(active?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)+' ';active=true;});
   if(d)el('path',{d,fill:'none',stroke:'var(--brand)','stroke-width':'1.6','stroke-linejoin':'round'});
@@ -60,7 +60,7 @@ async function poll(e){
 }
 async function load(e){
   const r=await api('/api/v2/diagnostic-design/run?id='+encodeURIComponent(project));if(e!==epoch)return;
-  if(r.status==='completed'){busy=false;task=null;updateButton(false);text('designProgress','已完成开发验证；未取得部署资格。');display(r.report);return;}
+  if(r.status==='completed'){busy=false;task=null;updateButton(false);text('designProgress',r.report.status==='DEV_EVIDENCE_INSUFFICIENT'?'参考证据不足，保留未决；未取得部署资格。':'已完成开发验证；未取得部署资格。');display(r.report);return;}
   if(r.status==='running'){busy=true;task=r.task_id;updateButton(false);endTimer();poll(e);return;}
   busy=false;updateButton(true);text('designProgress',r.status==='NOT_STARTED'?'尚未开始自动设计。':'上次任务未完成，可重新执行。');
 }

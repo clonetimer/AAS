@@ -43,7 +43,7 @@ def runtime(root):
         raise ValueError("诊断设计 Python 运行环境未配置")
     if not os.environ.get("AAS_DESIGN_PYTHON") and sys.version_info<(3,11):
         raise ValueError("当前 AAS 为旧版 Python，需配置独立 Python 3.11 诊断运行环境")
-    return worker.verify_runtime(path),str(Path(interpreter).resolve())
+    return worker.verify_runtime(path),os.path.abspath(interpreter)
 
 def availability(root):
     try:
@@ -95,6 +95,8 @@ def _payloads(root,project_id):
                 times[i]=r[ti]
         payloads[role]={"schema":"AUTOGEN-NORMAL-ANOMALY/1","role":role.upper(),"features":names,"rows":out}
     if set(payloads)!={"train","calibration","validation"}:raise ValueError("冻结角色不完整")
+    if len({r['context'] for r in payloads['train']['rows'] if r['context']})>8:
+        raise ValueError('训练数据工况超过八种，请按工况整理数据后重新冻结')
     return project,payloads,truth,times,context_names
 
 def _metrics(rows,truth):
@@ -140,7 +142,7 @@ def _report(project,payloads,truth,times,contexts,out):
     portfolio=_metrics(out["portfolio"],truth)
     # No automated fault-effect ranking from normal-only TRAIN or this small
     # historical DEV. All candidates are retained; DOR conservative arbitration.
-    report={"schema":SCHEMA,"status":"DEV_COMPARISON_COMPLETE","project_id":project["id"],"plan_sha256":project["plan_sha256"],
+    report={"schema":SCHEMA,"status":"DEV_COMPARISON_COMPLETE" if any(x["metrics"]["supported"] for x in summaries) else "DEV_EVIDENCE_INSUFFICIENT","project_id":project["id"],"plan_sha256":project["plan_sha256"],
         "providers":out["provider_commits"],"versions":out["versions"],"provider_blobs":out["provider_blobs"],"role_sha256":hashes,
         "role_counts":out["role_counts"],"source_receipt":out["source_receipt"],"alpha":out["alpha"],
         "candidate_comparison":summaries,"portfolio_metrics":portfolio,"validation_results":out["candidates"],
@@ -223,7 +225,9 @@ def start(main,project_id):
                             proc.kill();proc.wait();raise RuntimeError("算法执行超过120秒")
                         time.sleep(.1)
                 if proc.returncode!=0 or not (tmp/"result.json").is_file():
-                    # Raw traceback stays local; no telemetry or filesystem path returned to browser.
+                    # Keep diagnostics on the local server, never in the browser response.
+                    import logging
+                    logging.getLogger(__name__).error("P1 worker exit=%s: %s",proc.returncode,(tmp/"worker.log").read_text(encoding="utf-8",errors="replace")[-4000:])
                     raise RuntimeError("算法工作进程失败；请检查 Python 3.11、诊断组件及依赖")
                 if (tmp/"result.json").stat().st_size>MAX_REPORT_BYTES:raise ValueError("工作进程结果超限")
                 out=json.loads((tmp/"result.json").read_text(encoding="utf-8"))
@@ -232,7 +236,7 @@ def start(main,project_id):
                 _set(root,project_id,task_id,"cancelled");main.complete_task(task_id,None,cancelled=True);return
             main.update_task_progress(task_id,90,"核验并保存开发验证报告","report_archive")
             _set(root,project_id,task_id,"completed",report)
-            main.complete_task(task_id,{"status":"success","algorithm":"autogen_normal_portfolio","project_id":project_id,"metrics":report["portfolio_metrics"]})
+            main.complete_task(task_id,{"status":"success" if report["status"]=="DEV_COMPARISON_COMPLETE" else "insufficient_evidence","algorithm":"autogen_normal_portfolio","project_id":project_id,"metrics":report["portfolio_metrics"]})
         except Exception as exc:
             if proc is not None and proc.poll() is None:proc.kill();proc.wait()
             try:_set(root,project_id,task_id,"failed")

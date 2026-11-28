@@ -1,4 +1,4 @@
-"""Real DashboardHandler/HomeAuth HTTP fixture, isolated root, no algorithm workers."""
+"""Real DashboardHandler/HomeAuth HTTP fixture, isolated root and real task journal."""
 from contextlib import contextmanager
 from http.server import ThreadingHTTPServer
 from pathlib import Path
