@@ -181,6 +181,10 @@ def start(main,project_id):
     root=main.ROOT;p0._project_id(project_id);p0.get_project(root,project_id)
     providers,python=runtime(root)
     # Reconcile interrupted prior tasks using the existing durable task runtime.
+    # Reconcile all stale running design reservations after server recovery.
+    with closing(_conn(root)) as db:
+        active=[x['project_id'] for x in db.execute("SELECT project_id FROM diagnostic_design_runs WHERE status='running'")]
+    for pid in active:get_run(root,pid,main)
     prior=get_run(root,project_id,main)
     if prior["status"]=="completed":raise ValueError("本冻结项目已有实验结果；请查看报告")
     if prior["status"]=="running":raise ValueError("本项目正在设计，请查看任务进度")

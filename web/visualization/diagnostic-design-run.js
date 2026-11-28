@@ -1,0 +1,81 @@
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const labels={max_zscore:'统计偏差检测',pca_residual:'PCA 残差检测',isolation_forest:'Isolation Forest',portfolio:'DOR 综合判定'};
+let project=null,task=null,report=null,timer=null,epoch=0,busy=false,configured=false;
+function text(id,s,error=false){const n=$(id);n.textContent=s;n.classList.toggle('dd-error',error);}
+async function api(path,opts={}){
+  const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...opts});
+  if(r.status===401){window.top.location.href='/';throw new Error('会话已过期');}
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'请求失败');return d;
+}
+const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+function endTimer(){if(timer){clearTimeout(timer);timer=null;}}
+function close(){epoch++;endTimer();project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
+function cell(tr,t){const td=document.createElement('td');td.textContent=String(t??'—');tr.append(td);}
+function rate(n){return n===null||n===undefined?'不可评价':(100*n).toFixed(1)+'%';}
+function count(n,denom){return n===null||n===undefined?'不可评价':String(n)+' / '+denom;}
+function row(name,m,fit,score,contexts){
+  const tr=document.createElement('tr');
+  cell(tr,name);cell(tr,rate(m.coverage)+' ('+m.supported+'/'+m.rows+')');
+  cell(tr,count(m.false_alarms,(m.true_normal||0)+(m.false_alarms||0))+' · '+rate(m.false_alarm_rate_supported));
+  cell(tr,count(m.misses,(m.true_abnormal||0)+(m.misses||0))+' · '+rate(m.miss_rate_supported));
+  cell(tr,m.unresolved+'（'+m.unresolved_abnormal+'）');
+  cell(tr,fit==null?'—':fit.toFixed(3)+' / '+score.toFixed(3));cell(tr,contexts);$('designMetrics').append(tr);
+}
+function draw(){
+  if(!report)return;
+  const candidate=report.validation_results.find(x=>x.candidate===$('designTraceChoice').value);
+  if(!candidate)return;
+  const svg=$('designTrace');svg.replaceChildren();const ns='http://www.w3.org/2000/svg';
+  function el(tag,attrs,value){const x=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>x.setAttribute(k,v));if(value!==undefined)x.textContent=value;svg.append(x);return x;}
+  const x0=48,x1=780,y0=12,y1=150;
+  [0,.1,.5,1].forEach(v=>{const y=y1-v*(y1-y0);el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:v===.1?'#c85b4d':'currentColor','stroke-opacity':v===.1?'.9':'.16','stroke-dasharray':v===.1?'5 4':'none'});el('text',{x:8,y:y+4,fill:'currentColor','font-size':11},v.toFixed(v===.1?1:0));});
+  const rows=candidate.validation;let d='',active=false;
+  rows.forEach((r,i)=>{const x=x0+(x1-x0)*i/Math.max(1,rows.length-1);if(r.p===null){active=false;return;}const y=y1-r.p*(y1-y0);d+=(active?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)+' ';active=true;});
+  if(d)el('path',{d,fill:'none',stroke:'var(--brand)','stroke-width':'1.6','stroke-linejoin':'round'});
+  else el('text',{x:400,y:83,fill:'currentColor','text-anchor':'middle','font-size':14},'无支持的校准参考');
+  el('text',{x:x0,y:176,fill:'currentColor','font-size':11},'开发验证起点');el('text',{x:x1,y:176,fill:'currentColor','font-size':11,'text-anchor':'end'},'开发验证终点');
+  const ix=report.validation_index;
+  text('designTraceInfo','时间：'+ix[0].time+' ～ '+ix[ix.length-1].time+'；可用参考 '+rows.filter(x=>x.p!==null).length+'/'+rows.length+' 行。');
+}
+function display(r){
+  report=r;$('designReport').hidden=false;$('designMetrics').replaceChildren();
+  r.candidate_comparison.forEach(x=>row(labels[x.candidate]||x.candidate,x.metrics,x.fit_seconds,x.score_seconds,x.calibrated_context_count+' / '+x.fitted_context_count));
+  row(labels.portfolio,r.portfolio_metrics,null,null,'需全部候选支持且一致');
+  const sel=$('designTraceChoice');sel.replaceChildren();r.validation_results.forEach(x=>{const o=document.createElement('option');o.value=x.candidate;o.textContent=labels[x.candidate]||x.candidate;sel.append(o);});draw();
+  $('designWarnings').replaceChildren();r.warnings.forEach(s=>{const p=document.createElement('p');p.className='dd-message';p.textContent=s;$('designWarnings').append(p);});
+  text('designProvenance','实际运行：autogen '+r.providers.autogen.slice(0,8)+' · DOR/FEC '+r.providers.dor.slice(0,8)+'；训练 '+r.role_counts.train+' / 校准 '+r.role_counts.calibration+' / 开发验证 '+r.role_counts.validation+' 行；最终留出未评分。模型尚未导出。');
+}
+function updateButton(ready){$('designStart').disabled=busy||!configured||!ready;}
+async function poll(e){
+  if(e!==epoch||!task)return;
+  try{
+    const t=await api('/api/task-status?task_id='+encodeURIComponent(task));
+    if(e!==epoch)return;
+    text('designProgress',t.message+' · '+t.progress+'%');$('designCancel').hidden=!t.cancellable;
+    if(['completed','failed','cancelled','interrupted'].includes(t.status)){busy=false;task=null;$('designCancel').hidden=true;await load(e);if(t.status!=='completed'&&e===epoch)text('designProgress',t.error||t.message||'任务未完成',t.status==='failed');}
+    else timer=setTimeout(()=>poll(e),700);
+  }catch(err){if(e===epoch){text('designProgress',err.message,true);timer=setTimeout(()=>poll(e),2000);}}
+}
+async function load(e){
+  const r=await api('/api/v2/diagnostic-design/run?id='+encodeURIComponent(project));if(e!==epoch)return;
+  if(r.status==='completed'){busy=false;task=null;updateButton(false);text('designProgress','已完成开发验证；未取得部署资格。');display(r.report);return;}
+  if(r.status==='running'){busy=true;task=r.task_id;updateButton(false);endTimer();poll(e);return;}
+  busy=false;updateButton(true);text('designProgress',r.status==='NOT_STARTED'?'尚未开始自动设计。':'上次任务未完成，可重新执行。');
+}
+async function open(id){
+  close();project=id;const e=epoch;$('designRunPanel').hidden=false;$('designStart').disabled=true;$('designCancel').hidden=true;
+  text('designRuntime','正在检查运行组件…');text('designProgress','');
+  try{const r=await api('/api/v2/diagnostic-design/runtime');if(e!==epoch)return;configured=r.configured;text('designRuntime',r.message,!r.configured);await load(e);}
+  catch(err){if(e===epoch)text('designProgress',err.message,true);}
+}
+$('designStart').addEventListener('click',async()=>{
+  if(!project||busy||!configured)return;const e=epoch;busy=true;updateButton(false);text('designProgress','正在提交冻结项目…');
+  try{const r=await post('/api/v2/diagnostic-design/start',{id:project});if(e!==epoch)return;task=r.task_id;poll(e);}
+  catch(err){if(e===epoch){busy=false;updateButton(true);text('designProgress',err.message,true);}}
+});
+$('designCancel').addEventListener('click',async()=>{if(!task)return;try{await post('/api/task-cancel',{task_id:task,confirm:true});$('designCancel').hidden=true;}catch(e){text('designProgress',e.message,true);}});
+$('designTraceChoice').addEventListener('change',draw);
+window.AASDiagnosticRun={open,close};
+})();
