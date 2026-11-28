@@ -11,7 +11,7 @@ from pathlib import Path
 
 VERSION="AAS-RETRIEVAL-PLANNER/1"
 OUTPUT_LIMIT=64
-ADAPTIVE_VERSION="AAS-ADAPTIVE-PLANNER/2"
+ADAPTIVE_VERSION="AAS-ADAPTIVE-PLANNER/3"
 MAX_OPTIONS=6
 ALL_SCOPE=re.compile(r"所有(?:的)?(?:正常|适用)?(?:运行)?工况|全部(?:正常|适用)?(?:运行)?工况|全工况|(?:all|every) (?:normal )?(?:operating )?(?:mode|condition)s?",re.I)
 SAME_TIME=re.compile(r"同时刻|同一时刻|同一采样时刻|同一采样点|同步采样|同期|same (?:sample|time|instant)|simultaneous",re.I)
@@ -146,6 +146,34 @@ def _goal_match(prepared,meta):
     if mentions - {names[target["driver"]],names[target["response"]]}:return None
     return {"choice":target["id"]}
 
+def _semantic_goal_match(prepared,meta):
+    """Resolve one exact catalog term in a constrained affirmative goal.
+
+    Entity linking uses the same reviewed alias catalog as mechanism retrieval.
+    No fuzzy match, partial term, domain guess or unverified physics. Require
+    unique mapping across all selected channels and a compatible relation kind.
+    """
+    goal=meta["goal"].strip()
+    match=re.fullmatch(r"(?:只|仅)?(?:检测|评估|监测|检查|关注)\s*(.+?)\s*(跟踪|线性响应|响应)(?:偏离|误差|异常)?[。.!！]?",goal)
+    if not match:return None
+    term,kind=match.groups()
+    if re.search(r"不|非|无|排除|或者|或是|同时|以及|和|与|、|[，,；;?？]",term):
+        return None
+    term=term.strip().casefold()
+    catalog=load_catalog()
+    aliases=[a for a in catalog["aliases"] if any(t.casefold()==term for t in a["terms"])]
+    if not aliases or any(a["role"]!="response" for a in aliases):return None
+    allowed={n.casefold() for a in aliases for n in a["columns"]}
+    ids={"C"+str(i+1) for i,c in enumerate(meta["observations"]) if c["name"].casefold() in allowed}
+    if len(ids)!=1:return None
+    target=next(iter(ids))
+    # More than one incoming relation to this response is ambiguous even if
+    # their types differ; the user must identify the intended input.
+    matched=[o for o in prepared["options"] if o["response"]==target]
+    expected="tracking_difference" if kind=="跟踪" else "affine_response"
+    if len(matched)!=1 or matched[0]["kind"]!=expected:return None
+    return {"choice":matched[0]["id"]}
+
 def mechanism_graph(prepared,meta):
     """Read-only local graph of admitted relations, not inferred causality."""
     if prepared["block"]:return {"nodes":[],"edges":[]}
@@ -213,6 +241,8 @@ def route(prepared,meta,strategy,model_configured):
         return "LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"}
     grounded=_goal_match(prepared,meta)
     if grounded is not None:return "LOCAL_GOAL_GROUNDED_PROPOSAL",grounded
+    semantic=_semantic_goal_match(prepared,meta)
+    if semantic is not None:return "LOCAL_CATALOG_GOAL_PROPOSAL",semantic
     if not model_configured:return "LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"}
     return "LLM_SHORTLIST_SELECTION",None
 
