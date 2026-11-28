@@ -422,6 +422,11 @@ def delete_project(root,project_id,confirm):
         db.execute('BEGIN IMMEDIATE')
         r=db.execute('SELECT source_sha256 FROM diagnostic_design_projects WHERE id=?',(project_id,)).fetchone()
         if r is None:raise KeyError('项目不存在')
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='diagnostic_design_runs'").fetchone():
+            run=db.execute('SELECT status FROM diagnostic_design_runs WHERE project_id=?',(project_id,)).fetchone()
+            if run and run['status'] in ('running','completed'):
+                raise ValueError('项目已有进行中或完成的设计实验，暂不允许删除；请保留报告')
+            db.execute('DELETE FROM diagnostic_design_runs WHERE project_id=?',(project_id,))
         db.execute('DELETE FROM diagnostic_design_projects WHERE id=?',(project_id,))
         db.execute('DELETE FROM diagnostic_design_sources WHERE sha256=? AND NOT EXISTS (SELECT 1 FROM diagnostic_design_projects WHERE source_sha256=?)',(r['source_sha256'],r['source_sha256']))
     return {'deleted':True,'id':project_id}

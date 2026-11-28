@@ -76,6 +76,17 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path == '/api/v2/diagnostic-design/start':
+            from scripts.server import diagnostic_design_p1 as design
+            try:
+                if not 0 < length <= 4096 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('设计任务请求无效')
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict) or set(payload)!={'id'}:
+                    raise ValueError('设计任务只接受冻结项目编号')
+                return main.json_response(self,design.start(main,payload['id']),202)
+            except (ValueError,TypeError,KeyError,UnicodeError,sqlite3.DatabaseError,OSError,RuntimeError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path in ('/api/v2/diagnostic-design/inspect', '/api/v2/diagnostic-design/audit',
                            '/api/v2/diagnostic-design/freeze', '/api/v2/diagnostic-design/delete'):
             from scripts.server import diagnostic_design_p0 as design

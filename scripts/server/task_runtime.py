@@ -214,7 +214,7 @@ class TaskRuntime:
 
     @staticmethod
     def _task_types() -> tuple[str, ...]:
-        return ('training', 'evaluation', 'score_only', 'batch_import', 'csv_import', 'preprocess')
+        return ('training', 'evaluation', 'score_only', 'batch_import', 'csv_import', 'preprocess', 'diagnostic_design')
 
     def bind_task_thread(self, task_id: str) -> None:
         try:

@@ -51,6 +51,14 @@ class GetRoutesMixin:
         if not self._require_auth(parsed, main):
             return
 
+        if parsed.path in ('/api/v2/diagnostic-design/runtime','/api/v2/diagnostic-design/run'):
+            from scripts.server import diagnostic_design_p1 as design
+            try:
+                result=(design.availability(main.ROOT) if parsed.path.endswith('/runtime')
+                        else design.get_run(main.ROOT,parse_qs(parsed.query).get('id',[''])[0],main))
+                return main.json_response(self,result)
+            except (ValueError,KeyError,sqlite3.DatabaseError,OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path in ('/api/v2/diagnostic-design/projects','/api/v2/diagnostic-design/project'):
             from scripts.server import diagnostic_design_p0 as design
             try:
