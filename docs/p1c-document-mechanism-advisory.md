@@ -39,3 +39,24 @@ AAS adds an optional AAS-LAGGED-SOLVER-REQUEST/1 adapter for one narrow candidat
 The adapter always declares the hypothesis space incomplete and keeps higher-order, nonlinear and context-dependent alternatives unresolved. It never certifies a unique physical mechanism, reads final/hidden truth, accepts LIVE experiments, calls the LLM, executes experiments or changes the frozen AAS plan. Input normal-simulation and calibration-replay provenance is operator-declared and not independently verified. This is not a generic solver for all lagged-response hypotheses; no saturation, hysteresis or context-switch solver is included. Candidate and fit results require domain-expert review before scientific use.
 
 The lagged solver computes a canonical digest over the exact candidate hypothesis plus its cited source-evidence text. This is a content-integrity binding only; the adapter does not cryptographically attest that the candidate originated from a particular LLM call. The operator must review the candidate and its source citations.
+
+## R4.1 — scenario-disjoint time-series validation for the lagged solver
+
+The lagged solver request is versioned to AAS-LAGGED-SOLVER-REQUEST/2. It now requires at least three training simulation sequences and four separate validation simulation sequences. Every sequence has an explicit scenario_id; train, validation and any calibration replay must use disjoint scenario IDs. Sequence time must be strictly increasing and uniformly sampled, with a common sample interval. A validation sequence is evaluated as a complete ordered episode, not as randomly shuffled time points.
+
+The solver fits parameters and bootstrap particles from training sequences only. Validation is a separate model-selection channel:
+- For each candidate delay, an ensemble median forecast is rolled recursively from the first observed output state; after the initial state, later measured outputs are never fed back (free-run / no teacher forcing).
+- The zero-delay ARX model is the baseline. Delayed candidates are compared using paired per-scenario relative RMSE improvement.
+- A deterministic scenario bootstrap (2,000 replicates) estimates the improvement interval. Bonferroni correction controls the familywise alpha across the nonzero delay candidates. A delayed model is marked SUPPORTED_PREDICTIVE_GAIN only when the lower corrected interval exceeds a 5% practical improvement threshold. Otherwise it is NO_PRACTICAL_GAIN or INCONCLUSIVE.
+- The selected delay is a predictive model-selection advisory for the supplied simulation scenarios, not a posterior, physical mechanism certification or a final test result.
+
+Validation sequences and their outputs are not copied into the ISGN particle bank or observation list. They are not used to fit parameters or update ISGN posterior weights. Only the separately declared SIMULATION_REPLAY_CALIBRATION observations enter the ISGN evidence update. Tests explicitly mutate validation outputs and verify that fitted training parameter summaries remain unchanged while validation metrics change; they also reject scenario overlap, final-test role leakage, insufficient validation episodes and non-monotonic time.
+
+The UI reports per-delay free-run RMSE, relative gain, familywise corrected interval and status. The synthetic fixture is an intentionally separable ARX(1) delay-2 simulation and is a software-path test only. No independent equipment accuracy or real-world generalization claim is made.
+
+Method basis:
+- Hewamalage et al., Forecast evaluation for data scientists: common pitfalls and best practices, Data Mining and Knowledge Discovery (2023): out-of-sample evaluation, sequential dependence, suitable baselines, and multiple-comparison correction. https://doi.org/10.1007/s10618-022-00894-5
+- Cerqueira et al., Evaluating time series forecasting models: An empirical study of performance estimation methods, Machine Learning (2020): temporal evaluation and blocked approaches. https://doi.org/10.1007/s10994-020-05910-7
+- Lones, Avoiding common machine learning pitfalls, Patterns (2024): temporal cross-validation and preprocessing leakage. https://doi.org/10.1016/j.patter.2024.101046
+
+R4.1 deliberately does not add another solver family before this validation contract passes on both operating systems and in the real browser path.
