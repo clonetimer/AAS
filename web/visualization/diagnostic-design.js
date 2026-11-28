@@ -189,6 +189,13 @@ function evidenceText(parent,items){
 function renderPlanner(r){
   plannerResult=r;$('plannerResults').hidden=false;$('plannerCandidates').replaceChildren();$('plannerQuestions').replaceChildren();
   const target=$('plannerCandidates');
+  if(r.document_provenance){
+    const source=document.createElement('p');source.className='dd-note';
+    source.textContent='来源文档已绑定：SHA-256 '+r.document_provenance.document_sha256+
+      '；证据段 '+r.document_provenance.evidence_spans.map(x=>x.id+' ['+x.start+'–'+x.end+']').join('、')+
+      '。该回执随人工确认进入冻结计划，但不证明文档真实性或物理关系正确。';
+    target.append(source);
+  }
   if(!r.candidates.length){const p=document.createElement('p');p.textContent='助手未找到可确认的关系，可继续补充说明或使用手动模式。';target.append(p);}
   for(const [i,c] of r.candidates.entries()){
     const item=document.createElement('div');item.className='dd-message';const title=document.createElement('strong');
