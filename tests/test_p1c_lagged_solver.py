@@ -73,7 +73,10 @@ def test_lagged_solver_builds_evidence_bound_isgn_bank():
     assert report["validation_used_for_fitting"] is False and report["validation_used_as_isgn_observation"] is False
     assert report["forecast_mode"]=="FREE_RUN_RECURSIVE_NO_TEACHER_FORCING"
     assert report["selected_delay_samples"]==2
-    assert any(x["delay_samples"]==2 and x["status"]=="SUPPORTED_PREDICTIVE_GAIN" for x in report["comparisons"])
+    assert report["selection_status"]=="PROVISIONAL_BEST_ON_SMALL_VALIDATION_SET"
+    assert report["validation_sample_size_interpretation"]=="EXPLORATORY_SMALL_N"
+    assert report["scenario_independence_verified"] is False
+    assert any(x["delay_samples"]==2 and x["status"]=="PROVISIONAL_PREDICTIVE_GAIN_SMALL_N" for x in report["comparisons"])
     assert len(receipt["delay_structures"])>=2
     assert {x["delay_samples"] for x in receipt["delay_structures"]}.issubset({0,1,2,3})
     assert len(active["particles"])==receipt["particle_count"]<=16
@@ -100,6 +103,7 @@ def test_lagged_solver_actual_pinned_isgn_and_dor(tmp_path):
     assert result["solver_receipt"]["training_sequences"]==4
     assert result["solver_receipt"]["validation_report"]["validation_used_for_fitting"] is False
     assert result["solver_receipt"]["validation_report"]["selected_delay_samples"]==2
+    assert result["solver_receipt"]["validation_report"]["validation_sample_size_interpretation"]=="EXPLORATORY_SMALL_N"
     assert "observed_output" not in json.dumps(result["solver_receipt"])
     assert "input_profile" not in json.dumps(result["solver_receipt"])
 
