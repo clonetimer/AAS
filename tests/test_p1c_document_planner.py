@@ -21,6 +21,7 @@ def test_full_document_multirelation_advisory_and_source_offsets(monkeypatch):
     text=("设备背景介绍。\r\n\r\n"*50)+FIRST+"\r\n\r\n"+SECOND+"\r\n\r\n附录。"
     result=advise(text)
     assert result["status"]=="REVIEW_REQUIRED"
+    assert result["schema"]=="AAS-DOCUMENT-MECHANISM-ADVISORY/2"
     assert result["document_sha256"]==d._sha(text)
     assert len(result["candidates"])==2
     assert result["generation_calls"]==result["input_tokens"]==result["output_tokens"]==0
