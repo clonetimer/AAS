@@ -174,6 +174,35 @@ def diagnostic_subgraph(prepared,meta,target):
     return {"status":"REVIEW_REQUIRED","edges":sorted(selected.values(),key=lambda e:(e["source"],e["target"],e["kind"])),
             "execution_authorized":False,"semantic_truth_verified":False}
 
+def diagnostic_task_plan(prepared,meta,target):
+    """Compile a bounded advisory task DAG; never authorize provider execution."""
+    sub=diagnostic_subgraph(prepared,meta,target)
+    base={"schema":"AAS-ADVISORY-TASK-DAG/1","target":target,
+          "execution_authorized":False,"semantic_truth_verified":False,
+          "generation_calls":0,"tasks":[]}
+    if sub["status"]!="REVIEW_REQUIRED":
+        return {**base,"status":"NEEDS_CLARIFICATION"}
+    edges=sub["edges"]
+    pending={e["id"]:e for e in edges}
+    done=set(); tasks=[]
+    while pending:
+        ready=[e for e in pending.values()
+               if all(p["id"] in done for p in edges if p["target"]==e["source"])]
+        if not ready:return {**base,"status":"NEEDS_CLARIFICATION"}
+        for e in sorted(ready,key=lambda x:(x["source"],x["target"],x["kind"],x["id"])):
+            dependencies=sorted("review:"+p["id"] for p in edges if p["target"]==e["source"])
+            tasks.append({"id":"review:"+e["id"],"type":"review_relation",
+                          "relation":{"kind":e["kind"],"driver":e["source"],"response":e["target"]},
+                          "evidence":e["evidence"],"depends_on":dependencies,
+                          "requires_operator_confirmation":True,
+                          "provider_hint":"autogen","execution_authorized":False})
+            done.add(e["id"]);del pending[e["id"]]
+    tasks.append({"id":"review:evidence","type":"review_evidence_sufficiency",
+                  "depends_on":sorted(t["id"] for t in tasks),
+                  "provider_hint":"DOR","requires_operator_confirmation":True,
+                  "execution_authorized":False})
+    return {**base,"status":"REVIEW_REQUIRED","tasks":tasks}
+
 def route(prepared,meta,strategy,model_configured):
     """Triage by evidence, not model self-reported confidence."""
     if prepared["block"]:return "LOCAL_CLARIFICATION",None
