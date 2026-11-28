@@ -66,7 +66,6 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             f.locator("#documentPlan").click()
             expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
             f.locator("#mechanism").fill("")
-            f.locator("#mechanism").fill("")
             f.get_by_role("button",name="将此原文填入机理说明（仍需审核）").click()
             f.locator("#documentRetrieval summary").click()
             assert not calls
@@ -103,6 +102,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             f.locator("#documentText").fill(source)
             f.locator("#documentPlan").click()
             expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
+            f.locator("#mechanism").fill("")
             f.get_by_role("button",name="将此原文填入机理说明（仍需审核）").click()
             f.locator("#documentRetrieval summary").click()
         f.locator("#plannerAsk").click();expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
