@@ -162,6 +162,8 @@ def _report(project,payloads,truth,times,contexts,out):
         "context_names":contexts,"selection_status":"DEV_RECOMMENDATION_ONLY" if recommendation["status"]=="DEV_RECOMMENDED" else "PORTFOLIO_ONLY_NO_QUALIFIED_WINNER","recommendation":recommendation,"final_scored":False,
         "final_payload_sent":False,"training_started":True,"mechanism_compiled":compiled,"model_exported":False,"production_qualified":False,
         "warnings":["仅开发验证：未访问最终留出进行模型评分。","正常学习不能证明未知故障召回或独立设备泛化。","经验 p 值不是故障概率；时序相关性下不承诺覆盖率。","误报与漏报仅统计有标签且已判定的数据行，未决单独列出。",relation_warning,"推荐仅针对本次开发验证；未用最终留出检验，不是上线资格。"]}
+    if project["plan"]["config"].get("planner_provenance"):
+        report["planner_provenance"]=project["plan"]["config"]["planner_provenance"]
     return report
 
 def get_run(root,project_id,main=None):

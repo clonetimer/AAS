@@ -290,6 +290,8 @@ def audit(raw,filename,request):
     if len(set(names))!=len(names) or any(n not in h or n in (tcol,label,context) or _reserved(n) for n in names):
         raise ValueError('观测列包含重复、标签、工况、时间或保留真值字段')
     relation=_confirmed_relation(config.get('relation'),features)
+    from scripts.server import diagnostic_mechanism_planner as planner
+    provenance=planner.bind_approval(config,relation)
     # User explicitly confirms all selected signals are available at decision time.
     if config.get('observable_confirmed') is not True:
         raise ValueError('请确认所选参量均为检测时实际可获取的遥测，不含未来信息或仿真真值')
@@ -350,6 +352,8 @@ def audit(raw,filename,request):
         'timezone':offset if mode=='iso8601' else '', 'label_column':label,'context_column':context,
         'observations':[{'name':x['name'],'unit':x['unit'].strip()} for x in features],
         'embargo_seconds':float(gap),'observable_confirmed':True}
+    if provenance is not None:
+        clean_config['planner_provenance']=provenance
     if relation is not None:
         clean_config['relation']=relation
         warnings.append('已确认同时刻参量关系；只在训练数据上拟合经验响应参数，不据此认证物理定律。')

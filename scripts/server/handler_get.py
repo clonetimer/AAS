@@ -51,6 +51,10 @@ class GetRoutesMixin:
         if not self._require_auth(parsed, main):
             return
 
+        if parsed.path == '/api/v2/diagnostic-design/planner-status':
+            from scripts.server import diagnostic_mechanism_planner as planner
+            status=planner.config()
+            return main.json_response(self,{k:v for k,v in status.items() if k!='port'})
         if parsed.path in ('/api/v2/diagnostic-design/frozen-status','/api/v2/diagnostic-design/replay-result',
                            '/api/v2/diagnostic-design/export-model','/api/v2/diagnostic-design/export-replay'):
             from scripts.server import diagnostic_design_p2 as design
