@@ -250,7 +250,7 @@ $('laggedSolverRun').addEventListener('click',async()=>{
     out.append(list);
     const validation=receipt.validation_report;
     const selected=document.createElement('p');
-    selected.textContent='独立场景验证：'+validation.validation_sequences+' 组；'+validation.selection_status+'；当前预测参考延迟 '+validation.selected_delay_samples+' 个采样点。';
+    selected.textContent='不同场景 ID 验证：'+validation.validation_sequences+' 组；'+validation.selection_status+'；当前预测参考延迟 '+validation.selected_delay_samples+' 个采样点。';
     out.append(selected);
     const comparison=document.createElement('table');
     const head=document.createElement('thead'),headRow=document.createElement('tr');
