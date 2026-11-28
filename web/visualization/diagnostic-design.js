@@ -77,7 +77,8 @@ let documentEpoch=0;
 function clearDocumentResults(){
   documentEpoch++;$('documentResults').replaceChildren();$('documentStatus').textContent='';
 }
-for(const id of ['goal','documentText','documentAuthorized']){
+for(const id of ['equipment','goal','documentText','documentAuthorized','timeColumn','labelColumn','contextColumn','observable']){
+
   $(id).addEventListener('input',clearDocumentResults);
 }
 $('documentSearch').addEventListener('click',async()=>{
@@ -104,6 +105,65 @@ $('documentSearch').addEventListener('click',async()=>{
     }
     const source=document.createElement('p');source.className='dd-note';source.textContent='资料 SHA-256 '+result.document_sha256+'。仅供核对，未验证全文工况和例外条件。';target.append(source);
     setStatus('documentStatus',(result.results.length?'返回 '+result.results.length+' 处原文窗口':'未找到可展示的原文窗口')+'；跳过过长窗口 '+result.oversize_windows_skipped+'；本次模型 Token 0。');
+  }catch(e){if(epoch===documentEpoch)setStatus('documentStatus',e.message,true);}
+  finally{button.disabled=false;}
+});
+$('channels').addEventListener('input',clearDocumentResults);
+$('file').addEventListener('change',clearDocumentResults);
+$('documentPlan').addEventListener('click',async()=>{
+  clearDocumentResults();
+  const epoch=documentEpoch,button=$('documentPlan');
+  let meta;
+  try{
+    meta=plannerMetadata();delete meta.mechanism;
+    if(!$('documentAuthorized').checked||!$('documentText').value.trim())throw new Error('请填写资料并确认处理授权。');
+    if(!meta.observable_confirmed)throw new Error('请先确认实际可观测参量。');
+  }catch(e){setStatus('documentStatus',e.message,true);return;}
+  button.disabled=true;setStatus('documentStatus','正在检查全文机理与限制条件…');
+  try{
+    const result=await api('/api/v2/diagnostic-design/document-planning',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({document:$('documentText').value,authorized:true,metadata:meta})});
+    if(epoch!==documentEpoch)return;
+    const target=$('documentResults');
+    const note=document.createElement('p');note.className='dd-note';note.textContent='全文 SHA-256 '+result.document_sha256+'；原文候选仅供审核，未证明完整适用范围或真实物理因果。';target.append(note);
+    function source(parent,e){
+      const quote=document.createElement('p');quote.style.whiteSpace='pre-wrap';
+      quote.textContent=e.id+' ['+e.start+'–'+e.end+'] '+e.text;parent.append(quote);
+      const hash=document.createElement('p');hash.className='dd-note';hash.textContent='片段 SHA-256 '+e.sha256;parent.append(hash);
+    }
+    for(const e of result.restrictions||[])source(target,e);
+    if(result.status!=='REVIEW_REQUIRED'){
+      const reasons={scope:'全文含限制、否定或动态条件，不能直接抽取为全工况关系。',mapping:'未找到明确的受支持参量关系。',unit:'工程单位需要核对。',ambiguous:'参量映射存在歧义。',budget:'资料或候选超过安全预算。',other:'关系方向或语义不明确。',validation:'候选未通过符号验证。'};
+      setStatus('documentStatus',(reasons[result.reason]||'需要补充机理资料。')+' 本次模型 Token 0。',true);
+      return;
+    }
+    for(const c of result.candidates){
+      const card=document.createElement('div');card.className='dd-message';
+      const heading=document.createElement('strong');heading.textContent=(c.id===result.suggested_id?'目标匹配 · ':'')+c.relation.driver+' → '+c.relation.response;card.append(heading);
+      for(const e of c.evidence)source(card,e);
+      const apply=document.createElement('button');apply.type='button';apply.textContent='将此原文填入机理说明（仍需审核）';
+      apply.addEventListener('click',()=>{
+        if(epoch!==documentEpoch)return;
+        if($('mechanism').value.trim()&&!window.confirm('将替换现有机理说明。请确认已审核完整资料、设备版本及全部适用条件。'))return;
+        $('mechanism').value=c.evidence.map(e=>e.text).join('\n').trim();
+        $('mechanism').dispatchEvent(new Event('input',{bubbles:true}));
+        setStatus('documentStatus','已填入原文，尚未确认关系。请核对机理、范围与单位后使用现有规划按钮。');
+      });
+      card.append(apply);target.append(card);
+    }
+    const plan=result.advisory_task_plan;
+    if(plan&&plan.status==='REVIEW_REQUIRED'){
+      const header=document.createElement('strong');header.textContent='诊断审核任务（不自动执行）';target.append(header);
+      const list=document.createElement('ol');
+      for(const task of plan.tasks){
+        const item=document.createElement('li');
+        item.textContent=task.type==='review_relation'?'核对 '+task.relation.driver+' → '+task.relation.response+'；原文 '+task.evidence.join('、'):'核对证据充分性与后续验证需求';
+        list.append(item);
+      }
+      target.append(list);
+    }
+    setStatus('documentStatus','已提取 '+result.candidates.length+' 条待审核关系；本次模型 Token 0。');
   }catch(e){if(epoch===documentEpoch)setStatus('documentStatus',e.message,true);}
   finally{button.disabled=false;}
 });

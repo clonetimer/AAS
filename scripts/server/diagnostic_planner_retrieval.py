@@ -58,7 +58,7 @@ def _matches(clause,channels,catalog):
     # Ambiguity must not be silently resolved by list order.
     return found,ambiguous
 
-def prepare(meta,ev,ch):
+def prepare(meta,ev,ch,*,build_messages=True):
     from scripts.server import diagnostic_mechanism_planner as p
     cat=load_catalog();text=meta["mechanism"]
     base={"catalog_sha256":p.digest(cat),"catalog_schema":cat["schema"],"options":[],"messages":[],"schema":None,"block":None,"evidence_ids":list(ev)}
@@ -112,6 +112,9 @@ def prepare(meta,ev,ch):
     if direction_block:return block("other")
     if not options:return block("mapping")
     if len(options)>MAX_OPTIONS:return block("budget")
+    # The full-document advisory path uses only the verified local shortlist.
+    # It must not build a model prompt from the long document.
+    if not build_messages:return {**base,"options":options}
     # Keep ALL source clauses, not only the retrieved span: dropping negation
     # or global constraints would be unsafe. Only selected candidate metadata
     # is sent. Stable relation glossary is much smaller than the free schema.
@@ -130,7 +133,7 @@ def _goal_match(prepared,meta):
     if re.search(r"不是|而非|排除|避免|不要|非.*任务|not\s+.*(?:task|goal)|except|exclude|without",goal,re.I):
         return None
     options=prepared["options"]
-    if len(options)<2:return None
+    if not options:return None
     obs=meta["observations"]
     mentions={c["name"] for c in obs if _hit(c["name"],goal)}
     if not mentions:return None

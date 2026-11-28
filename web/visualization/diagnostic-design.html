@@ -48,6 +48,8 @@
 <label>技术资料原文<textarea id="documentText" maxlength="40000" rows="6" placeholder="请保留段落、限制条件及原文。不要粘贴遥测数据或账号凭据。"></textarea></label>
 <label class="dd-check"><input id="documentAuthorized" type="checkbox">我有权在本机服务处理这些资料</label>
 <button id="documentSearch" type="button">按当前检测需求查找原文</button>
+<button id="documentPlan" type="button">从全文提取候选机理与诊断任务</button>
+<p class="dd-note">全文抽取仅支持同时刻跟踪与线性响应关系；遇到限制条件、参量歧义或不支持的机理时停止。候选仅供审核，不直接绑定执行许可。</p>
 <p id="documentStatus" role="status" aria-live="polite"></p>
 <div id="documentResults"></div>
 </details>
