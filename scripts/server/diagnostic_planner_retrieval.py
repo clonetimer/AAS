@@ -146,6 +146,34 @@ def _goal_match(prepared,meta):
     if mentions - {names[target["driver"]],names[target["response"]]}:return None
     return {"choice":target["id"]}
 
+def mechanism_graph(prepared,meta):
+    """Read-only local graph of admitted relations, not inferred causality."""
+    if prepared["block"]:return {"nodes":[],"edges":[]}
+    names={"C"+str(i+1):c["name"] for i,c in enumerate(meta["observations"])}
+    edges=[{"id":o["id"],"source":names[o["driver"]],"target":names[o["response"]],
+            "kind":o["kind"],"evidence":list(o["evidence"])} for o in prepared["options"]]
+    return {"nodes":sorted({e[k] for e in edges for k in ("source","target")}),"edges":edges}
+
+def diagnostic_subgraph(prepared,meta,target):
+    """Collect upstream evidence paths for an exact target; never compose physics."""
+    graph=mechanism_graph(prepared,meta)
+    if target not in graph["nodes"]:return {"status":"NEEDS_CLARIFICATION","edges":[]}
+    selected={}; visiting=set(); done=set()
+    def visit(node):
+        if node in visiting:raise ValueError("cyclic mechanism graph")
+        if node in done:return
+        visiting.add(node)
+        for e in graph["edges"]:
+            if e["target"]==node:
+                selected[e["id"]]=e
+                visit(e["source"])
+        visiting.remove(node);done.add(node)
+    try:visit(target)
+    except ValueError:return {"status":"NEEDS_CLARIFICATION","edges":[]}
+    if not selected:return {"status":"NEEDS_CLARIFICATION","edges":[]}
+    return {"status":"REVIEW_REQUIRED","edges":sorted(selected.values(),key=lambda e:(e["source"],e["target"],e["kind"])),
+            "execution_authorized":False,"semantic_truth_verified":False}
+
 def route(prepared,meta,strategy,model_configured):
     """Triage by evidence, not model self-reported confidence."""
     if prepared["block"]:return "LOCAL_CLARIFICATION",None
