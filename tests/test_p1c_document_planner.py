@@ -53,6 +53,28 @@ def test_unrelated_goal_does_not_select_and_units_firewall():
     m=metadata();m["observations"][0]["name"]="fault_label"
     with pytest.raises(ValueError):advise(FIRST,m)
 
+def test_document_receipt_binds_planner_and_operator_approval(monkeypatch):
+    meta=metadata("检测 signal_y 响应")
+    result=advise(FIRST,meta)
+    candidate=result["candidates"][0]
+    excerpt="\\n".join(e["text"] for e in candidate["evidence"]).strip()
+    plan_meta={**meta,"mechanism":excerpt}
+    monkeypatch.setenv("AAS_PLANNER_STRATEGY","adaptive")
+    monkeypatch.setenv("AAS_PLANNER_PROVIDER","disabled")
+    with p._LOCK:p._CACHE.clear()
+    proposal=p.plan(plan_meta,document_receipt_id=candidate["document_receipt_id"],use_cache=False)
+    assert proposal["generation_calls"]==0
+    assert proposal["document_provenance"]["document_sha256"]==result["document_sha256"]
+    relation=proposal["candidates"][0]["relation"]
+    config={**plan_meta,"relation":{**relation,"confirmed":True},
+            "planner_approval":{"proposal_id":proposal["proposal_id"],"candidate_index":0}}
+    bound=p.bind_approval(config,relation)
+    assert bound["document_provenance"]==proposal["document_provenance"]
+    changed={**plan_meta,"mechanism":excerpt+"改动"}
+    with pytest.raises(ValueError,match="不一致"):
+        p.plan(changed,document_receipt_id=candidate["document_receipt_id"],use_cache=False)
+    with p._LOCK:p._CACHE.clear()
+
 def test_document_request_and_budget():
     with pytest.raises(ValueError):dp.advise({"document":FIRST,"metadata":metadata(),"authorized":False})
     with pytest.raises(ValueError):dp.advise({"document":FIRST,"metadata":{**metadata(),"rows":[1]},"authorized":True})

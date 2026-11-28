@@ -61,6 +61,11 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#documentStatus")).to_contain_text("全文含限制")
             expect(f.locator("#documentResults")).to_contain_text("仅在稳态适用")
             expect(f.get_by_role("button",name="将此原文填入机理说明（仍需审核）")).to_have_count(0)
+            source="背景资料。\\n\\n"+m["mechanism"]+"\\n\\n附录说明。"
+            f.locator("#documentText").fill(source)
+            f.locator("#documentPlan").click()
+            expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
+            f.get_by_role("button",name="将此原文填入机理说明（仍需审核）").click()
             f.locator("#documentRetrieval summary").click()
             assert not calls
         expect(f.locator("#plannerAsk")).to_be_enabled(timeout=15000)
@@ -90,6 +95,13 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         f.locator("#goal").fill("另一个检测目标");expect(f.locator("#relationConfirmed")).not_to_be_checked()
         expect(f.locator("#plannerTaskPlan")).to_have_count(0)
         f.locator("#goal").fill(m["goal"])
+        if strategy=="retrieval":
+            f.locator("#documentRetrieval summary").click()
+            f.locator("#documentText").fill(source)
+            f.locator("#documentPlan").click()
+            expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
+            f.get_by_role("button",name="将此原文填入机理说明（仍需审核）").click()
+            f.locator("#documentRetrieval summary").click()
         f.locator("#plannerAsk").click();expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
         f.get_by_role("button",name="采用此建议（仍需确认）").click()
         f.locator("#relationConfirmed").check()
@@ -108,6 +120,11 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         assert report["planner_provenance"]==project["plan"]["config"]["planner_provenance"]
         assert report["mechanism_compiled"] and report["final_payload_sent"] is False and len(calls)==1
         assert report["planner_provenance"]["strategy"]==("AAS-RETRIEVAL-PLANNER/1" if strategy=="retrieval" else "legacy")
+        if strategy=="retrieval":
+            import hashlib
+            provenance=project["plan"]["config"]["planner_provenance"]["document_provenance"]
+            assert provenance["document_sha256"]==hashlib.sha256(source.encode("utf-8")).hexdigest()
+            assert provenance["evidence_spans"] and provenance["semantic_truth_verified"] is False
         (evidence/"integration-report.json").write_text(json.dumps({"llm_transport":"SYNTHETIC_FIXTURE","project":project,"report":report,"generation_requests":len(calls)},indent=2,ensure_ascii=False),encoding="utf-8")
         assert not errors,errors
         browser.close()
