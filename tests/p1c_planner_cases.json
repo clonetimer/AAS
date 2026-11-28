@@ -1,0 +1,170 @@
+[
+  {
+    "id": "T01",
+    "metadata": {
+      "equipment": "飞轮",
+      "goal": "检测转速跟踪异常",
+      "mechanism": "本项目所有正常工况，目标转速 cmd_rpm 与同一采样时刻的实际转速 speed_rpm 应接近。",
+      "observations": [
+        {
+          "name": "cmd_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "speed_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_current",
+          "unit": "A"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "tracking_difference",
+        "driver": "cmd_rpm",
+        "response": "speed_rpm"
+      }
+    ],
+    "evidence": [
+      "S1"
+    ]
+  },
+  {
+    "id": "T02",
+    "metadata": {
+      "equipment": "液压泵",
+      "goal": "检测压力响应偏离",
+      "mechanism": "本项目所有正常工况下，同一采样时刻出口压力 pressure_out 随泵转速 pump_rpm 近似线性变化。响应系数未知，由正常数据估计。",
+      "observations": [
+        {
+          "name": "pump_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "pressure_out",
+          "unit": "MPa"
+        },
+        {
+          "name": "motor_current",
+          "unit": "A"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "affine_response",
+        "driver": "pump_rpm",
+        "response": "pressure_out"
+      }
+    ],
+    "evidence": [
+      "S1"
+    ]
+  },
+  {
+    "id": "T03",
+    "metadata": {
+      "equipment": "飞轮",
+      "goal": "避免机动误报",
+      "mechanism": "实际转速 speed_rpm 应跟随目标转速 cmd_rpm。仅在稳态工况可用该同时刻关系；姿态机动期间不适用。",
+      "observations": [
+        {
+          "name": "cmd_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "speed_rpm",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "evidence": []
+  },
+  {
+    "id": "T04",
+    "metadata": {
+      "equipment": "热控",
+      "goal": "检测热响应异常",
+      "mechanism": "温度 temp_c 滞后于加热器电流 heater_a，存在明显热惯性和时滞。不能把二者作为同时刻响应关系。",
+      "observations": [
+        {
+          "name": "heater_a",
+          "unit": "A"
+        },
+        {
+          "name": "temp_c",
+          "unit": "°C"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "evidence": []
+  },
+  {
+    "id": "T05",
+    "metadata": {
+      "equipment": "飞轮",
+      "goal": "检测转速跟踪误差",
+      "mechanism": "所有正常工况实际转速 speed_rad 应跟踪目标转速 cmd_rpm，同一采样时刻比较。",
+      "observations": [
+        {
+          "name": "cmd_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "speed_rad",
+          "unit": "rad/s"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "evidence": []
+  },
+  {
+    "id": "T06",
+    "metadata": {
+      "equipment": "阀门",
+      "goal": "检测位置跟踪异常",
+      "mechanism": "所有正常工况，阀门的实际开度应该跟随开度指令。但当前遥测只包含阀门电流和温度，未提供指令或开度。",
+      "observations": [
+        {
+          "name": "current",
+          "unit": "A"
+        },
+        {
+          "name": "temperature",
+          "unit": "°C"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "evidence": []
+  }
+]
