@@ -63,7 +63,7 @@ def _validate(req):
     if any(req["truth_quarantine"][k] is not False for k in req["truth_quarantine"]):
         raise ValueError("滞后求解器禁止读取真值、最终留出或隐藏机理")
     h=req["hypothesis"]
-    _keys(h,("id","family","driver","response","support_status","scope","evidence","contradictions","assumption_codes","signal_codes"))
+    _keys(h,("id","family","driver","response","support_status","scope","evidence","contradictions","assumption_codes","signal_codes"),("simulator_contract","proposal_is_evidence","execution_authorized"))
     _id(h["id"])
     if h["family"]!="lagged_response" or h["support_status"] not in ("TEXT_SUPPORTED","HYPOTHESIS_ONLY") or h["scope"]!="lagged":
         raise ValueError("当前求解器仅接受待审核的滞后响应机理假设")
@@ -71,6 +71,12 @@ def _validate(req):
         raise ValueError("滞后响应假设必须显式声明 time_history")
     if not isinstance(h["signal_codes"],list) or "lag_response" not in h["signal_codes"]:
         raise ValueError("滞后响应假设必须显式声明 lag_response 区分信号")
+    if h.get("proposal_is_evidence",False) is not False or h.get("execution_authorized",False) is not False:
+        raise ValueError("机理候选不能作为证据或执行授权")
+    contract=h.get("simulator_contract")
+    if contract is not None:
+        if not isinstance(contract,dict) or contract.get("adapter")!="NEW_SOLVER_ADAPTER_REQUIRED" or contract.get("ready_for_isgn") is not False:
+            raise ValueError("候选求解器合同与当前适配器不匹配")
     if h["contradictions"]!=[]:
         raise ValueError("存在原文冲突的机理假设不能进入求解器")
     for side in ("driver","response"):
