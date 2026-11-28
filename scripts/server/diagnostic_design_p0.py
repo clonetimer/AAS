@@ -310,14 +310,14 @@ def audit(raw,filename,request):
         if count<MIN_ROLE_ROWS:
             blockers.append('{}：隔离后仅 {} 行，至少需要 {} 行（仅为初步数据检查，不代表独立样本数）。'.format(ROLE_NAMES[role],count,MIN_ROLE_ROWS))
         if role in ('train','calibration') and label and (item['abnormal'] or item['unknown']):
-            blockers.append('{} 含异常或未知标签，正常学习/校准数据不合格。请准备可信正常的早期时段。'.format(ROLE_NAMES[role]))
+            blockers.append('{}含异常或未知标签，正常学习/校准数据不合格。请准备可信正常的早期时段。'.format(ROLE_NAMES[role]))
         if context and count:
             vals={row[h.index(context)] for row in r[a:b]}
             item['context_count']=len(vals)
             if role=='train':ctx_seen=vals
             else:
                 item['unseen_context_count']=len(vals-ctx_seen)
-                if vals-ctx_seen:warnings.append('{} 出现训练未覆盖工况，后续需限制适用范围。'.format(ROLE_NAMES[role]))
+                if vals-ctx_seen:warnings.append('{}出现训练未覆盖工况，后续需限制适用范围。'.format(ROLE_NAMES[role]))
         if count:prev_end=ts[b-1]
         ranges.append(item)
     if not label:
