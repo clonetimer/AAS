@@ -41,7 +41,8 @@ def validate_active_discovery_advisory(value):
         raise ValueError("DOR Active Discovery advisory contract/status invalid")
     if not isinstance(value["reason"],str) or not value["reason"].strip():
         raise ValueError("DOR advisory reason is required")
-    if value["identifiability_status"] not in IDENTIFIABILITY or value["evidence_stability_status"] not in STABILITY:
+    ident=value["identifiability_status"];stability=value["evidence_stability_status"]
+    if (ident is not None and (not isinstance(ident,str) or ident not in IDENTIFIABILITY)) or (stability is not None and (not isinstance(stability,str) or stability not in STABILITY)):
         raise ValueError("DOR advisory identifiability/stability state invalid")
     if type(value["hypothesis_space_coverage_complete"]) is not bool:
         raise ValueError("DOR advisory coverage flag invalid")
@@ -83,7 +84,8 @@ def validate_active_discovery_advisory(value):
             raise ValueError("DOR LIVE/unknown experiment mode is forbidden")
         if type(next_experiment["repeats"]) is not int or next_experiment["repeats"]<0:
             raise ValueError("DOR experiment repeats invalid")
-        _number(next_experiment["cost"],"experiment cost",nullable=True)
+        cost=_number(next_experiment["cost"],"experiment cost",nullable=True)
+        if cost is not None and cost<0:raise ValueError("DOR experiment cost cannot be negative")
         if type(next_experiment["safety_eligible"]) is not bool or next_experiment["execution_allowed"] is not False:
             raise ValueError("DOR experiment must remain non-executable")
         next_experiment={k:next_experiment[k] for k in keys}
