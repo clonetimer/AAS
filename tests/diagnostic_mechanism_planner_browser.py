@@ -55,6 +55,17 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#activeDiscoveryStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
             f.locator("#activeDiscovery summary").click()
+            f.locator("#laggedSolver summary").click()
+            lagged=Path(__file__).resolve().parents[1]/"web/visualization/lagged-solver-synthetic-example.json"
+            f.locator("#laggedSolverFile").set_input_files(str(lagged))
+            f.locator("#laggedSolverAuthorized").check()
+            f.locator("#laggedSolverRun").click()
+            expect(f.locator("#laggedSolverStatus")).to_contain_text("求解器与 ISGN 离线计算完成",timeout=60000)
+            expect(f.locator("#laggedSolverResults")).to_contain_text("FIRST_ORDER_ARX1_INTEGER_DELAY/1")
+            expect(f.locator("#laggedSolverResults")).to_contain_text("delay_2")
+            expect(f.locator("#laggedSolverStatus")).to_contain_text("本次模型 Token 0")
+            assert not calls
+            f.locator("#laggedSolver summary").click()
         if strategy=="retrieval":
             f.locator("#documentRetrieval summary").click()
             f.locator("#documentText").fill("背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。")
