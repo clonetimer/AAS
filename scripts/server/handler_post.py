@@ -99,9 +99,11 @@ class PostRoutesMixin:
                 if self.headers.get('Transfer-Encoding') or not 0<length<=32000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
                     raise ValueError('机理规划请求格式无效')
                 payload=planner._strict_json(self.rfile.read(length).decode('utf-8'))
-                if not isinstance(payload,dict) or set(payload)!={'metadata','cloud_consent'} or type(payload['cloud_consent']) is not bool:
+                if not isinstance(payload,dict) or not {'metadata','cloud_consent'}.issubset(payload) or set(payload)-{'metadata','cloud_consent','document_receipt_id'} or type(payload['cloud_consent']) is not bool:
                     raise ValueError('机理规划请求字段无效')
-                return main.json_response(self,planner.plan(payload['metadata'],payload['cloud_consent']))
+                receipt=payload.get('document_receipt_id')
+                if receipt is not None and not isinstance(receipt,str):raise ValueError('文档证据回执无效')
+                return main.json_response(self,planner.plan(payload['metadata'],payload['cloud_consent'],document_receipt_id=receipt))
             except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError) as exc:
                 # No request/response body, API key, provider stack trace, or
                 # arbitrary model output is emitted or logged on failure.
