@@ -20,6 +20,7 @@ MODEL_ID="FIRST_ORDER_ARX1_INTEGER_DELAY/1"
 MAX_BYTES=2_000_000
 MAX_TRAIN_SEQUENCES=24
 MAX_VALIDATION_SEQUENCES=24
+MIN_FULL_VALIDATION_SEQUENCES=8
 MAX_SEQUENCE=512
 MAX_DELAY=3
 MAX_EXPERIMENTS=8
@@ -265,18 +266,21 @@ def _validate_predictive_models(particles,validation_sequences,fit_records):
             boot.append(sum(sample)/len(sample))
         lower=_quantile(boot,family_alpha/2);upper=_quantile(boot,1-family_alpha/2)
         mean_gain=sum(gains)/len(gains)
-        status="SUPPORTED_PREDICTIVE_GAIN" if lower>0.05 else ("NO_PRACTICAL_GAIN" if upper<=0.05 else "INCONCLUSIVE")
-        if status=="SUPPORTED_PREDICTIVE_GAIN":supported.append((median(rmse_values),delay))
+        status=("SUPPORTED_PREDICTIVE_GAIN" if len(validation_sequences)>=MIN_FULL_VALIDATION_SEQUENCES else "PROVISIONAL_PREDICTIVE_GAIN_SMALL_N") if lower>0.05 else ("NO_PRACTICAL_GAIN" if upper<=0.05 else "INCONCLUSIVE")
+        if status in ("SUPPORTED_PREDICTIVE_GAIN","PROVISIONAL_PREDICTIVE_GAIN_SMALL_N"):supported.append((median(rmse_values),delay))
         comparisons.append({"delay_samples":delay,"median_free_run_rmse":median(rmse_values),
             "mean_free_run_rmse":sum(rmse_values)/len(rmse_values),"relative_gain_vs_zero_delay":mean_gain,
             "familywise_confidence_interval":[lower,upper],"status":status,"per_episode_rmse":rows})
     if supported:
-        selected=min(supported)[1];selection_status="DELAYED_MODEL_SUPPORTED_ON_HELD_OUT_SIMULATIONS"
+        selected=min(supported)[1]
+        selection_status=("DELAYED_MODEL_SUPPORTED_ON_HELD_OUT_SIMULATIONS" if len(validation_sequences)>=MIN_FULL_VALIDATION_SEQUENCES else "PROVISIONAL_BEST_ON_SMALL_VALIDATION_SET")
     else:
         selected=0;selection_status="ZERO_DELAY_REFERENCE_ONLY_NO_DELAY_GAIN_ESTABLISHED"
     return {"protocol":"SCENARIO_DISJOINT_FREE_RUN_VALIDATION/1",
-        "validation_sequences":len(validation_sequences),"independent_scenarios":len(validation_sequences),
-        "training_validation_scenario_overlap":False,"validation_used_for_fitting":False,
+        "validation_sequences":len(validation_sequences),"distinct_validation_scenarios":len(validation_sequences),
+        "scenario_ids_disjoint":True,"scenario_independence_verified":False,
+        "training_validation_scenario_overlap":False,
+        "validation_sample_size_interpretation":"FULL_VALIDATION" if len(validation_sequences)>=MIN_FULL_VALIDATION_SEQUENCES else "EXPLORATORY_SMALL_N","validation_used_for_fitting":False,
         "validation_used_as_isgn_observation":False,"forecast_mode":"FREE_RUN_RECURSIVE_NO_TEACHER_FORCING",
         "baseline_delay_samples":0,"minimum_practical_relative_gain":0.05,
         "bootstrap_replicates":2000,"familywise_alpha":0.05,
