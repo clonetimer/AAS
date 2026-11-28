@@ -258,7 +258,8 @@ $('hypothesisExpand').addEventListener('click',async()=>{
       out.append(card);
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
-    const usage=document.createElement('p');usage.className='dd-note';usage.textContent='模型调用 '+result.generation_calls+' 次；输入 '+result.usage.input_tokens+' Token；输出 '+result.usage.output_tokens+' Token；上限 '+result.max_output_tokens+'。缓存命中 '+(result.cache_hit?'是':'否')+'。';out.append(usage);
+    const usageNow=result.current_usage||result.usage;
+    const usage=document.createElement('p');usage.className='dd-note';usage.textContent='本次模型调用 '+result.generation_calls+' 次；本次输入 '+usageNow.input_tokens+' Token；本次输出 '+usageNow.output_tokens+' Token；输出上限 '+result.max_output_tokens+'。缓存命中 '+(result.cache_hit?'是（本次新增 Token 0）':'否')+'。';out.append(usage);
     setStatus('plannerStatus',result.candidates.length?'候选已生成；请先核对证据与仿真适配要求。':'未生成可审核候选，请补充资料。');
   }catch(e){if(epoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
   finally{hypothesisBusy=false;plannerButtons();}
