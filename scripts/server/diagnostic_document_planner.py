@@ -13,7 +13,7 @@ from scripts.server import diagnostic_document_retrieval as d
 from scripts.server import diagnostic_mechanism_planner as p
 from scripts.server import diagnostic_planner_retrieval as r
 
-SCHEMA="AAS-DOCUMENT-MECHANISM-ADVISORY/1"
+SCHEMA="AAS-DOCUMENT-MECHANISM-ADVISORY/2"
 MAX_CLAUSES=512
 # Conservative additional document-level hints. A false block requires a
 # human-reviewed section rather than automatically deleting the limitation.
