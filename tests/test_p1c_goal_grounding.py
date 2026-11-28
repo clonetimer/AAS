@@ -41,3 +41,22 @@ def test_candidate_order_invariance():
     p,m=_prep("检测 pressure_out")
     p["options"].reverse()
     assert r.route(p,m,"adaptive",False)==("LOCAL_GOAL_GROUNDED_PROPOSAL",{"choice":"R2"})
+
+
+def test_upstream_graph_excludes_disconnected_and_preserves_evidence():
+    p,m=_prep("检测 pressure_out")
+    p["options"].append({"id":"R3","kind":"affine_response","driver":"C2","response":"C3","evidence":["S3"]})
+    sub=r.diagnostic_subgraph(p,m,"pressure_out")
+    assert sub["status"]=="REVIEW_REQUIRED"
+    assert {e["id"] for e in sub["edges"]}=={"R1","R2","R3"}
+    assert {tuple(e["evidence"]) for e in sub["edges"]}=={("S1",),("S2",),("S3",)}
+    assert not sub["execution_authorized"] and not sub["semantic_truth_verified"]
+    assert {e["id"] for e in r.diagnostic_subgraph(p,m,"voltage_meas")["edges"]}=={"R1"}
+    assert r.diagnostic_subgraph(p,m,"unknown")["status"]=="NEEDS_CLARIFICATION"
+
+def test_upstream_cycle_and_block_refused():
+    p,m=_prep("检测 pressure_out")
+    p["options"].append({"id":"R3","kind":"affine_response","driver":"C4","response":"C3","evidence":["S3"]})
+    assert r.diagnostic_subgraph(p,m,"pressure_out")["status"]=="NEEDS_CLARIFICATION"
+    p["block"]="scope"
+    assert r.mechanism_graph(p,m)=={"nodes":[],"edges":[]}
