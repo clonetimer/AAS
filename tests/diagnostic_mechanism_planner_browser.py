@@ -82,6 +82,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(panel).to_contain_text("不会自动复测")
             expect(panel).to_contain_text("禁止外推")
             expect(panel).to_contain_text("可信正常训练")
+            expect(panel).to_contain_text("DOR-ISGN-ACTIVE-DISCOVERY-ADVISORY/1.0")
             expect(panel.locator("ol > li")).to_have_count(2)
         else:
             expect(f.locator("#plannerTaskPlan")).to_have_count(0)
