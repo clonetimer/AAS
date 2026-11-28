@@ -14,8 +14,8 @@ import re
 from statistics import median
 from scripts.server import diagnostic_active_discovery as discovery
 
-SCHEMA="AAS-LAGGED-SOLVER-REQUEST/1"
-RESULT_SCHEMA="AAS-LAGGED-SOLVER-RESULT/1"
+SCHEMA="AAS-LAGGED-SOLVER-REQUEST/2"
+RESULT_SCHEMA="AAS-LAGGED-SOLVER-RESULT/2"
 MODEL_ID="FIRST_ORDER_ARX1_INTEGER_DELAY/1"
 MAX_BYTES=2_000_000
 MAX_TRAIN_SEQUENCES=24
@@ -53,9 +53,39 @@ def _keys(value,required,optional=()):
     if not isinstance(value,dict) or not set(required).issubset(value) or set(value)-set(required)-set(optional):
         raise ValueError("滞后求解器请求字段不符合合同")
 
+def _validate_sequence_set(rows,role,minimum,maximum,seen_ids,seen_scenarios,dt):
+    if not isinstance(rows,list) or not minimum<=len(rows)<=maximum:
+        raise ValueError("滞后求解器"+role+"序列数量超出限制")
+    local_scenarios=set()
+    for row in rows:
+        _keys(row,("sequence_id","scenario_id","role","time_s","input","output"))
+        sid=_id(row["sequence_id"]);scenario=_id(row["scenario_id"])
+        if sid in seen_ids or scenario in seen_scenarios or scenario in local_scenarios:
+            raise ValueError("训练、验证场景必须按 scenario_id 完全隔离且编号唯一")
+        if row["role"]!=role:
+            raise ValueError("时间序列角色不符合合同："+role)
+        seen_ids.add(sid);local_scenarios.add(scenario)
+        t=_array(row["time_s"],"time_s",16,MAX_SEQUENCE)
+        u=_array(row["input"],"input",16,MAX_SEQUENCE)
+        y=_array(row["output"],"output",16,MAX_SEQUENCE)
+        if not (len(t)==len(u)==len(y)):
+            raise ValueError("时间、输入和响应序列长度必须一致")
+        steps=[t[i]-t[i-1] for i in range(1,len(t))]
+        if any(x<=0 for x in steps):
+            raise ValueError("序列时间必须严格递增")
+        step=median(steps)
+        if any(abs(x-step)>max(1e-9,abs(step)*1e-4) for x in steps):
+            raise ValueError("当前求解器要求均匀采样时间")
+        if dt is None:dt=step
+        elif abs(step-dt)>max(1e-9,abs(dt)*1e-4):
+            raise ValueError("训练与验证序列采样间隔必须一致")
+        if max(u)-min(u)<1e-8:
+            raise ValueError("序列输入缺少激励，无法辨识响应参数")
+    return dt,local_scenarios
+
 def _validate(req):
     _keys(req,("schema","authorized","source","truth_quarantine",
-               "hypothesis","source_evidence","training_sequences","max_delay_samples",
+               "hypothesis","source_evidence","training_sequences","validation_sequences","max_delay_samples",
                "experiments","remaining_budget"))
     if req["schema"]!=SCHEMA or req["authorized"] is not True or req["source"]!="OPERATOR_DECLARED_SIMULATION_REPLAY":
         raise ValueError("只接受已授权的离线仿真回放求解请求")
@@ -105,36 +135,18 @@ def _validate(req):
         if row["id"] not in source or source[row["id"]]!=row["text"]:
             raise ValueError("滞后机理引用与原始证据不一致")
     delay=_int(req["max_delay_samples"],1,MAX_DELAY)
-    train=req["training_sequences"]
-    if not isinstance(train,list) or not 3<=len(train)<=MAX_TRAIN_SEQUENCES:
-        raise ValueError("需要至少 3 组独立正常仿真训练序列")
-    seen=set();dt=None
-    for row in train:
-        _keys(row,("sequence_id","role","time_s","input","output"))
-        sid=_id(row["sequence_id"])
-        if sid in seen or row["role"]!="TRAIN_NORMAL_SIMULATION":
-            raise ValueError("训练序列编号重复或并非声明的正常仿真数据")
-        seen.add(sid)
-        t=_array(row["time_s"],"time_s",16,MAX_SEQUENCE)
-        u=_array(row["input"],"input",16,MAX_SEQUENCE)
-        y=_array(row["output"],"output",16,MAX_SEQUENCE)
-        if not (len(t)==len(u)==len(y)):
-            raise ValueError("训练时间、输入和响应序列长度必须一致")
-        steps=[t[i]-t[i-1] for i in range(1,len(t))]
-        if any(x<=0 for x in steps):raise ValueError("训练时间必须严格递增")
-        step=median(steps)
-        if any(abs(x-step)>max(1e-9,abs(step)*1e-4) for x in steps):
-            raise ValueError("当前求解器要求均匀采样时间")
-        if dt is None:dt=step
-        elif abs(step-dt)>max(1e-9,abs(dt)*1e-4):raise ValueError("训练序列采样间隔必须一致")
-        if max(u)-min(u)<1e-8:raise ValueError("训练输入缺少激励，无法辨识响应参数")
+    seen_ids=set()
+    dt,train_scenarios=_validate_sequence_set(req["training_sequences"],"TRAIN_NORMAL_SIMULATION",3,MAX_TRAIN_SEQUENCES,seen_ids,set(),None)
+    dt,validation_scenarios=_validate_sequence_set(req["validation_sequences"],"VALIDATION_NORMAL_SIMULATION",4,MAX_VALIDATION_SEQUENCES,seen_ids,train_scenarios,dt)
+    if train_scenarios & validation_scenarios:
+        raise ValueError("训练与验证 scenario_id 发生交叉")
     experiments=req["experiments"]
     if not isinstance(experiments,list) or not 2<=len(experiments)<=MAX_EXPERIMENTS:
         raise ValueError("至少需要 2 个候选离线仿真实验")
-    exp_ids=set()
+    exp_ids=set();calibration_scenarios=set()
     for e in experiments:
         _keys(e,("experiment_id","input_profile","initial_input","initial_output","repeats","unit_cost","execution_mode","safety_eligible"),
-              ("observed_output","observation_role"))
+              ("observed_output","observation_role","scenario_id"))
         eid=_id(e["experiment_id"])
         if eid in exp_ids:raise ValueError("候选实验编号重复")
         exp_ids.add(eid)
@@ -146,9 +158,13 @@ def _validate(req):
         if "observed_output" in e:
             y=_array(e["observed_output"],"observed_output",16,MAX_SEQUENCE)
             if len(y)!=len(u) or e.get("observation_role")!="SIMULATION_REPLAY_CALIBRATION":
-                raise ValueError("已有观测只允许同长度的独立仿真校准回放，不接受最终留出")
-        elif "observation_role" in e:
-            raise ValueError("缺少观测响应时不能声明 observation_role")
+                raise ValueError("已有观测只允许独立仿真校准回放，不接受最终留出")
+            scenario=_id(e.get("scenario_id"))
+            if scenario in train_scenarios or scenario in validation_scenarios or scenario in calibration_scenarios:
+                raise ValueError("训练、验证和校准回放必须使用不同 scenario_id")
+            calibration_scenarios.add(scenario)
+        elif "observation_role" in e or "scenario_id" in e:
+            raise ValueError("缺少校准响应时不能声明校准 scenario_id 或 observation_role")
     _number(req["remaining_budget"],"remaining_budget",0,1e6)
     if len(_encode(req))>MAX_BYTES:raise ValueError("滞后求解器请求超过 2 MB")
     return dt
@@ -191,6 +207,82 @@ def _fit(sequences,delay):
     rmse=math.sqrt(sum(x*x for x in residuals)/len(residuals))
     return {"intercept":intercept,"pole":pole,"gain":gain,"delay_samples":delay,"residuals":residuals,"rmse":rmse}
 
+def _predict_free_run(params,sequence):
+    delay=int(params["delay_samples"])
+    if delay<0 or delay>MAX_DELAY:raise ValueError("验证预测延迟参数超出声明范围")
+    u=sequence["input"];pred=[sequence["output"][0]]
+    for t in range(1,len(u)):
+        delayed=u[t-delay] if t>=delay else u[0]
+        pred.append(params["intercept"]+params["pole"]*pred[-1]+params["gain"]*delayed)
+    return pred
+
+def _quantile(values,q):
+    ordered=sorted(values)
+    if not ordered:raise ValueError("验证 Bootstrap 样本为空")
+    pos=(len(ordered)-1)*q;lo=int(math.floor(pos));hi=int(math.ceil(pos))
+    if lo==hi:return float(ordered[lo])
+    return float(ordered[lo]+(ordered[hi]-ordered[lo])*(pos-lo))
+
+def _validate_predictive_models(particles,validation_sequences,fit_records):
+    grouped={}
+    for particle in particles:
+        grouped.setdefault(particle["structure_id"],[]).append(particle["parameters"])
+    if "delay_0" not in grouped:
+        raise ValueError("缺少零延迟参考模型，无法进行公平模型比较")
+    by_delay={}
+    for record in fit_records:
+        delay=record["delay_samples"];models=grouped.get(record["structure_id"],[])
+        per_sequence=[]
+        for sequence in validation_sequences:
+            forecasts=[_predict_free_run(params,sequence) for params in models]
+            ensemble=[median([forecast[t] for forecast in forecasts]) for t in range(len(sequence["output"]))]
+            errors=[ensemble[t]-sequence["output"][t] for t in range(1,len(ensemble))]
+            rmse=math.sqrt(sum(x*x for x in errors)/len(errors))
+            per_sequence.append({"episode":len(per_sequence)+1,"rmse":rmse})
+        by_delay[delay]=per_sequence
+    baseline=by_delay[0]
+    baseline_map={row["episode"]:row["rmse"] for row in baseline}
+    comparisons=[];supported=[]
+    candidate_delays=sorted(d for d in by_delay if d>0)
+    family_alpha=0.05/max(1,len(candidate_delays))
+    for delay in sorted(by_delay):
+        rows=by_delay[delay]
+        rmse_values=[row["rmse"] for row in rows]
+        if delay==0:
+            comparisons.append({"delay_samples":0,"median_free_run_rmse":median(rmse_values),
+                "mean_free_run_rmse":sum(rmse_values)/len(rmse_values),"relative_gain_vs_zero_delay":0.0,
+                "familywise_confidence_interval":[0.0,0.0],"status":"REFERENCE_BASELINE",
+                "per_episode_rmse":rows})
+            continue
+        gains=[]
+        for row in rows:
+            base=baseline_map[row["episode"]]
+            gains.append((base-row["rmse"])/max(base,1e-9))
+        rng=random.Random(20261128+delay);boot=[]
+        for _ in range(2000):
+            sample=[gains[rng.randrange(len(gains))] for _ in gains]
+            boot.append(sum(sample)/len(sample))
+        lower=_quantile(boot,family_alpha/2);upper=_quantile(boot,1-family_alpha/2)
+        mean_gain=sum(gains)/len(gains)
+        status="SUPPORTED_PREDICTIVE_GAIN" if lower>0.05 else ("NO_PRACTICAL_GAIN" if upper<=0.05 else "INCONCLUSIVE")
+        if status=="SUPPORTED_PREDICTIVE_GAIN":supported.append((median(rmse_values),delay))
+        comparisons.append({"delay_samples":delay,"median_free_run_rmse":median(rmse_values),
+            "mean_free_run_rmse":sum(rmse_values)/len(rmse_values),"relative_gain_vs_zero_delay":mean_gain,
+            "familywise_confidence_interval":[lower,upper],"status":status,"per_episode_rmse":rows})
+    if supported:
+        selected=min(supported)[1];selection_status="DELAYED_MODEL_SUPPORTED_ON_HELD_OUT_SIMULATIONS"
+    else:
+        selected=0;selection_status="ZERO_DELAY_REFERENCE_ONLY_NO_DELAY_GAIN_ESTABLISHED"
+    return {"protocol":"SCENARIO_DISJOINT_FREE_RUN_VALIDATION/1",
+        "validation_sequences":len(validation_sequences),"independent_scenarios":len(validation_sequences),
+        "training_validation_scenario_overlap":False,"validation_used_for_fitting":False,
+        "validation_used_as_isgn_observation":False,"forecast_mode":"FREE_RUN_RECURSIVE_NO_TEACHER_FORCING",
+        "baseline_delay_samples":0,"minimum_practical_relative_gain":0.05,
+        "bootstrap_replicates":2000,"familywise_alpha":0.05,
+        "multiple_comparison_method":"BONFERRONI_OVER_NONZERO_DELAY_CANDIDATES",
+        "comparisons":comparisons,"selected_delay_samples":selected,"selection_status":selection_status,
+        "physical_mechanism_certified":False,"independent_simulation_source_verified":False}
+
 def _trajectory_features(values,initial_output,input_scale):
     n=len(values)
     if n<FEATURE_DIM:raise ValueError("仿真响应序列过短")
@@ -212,7 +304,7 @@ def _simulate(params,experiment,residuals,rng):
 
 def build_active_request(req):
     dt=_validate(req)
-    train=req["training_sequences"];rng=random.Random(20261128)
+    train=req["training_sequences"];validation=req["validation_sequences"];rng=random.Random(20261128)
     particles=[];fit_records=[];residual_map={}
     for delay in range(req["max_delay_samples"]+1):
         fits=[]
@@ -235,6 +327,7 @@ def build_active_request(req):
             residual_map[pid]=fitted["residuals"]
     if len(fit_records)<2 or len(particles)>16:
         raise ValueError("正常训练数据不足以稳定拟合至少两个滞后结构；请检查激励、采样和模型假设")
+    validation_report=_validate_predictive_models(particles,validation,fit_records)
     experiments=[];bank=[];observations=[]
     for e in req["experiments"]:
         experiments.append({k:e[k] for k in ("experiment_id","repeats","unit_cost","execution_mode","safety_eligible")})
@@ -266,6 +359,7 @@ def build_active_request(req):
         "source_evidence_sha256":_sha(_encode(req["source_evidence"])),
         "solver_request_sha256":_sha(_encode(req)),
         "training_sequences":len(train),"sample_interval_s":dt,
+        "validation_report":validation_report,
         "delay_structures":fit_records,"particle_count":len(particles),
         "experiment_count":len(experiments),"simulation_replicates_per_particle_experiment":SIMULATION_REPLICATES,
         "feature_definition":"8 evenly spaced response samples, normalized by input excursion",
