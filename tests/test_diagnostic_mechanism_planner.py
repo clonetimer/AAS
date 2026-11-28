@@ -210,6 +210,7 @@ def test_real_authenticated_planner_route(tmp_path,monkeypatch):
 
 def test_hypothesis_expansion_one_call_and_deterministic_solver_contract(monkeypatch):
     from scripts.server import diagnostic_hypothesis_expansion as h
+    with h.LOCK:h.CACHE.clear()
     with fake_ollama(monkeypatch) as calls:
         result=h.expand(metadata())
         assert result["generation_calls"]==1 and result["usage"]["input_tokens"]==713
