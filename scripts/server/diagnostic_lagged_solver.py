@@ -65,12 +65,14 @@ def _validate(req):
     if not isinstance(req["hypothesis_expansion_sha256"],str) or not SHA.fullmatch(req["hypothesis_expansion_sha256"]):
         raise ValueError("缺少有效的机理假设输入摘要")
     h=req["hypothesis"]
-    _keys(h,("id","family","driver","response","support_status","scope","evidence","contradictions","assumption_codes"))
+    _keys(h,("id","family","driver","response","support_status","scope","evidence","contradictions","assumption_codes","signal_codes"))
     _id(h["id"])
     if h["family"]!="lagged_response" or h["support_status"] not in ("TEXT_SUPPORTED","HYPOTHESIS_ONLY") or h["scope"]!="lagged":
         raise ValueError("当前求解器仅接受待审核的滞后响应机理假设")
     if not isinstance(h["assumption_codes"],list) or "time_history" not in h["assumption_codes"]:
         raise ValueError("滞后响应假设必须显式声明 time_history")
+    if not isinstance(h["signal_codes"],list) or "lag_response" not in h["signal_codes"]:
+        raise ValueError("滞后响应假设必须显式声明 lag_response 区分信号")
     if h["contradictions"]!=[]:
         raise ValueError("存在原文冲突的机理假设不能进入求解器")
     for side in ("driver","response"):
