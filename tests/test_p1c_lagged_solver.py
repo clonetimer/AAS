@@ -175,3 +175,20 @@ def test_lagged_solver_never_passes_validation_sequences_to_isgn():
         assert "validation_scenario_"+str(index) not in encoded
     assert len(active["observations"])==1
     assert active["observations"][0]["experiment_id"]=="calibration_replay"
+
+
+def test_lagged_solver_requires_eight_scenarios_for_nonprovisional_status():
+    request=fixture()
+    for i,phase in enumerate((5.6,6.3,7.0,7.7),start=4):
+        u,y=_series(2,phase)
+        request["validation_sequences"].append({
+            "sequence_id":"validation_"+str(i),"scenario_id":"validation_scenario_"+str(i),
+            "role":"VALIDATION_NORMAL_SIMULATION",
+            "time_s":[round(.1*t,6) for t in range(len(u))],"input":u,"output":y})
+    _,receipt=solver.build_active_request(request)
+    report=receipt["validation_report"]
+    assert report["validation_sequences"]==8
+    assert report["validation_sample_size_interpretation"]=="FULL_VALIDATION"
+    assert report["scenario_independence_verified"] is False
+    assert report["selection_status"]=="DELAYED_MODEL_SUPPORTED_ON_HELD_OUT_SIMULATIONS"
+    assert any(x["delay_samples"]==2 and x["status"]=="SUPPORTED_PREDICTIVE_GAIN" for x in report["comparisons"])
