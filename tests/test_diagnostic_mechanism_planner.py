@@ -23,6 +23,12 @@ def metadata():
     return {"equipment":"合成飞轮","goal":"检查输入响应偏离","mechanism":"本项目所有正常工况，同一时刻 rw_temp 随 rw_speed 近似线性变化。",
         "observations":[{"name":"rw_speed","unit":"rpm"},{"name":"rw_temp","unit":"°C"}],"time_column":"time_s","label_column":"label","context_column":"mode","observable_confirmed":True}
 
+HYPOTHESIS_REPLY={"hypotheses":[
+    {"family":"affine_response","driver":"C1","response":"C2","support_status":"TEXT_SUPPORTED","scope":"all",
+     "evidence":["S1"],"contradictions":[],"assumption_codes":["normal_only","linear_range"],"signal_codes":["linear_residual"]},
+    {"family":"lagged_response","driver":"C1","response":"C2","support_status":"HYPOTHESIS_ONLY","scope":"lagged",
+     "evidence":["S1"],"contradictions":[],"assumption_codes":["time_history"],"signal_codes":["lag_response"]}
+],"questions":["time_alignment_unclear"]}
 @contextmanager
 def fake_ollama(monkeypatch,reply=None):
     calls=[];response=copy.deepcopy(REPLY if reply is None else reply)
@@ -36,7 +42,8 @@ def fake_ollama(monkeypatch,reply=None):
             assert self.path=="/api/chat"
             payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             calls.append(payload)
-            self.send_json({"model":MODEL,"done":True,"done_reason":"stop","message":{"content":json.dumps(response,ensure_ascii=False)},"prompt_eval_count":713,"eval_count":8 if "choice" in response else 90})
+            selected=HYPOTHESIS_REPLY if "hypotheses" in payload.get("format",{}).get("properties",{}) else response
+            self.send_json({"model":MODEL,"done":True,"done_reason":"stop","message":{"content":json.dumps(selected,ensure_ascii=False)},"prompt_eval_count":713,"eval_count":8 if "choice" in selected else 90})
         def log_message(self,*a):pass
     srv=ThreadingHTTPServer(("127.0.0.1",0),Handler)
     t=threading.Thread(target=srv.serve_forever,daemon=True);t.start()
@@ -199,3 +206,37 @@ def test_real_authenticated_planner_route(tmp_path,monkeypatch):
         assert not calls
         r=call(endpoint,payload);s=call(endpoint,payload)
         assert len(calls)==1 and s["cache_hit"] and r["proposal_id"]==s["proposal_id"]
+
+
+def test_hypothesis_expansion_one_call_and_deterministic_solver_contract(monkeypatch):
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    with fake_ollama(monkeypatch) as calls:
+        result=h.expand(metadata())
+        assert result["generation_calls"]==1 and result["usage"]["input_tokens"]==713
+        assert len(calls)==1 and calls[0]["options"]["num_predict"]==512
+        content=json.loads(calls[0]["messages"][1]["content"])
+        assert set(content)=={"e","g","m","c"}
+        assert "time_s" not in calls[0]["messages"][1]["content"]
+        assert "label" not in calls[0]["messages"][1]["content"]
+        assert len(result["candidates"])==2
+        assert result["candidates"][0]["simulator_contract"]["adapter"]=="EXISTING_AAS_RELATION_FAMILY"
+        assert result["candidates"][1]["simulator_contract"]["adapter"]=="NEW_SOLVER_ADAPTER_REQUIRED"
+        assert result["candidates"][1]["simulator_contract"]["ready_for_isgn"] is False
+        assert result["proposal_is_evidence"] is False and result["execution_authorized"] is False
+        cached=h.expand(metadata())
+        assert cached["cache_hit"] and cached["generation_calls"]==0 and len(calls)==1
+
+def test_hypothesis_expansion_rejects_fabricated_or_unsupported_evidence(monkeypatch):
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    bad=copy.deepcopy(HYPOTHESIS_REPLY)
+    bad["hypotheses"][0]["evidence"]=["S99"]
+    monkeypatch.setattr(h.p,"config",lambda:{"provider":"ollama","configured":True,"model":MODEL,"port":11434})
+    monkeypatch.setattr(h.p,"_model_identity",lambda cfg:"fixed")
+    monkeypatch.setattr(h.p,"generate",lambda *a,**k:(bad,{"input_tokens":1,"output_tokens":1,"cached_input_tokens":0,"latency_ms":1},MODEL))
+    with pytest.raises(ValueError,match="原文证据引用无效"):h.expand(metadata(),use_cache=False)
+
+def test_hypothesis_expansion_requires_cloud_consent(monkeypatch):
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    monkeypatch.setattr(h.p,"config",lambda:{"provider":"openai","configured":True,"model":"test"})
+    monkeypatch.setattr(h.p,"_model_identity",lambda cfg:"test")
+    with pytest.raises(ValueError,match="未授权"):h.expand(metadata(),False,use_cache=False)

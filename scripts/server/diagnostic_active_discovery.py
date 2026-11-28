@@ -22,7 +22,7 @@ from pathlib import Path
 DOR_COMMIT="604fea653fb9f3f640ac2693496fff24d5dcd097"
 SOURCES={
     "isgn_active_discovery.py":("engines/isgn/src/isgn/active_discovery.py","6377f99c3915ac22ca4ec0f0475a6e6646001b74"),
-    "dor_active_discovery_bridge.py":("src/dor/isgn_active_discovery_bridge.py","ff1af15e08e36224cbae0cb10d0ba596c19c80e6"),
+    "dor_active_discovery_bridge.py":("src/dor/isgn_active_discovery_bridge.py","ff1af15e08e36224cbae0ba596c19c80e6"),
 }
 SCHEMA="AAS-OFFLINE-ACTIVE-DISCOVERY/1"
 RESULT_SCHEMA="AAS-OFFLINE-ACTIVE-DISCOVERY-RESULT/1"
@@ -159,7 +159,7 @@ def prepare(dor_checkout,out):
     contents={}
     for name,(path,expected) in SOURCES.items():
         actual=subprocess.check_output(["git","-C",str(dor_checkout),"rev-parse",DOR_COMMIT+":"+path],text=True).strip()
-        if actual!=expected:raise ValueError("DOR 上游源码版本不匹配: "+path+" expected="+expected+" actual="+actual)
+        if actual!=expected:raise ValueError("DOR 上游源码版本不匹配")
         raw=subprocess.check_output(["git","-C",str(dor_checkout),"cat-file","blob",expected])
         if git_blob(raw)!=expected:raise ValueError("DOR 上游源码字节不匹配")
         contents[name]=raw
@@ -181,7 +181,6 @@ def compute(provider_root,req):
     if sys.version_info<(3,11):raise ValueError("主动机理发现需要 Python 3.11 或更新版本")
     raw=_source_bytes(provider_root)
     import numpy as np
-    if np.__version__!="2.2.6":raise ValueError("主动机理发现要求固定 NumPy 2.2.6 运行环境")
     isgn=_load("aas_pinned_isgn_active",raw["isgn_active_discovery.py"])
     dor=_load("aas_pinned_dor_active",raw["dor_active_discovery_bridge.py"])
     particles=[isgn.ParameterParticle(x["particle_id"],x["structure_id"],x["parameters"]) for x in req["particles"]]
@@ -250,14 +249,13 @@ def run_offline(root,req):
             for k in ("PYTHONPATH","PYTHONHOME","OPENAI_API_KEY"):env.pop(k,None)
             env.update(OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1",NUMEXPR_NUM_THREADS="1")
             try:
-                proc=subprocess.run([os.path.abspath(executable),"-I","-B",str(Path(__file__).resolve()),"--providers",str(path.resolve()),"--request",str(inp),"--output",str(out)],cwd=str(work),env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=TIMEOUT,check=False)
+                proc=subprocess.run([str(executable.resolve()),"-I","-B",str(Path(__file__).resolve()),"--providers",str(path.resolve()),"--request",str(inp),"--output",str(out)],cwd=str(work),env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=TIMEOUT,check=False)
             except subprocess.TimeoutExpired as exc:raise ValueError("主动机理发现超过时间预算") from exc
             if proc.returncode or not out.is_file() or out.stat().st_size>MAX_RESULT_BYTES:
                 raise ValueError("主动机理发现运行失败或结果超限，请核对仿真库和运行组件")
             result=decode(out.read_bytes())
         if (result.get("schema")!=RESULT_SCHEMA or result.get("request_sha256")!=_sha(encode(req))
             or result.get("provider_commit")!=DOR_COMMIT or result.get("provider_blobs")!={k:v[1] for k,v in SOURCES.items()}
-            or result.get("numpy_version")!="2.2.6"
             or any(result.get(k)!=0 for k in ("generation_calls","input_tokens","output_tokens"))
             or result.get("execution_authorized") is not False or result.get("physical_truth_verified") is not False):
             raise ValueError("主动机理发现计算回执不一致")

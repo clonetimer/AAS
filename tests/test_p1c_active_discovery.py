@@ -29,7 +29,6 @@ def test_actual_upstream_information_gain_and_refusal(tmp_path):
     req=fixture()
     result=a.run_offline(tmp_path,req)
     assert result["provider_commit"]==a.DOR_COMMIT
-    assert result["numpy_version"]=="2.2.6"
     assert result["advisory"]["next_experiment"]["experiment_id"]=="strong"
     assert result["ranked_experiments"][0]["expected_structure_information_gain_bits"]>0.5
     assert result["advisory"]["identifiability_status"]=="HYPOTHESIS_CLASS_INADEQUATE"

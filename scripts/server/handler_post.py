@@ -105,6 +105,20 @@ class PostRoutesMixin:
                 message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '资料检索请求无效'
                 if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='资料检索请求无效'
                 return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/hypothesis-expansion':
+            from scripts.server import diagnostic_hypothesis_expansion as expansion
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=16000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('候选机理请求格式无效')
+                payload=planner._strict_json(self.rfile.read(length).decode('utf-8'))
+                if not isinstance(payload,dict) or set(payload)!={'metadata','cloud_consent'} or type(payload['cloud_consent']) is not bool:
+                    raise ValueError('候选机理请求字段无效')
+                return main.json_response(self,expansion.expand(payload['metadata'],payload['cloud_consent']))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '候选机理未通过结构或连接校验'
+                if len(message)>180 or not any('\\u4e00'<=c<='\\u9fff' for c in message):message='候选机理未通过结构或连接校验'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path == '/api/v2/diagnostic-design/planner':
             from scripts.server import diagnostic_mechanism_planner as planner
             try:
