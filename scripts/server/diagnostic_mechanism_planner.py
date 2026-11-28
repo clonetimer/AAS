@@ -306,6 +306,7 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
         # and execution contracts remain unchanged.
         if len(candidates)==1 and candidates[0]["status"]=="REVIEW_REQUIRED":
             result["upstream_evidence"]=r.diagnostic_subgraph(prepared,normalized,candidates[0]["relation"]["response"])
+            result["advisory_task_plan"]=r.diagnostic_task_plan(prepared,normalized,candidates[0]["relation"]["response"])
         with _LOCK:
             _CACHE[key]={"created":time.monotonic(),"result":result};_CACHE.move_to_end(key);_purge()
         return result
