@@ -61,7 +61,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#documentStatus")).to_contain_text("全文含限制")
             expect(f.locator("#documentResults")).to_contain_text("仅在稳态适用")
             expect(f.get_by_role("button",name="将此原文填入机理说明（仍需审核）")).to_have_count(0)
-            source="背景资料。\\n\\n"+m["mechanism"]+"\\n\\n附录说明。"
+            source="背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。"
             f.locator("#documentText").fill(source)
             f.locator("#documentPlan").click()
             expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
