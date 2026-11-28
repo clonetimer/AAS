@@ -71,6 +71,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         expect(f.locator("#plannerAsk")).to_be_enabled(timeout=15000)
         f.locator("#plannerAsk").click();expect(f.locator("#plannerResults")).to_be_visible(timeout=15000)
         expect(f.locator("#plannerUsage")).to_contain_text("输入 Token 713")
+        if strategy=="retrieval":expect(f.locator("#plannerCandidates")).to_contain_text("来源文档已绑定")
         if strategy=="retrieval":
             panel=f.locator("#plannerTaskPlan")
             expect(panel).to_be_visible()
