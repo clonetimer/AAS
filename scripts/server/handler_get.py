@@ -51,6 +51,25 @@ class GetRoutesMixin:
         if not self._require_auth(parsed, main):
             return
 
+        if parsed.path in ('/api/v2/diagnostic-design/frozen-status','/api/v2/diagnostic-design/replay-result',
+                           '/api/v2/diagnostic-design/export-model','/api/v2/diagnostic-design/export-replay'):
+            from scripts.server import diagnostic_design_p2 as design
+            try:
+                params=parse_qs(parsed.query);pid=params.get('id',[''])[0];rid=params.get('replay_id',[''])[0]
+                if parsed.path.endswith('/frozen-status'):
+                    return main.json_response(self,design.status(main.ROOT,pid,main))
+                if parsed.path.endswith('/replay-result'):
+                    return main.json_response(self,design.replay_result(main.ROOT,pid,rid,main))
+                if parsed.path.endswith('/export-model'):
+                    content=design.export_model(main.ROOT,pid);mime='application/zip';name='aas-frozen-model.zip'
+                else:
+                    content=design.export_replay(main.ROOT,pid,rid);mime='text/csv; charset=utf-8';name='aas-replay.csv'
+                self.send_response(200);self.send_header('Content-Type',mime)
+                self.send_header('Content-Disposition','attachment; filename="'+name+'"')
+                self.send_header('Content-Length',str(len(content)));self.send_header('Cache-Control','no-store')
+                self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(content);return
+            except (ValueError,TypeError,KeyError,sqlite3.DatabaseError,OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path in ('/api/v2/diagnostic-design/runtime','/api/v2/diagnostic-design/run'):
             from scripts.server import diagnostic_design_p1 as design
             try:

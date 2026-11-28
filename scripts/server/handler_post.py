@@ -76,6 +76,29 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/final','/api/v2/diagnostic-design/replay'):
+            from scripts.server import diagnostic_design_p2 as design
+            try:
+                if self.headers.get('Transfer-Encoding'):raise ValueError('不支持分块请求')
+                if parsed.path.endswith('/final'):
+                    if not 0<length<=4096 or self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('留出检验请求无效')
+                    p=json.loads(self.rfile.read(length))
+                    if not isinstance(p,dict) or set(p)!={'id','candidate','confirm'}:raise ValueError('留出检验请求无效')
+                    result=design.start_final(main,p['id'],p['candidate'],p['confirm'])
+                else:
+                    from scripts.server import diagnostic_design_p0 as p0
+                    if not 0<length<=p0.MAX_BYTES:return main.json_response(self,{'error':'回放文件超出8MB'},413)
+                    if self.headers.get('Content-Type','').split(';')[0]!='application/octet-stream':raise ValueError('回放上传格式无效')
+                    encoded=self.headers.get('X-AAS-Design-Metadata','')
+                    if not 0<len(encoded)<=4096:raise ValueError('回放配置无效')
+                    p=json.loads(base64.b64decode(encoded,validate=True).decode('utf-8'))
+                    if not isinstance(p,dict) or set(p)!={'id','filename','format','confirm'}:raise ValueError('回放配置无效')
+                    raw=self.rfile.read(length)
+                    if len(raw)!=length:raise ValueError('回放上传不完整')
+                    result=design.start_replay(main,p['id'],raw,p['filename'],p['format'],p['confirm'])
+                return main.json_response(self,result,202)
+            except (ValueError,TypeError,KeyError,UnicodeError,binascii.Error,sqlite3.DatabaseError,OSError,RuntimeError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path == '/api/v2/diagnostic-design/start':
             from scripts.server import diagnostic_design_p1 as design
             try:
