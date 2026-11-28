@@ -302,6 +302,10 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
             "input_sha256":digest(normalized),"prompt_sha256":key,"candidates":candidates,"questions":questions,
             "usage":usage,"current_usage":usage,"generation_calls":calls,"cache_hit":False,"max_output_tokens":r.OUTPUT_LIMIT,
             "input_metadata_only":True,"diagnostic_model_executed":False,"semantic_truth_verified":False}
+        # Advisory upstream evidence only; existing single-relation approval
+        # and execution contracts remain unchanged.
+        if len(candidates)==1 and candidates[0]["status"]=="REVIEW_REQUIRED":
+            result["upstream_evidence"]=r.diagnostic_subgraph(prepared,normalized,candidates[0]["relation"]["response"])
         with _LOCK:
             _CACHE[key]={"created":time.monotonic(),"result":result};_CACHE.move_to_end(key);_purge()
         return result
