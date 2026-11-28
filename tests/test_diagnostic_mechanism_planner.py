@@ -240,3 +240,17 @@ def test_hypothesis_expansion_requires_cloud_consent(monkeypatch):
     monkeypatch.setattr(h.p,"config",lambda:{"provider":"openai","configured":True,"model":"test"})
     monkeypatch.setattr(h.p,"_model_identity",lambda cfg:"test")
     with pytest.raises(ValueError,match="未授权"):h.expand(metadata(),False,use_cache=False)
+
+
+@pytest.mark.parametrize("field,value",[
+    ("driver",{}),("evidence",[{}]),("contradictions",[[]]),
+    ("assumption_codes",[{}]),("signal_codes",[[]]),("support_status",{}),
+])
+def test_hypothesis_expansion_rejects_malformed_nested_types(monkeypatch,field,value):
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    bad=copy.deepcopy(HYPOTHESIS_REPLY)
+    bad["hypotheses"][0][field]=value
+    monkeypatch.setattr(h.p,"config",lambda:{"provider":"ollama","configured":True,"model":MODEL,"port":11434})
+    monkeypatch.setattr(h.p,"_model_identity",lambda cfg:"fixed")
+    monkeypatch.setattr(h.p,"generate",lambda *a,**k:(bad,{"input_tokens":1,"output_tokens":1,"cached_input_tokens":0,"latency_ms":1},MODEL))
+    with pytest.raises((ValueError,TypeError)):h.expand(metadata(),use_cache=False)
