@@ -76,7 +76,7 @@
 </details>
 <details id="laggedSolver" class="dd-result-note">
 <summary>把候选滞后机理转成仿真模型并规划下一证据（可选）</summary>
-<p class="dd-note">当前仅支持一阶稳定 ARX 动态响应与整数采样滞后。需要已审核的 lagged_response 候选、原文证据，以及至少 3 组正常仿真训练序列；不得包含最终留出、故障标签或隐藏真值。系统仅拟合候选模型并生成 ISGN 仿真银行，不会执行实验或修改当前冻结方案。</p>
+<p class="dd-note">当前仅支持一阶稳定 ARX 动态响应与整数采样滞后。需要已审核的 lagged_response 候选、原文证据、至少 3 组正常仿真训练序列和 4 组独立验证场景。验证按完整场景隔离、按时间顺序自由递推，不随机打散采样点；验证数据只用于比较模型，不进入参数拟合或 ISGN 后验。不得包含最终留出、故障标签或隐藏真值。系统不会执行实验或修改当前冻结方案。</p>
 <p class="dd-note"><a href="lagged-solver-synthetic-example.json" download>下载滞后响应合成示例 JSON</a>（仅用于功能验证，不是设备数据）。</p>
 <label>候选机理与正常仿真序列 JSON<input id="laggedSolverFile" type="file" accept=".json,application/json"></label>
 <label class="dd-check"><input id="laggedSolverAuthorized" type="checkbox">我确认输入只含授权的正常仿真训练序列和离线校准回放，不含最终留出或隐藏真值。</label>
