@@ -1,0 +1,7 @@
+# P1-C R3.3 local authorized document retrieval
+
+Research basis: BEIR (NeurIPS 2021) identifies BM25 as a robust retrieval baseline (https://arxiv.org/abs/2104.08663). Contextual Retrieval (2024, https://www.anthropic.com/research/contextual-retrieval) motivates retaining context. This implementation is BM25 + adjacent original paragraphs, NOT the paper's complete contextual embedding pipeline.
+
+Bounded authenticated local search of manually pasted technical text (40,000 characters, 256 paragraphs). Exact ASCII tokens and CJK unigram/bigram lexical scoring; up to four windows; no truncation of a window, source-text offsets and SHA-256 digests. Operator must review full document, device version, conditions and exceptions. No automatic insertion into mechanism input, no LLM transfer, no persistence, no URL fetch, no relation execution, no claim of full-scope verification. Hashes bind the supplied text, not authentic document identity or physical correctness.
+
+Browser and contract tests check permissions, exact spans, neighbor constraints, bounded inputs, unchanged mechanism input, and zero model calls. New retrieval is a practical precursor to evidence-bound document RAG, not full PDF/document ingestion or validation on independent manuals. Existing planner/provider execution unchanged. Future independent evaluation: relevance recall at K, missed constraints, ambiguous term collision, actual end-to-end token receipts, device-disjoint cases.

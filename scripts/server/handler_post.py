@@ -76,6 +76,20 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path == '/api/v2/diagnostic-design/document-retrieval':
+            from scripts.server import diagnostic_document_retrieval as retrieval
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('资料检索请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('资料请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                return main.json_response(self,retrieval.retrieve(payload))
+            except (ValueError,TypeError,UnicodeError,OSError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '资料检索请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='资料检索请求无效'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path == '/api/v2/diagnostic-design/planner':
             from scripts.server import diagnostic_mechanism_planner as planner
             try:

@@ -26,6 +26,20 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         expect(f.locator("#fileStatus")).to_contain_text("480 行",timeout=15000)
         m=metadata()
         for field in ("equipment","goal","mechanism"):f.locator("#"+field).fill(m[field])
+        if strategy=="retrieval":
+            f.locator("#documentRetrieval summary").click()
+            source="设备介绍。\n\nrw_temp 随 rw_speed 近似线性变化。\n\n仅在正常工况适用。"
+            f.locator("#documentText").fill(source)
+            f.locator("#goal").fill("rw_temp rw_speed")
+            f.locator("#documentAuthorized").check()
+            f.locator("#documentSearch").click()
+            expect(f.locator("#documentStatus")).to_contain_text("本次模型 Token 0")
+            expect(f.locator("#documentResults")).to_contain_text("仅在正常工况适用")
+            expect(f.locator("#mechanism")).to_have_value(m["mechanism"])
+            assert not calls
+            f.locator("#goal").fill(m["goal"])
+            expect(f.locator("#documentResults")).to_be_empty()
+            f.locator("#documentRetrieval summary").click()
         f.locator("#contextColumn").select_option("mode")
         f.get_by_label("选择 rw_speed",exact=True).check();f.get_by_label("rw_speed 单位",exact=True).fill("rpm")
         f.get_by_label("选择 rw_temp",exact=True).check();f.get_by_label("rw_temp 单位",exact=True).fill("°C")

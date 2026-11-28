@@ -42,6 +42,15 @@
 <div class="dd-table-scroll"><table><thead><tr><th>用于检测</th><th>原始参量</th><th>有效数值</th><th>缺测 / 非数值</th><th>工程单位</th></tr></thead><tbody id="channels"></tbody></table></div>
 <label class="dd-check"><input id="observable" type="checkbox" required>我确认选中的是检测时能够实际获得的遥测/命令，不含故障真值、未来数据或仿真内部状态。</label>
 <h3>机理理解助手（可选）</h3>
+<details id="documentRetrieval" class="dd-result-note">
+<summary>从设备资料查找机理依据（可选）</summary>
+<p class="dd-note">粘贴已获授权的设备说明或机理章节（最多 40000 字）。本机检索，不调用模型；请核对完整资料的适用范围、例外和版本，再自行填写机理说明。检索结果不会自动进入规划或模型。</p>
+<label>技术资料原文<textarea id="documentText" maxlength="40000" rows="6" placeholder="请保留段落、限制条件及原文。不要粘贴遥测数据或账号凭据。"></textarea></label>
+<label class="dd-check"><input id="documentAuthorized" type="checkbox">我有权在本机服务处理这些资料</label>
+<button id="documentSearch" type="button">按当前检测需求查找原文</button>
+<p id="documentStatus" role="status" aria-live="polite"></p>
+<div id="documentResults"></div>
+</details>
 <div id="plannerPanel" class="dd-result-note">
 <p id="plannerAvailability" role="status">正在检查机理助手配置…</p>
 <p class="dd-note">仅使用上方机理与需求、已选参量名称和单位、工况列名称。不发送原始遥测行、标签或留出数据。建议必须经你确认，不能自动执行或控制卫星。</p>

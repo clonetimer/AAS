@@ -73,6 +73,40 @@ function config(){
   if(plannerProof&&relation)result.planner_approval=plannerProof;
   return result;
 }
+let documentEpoch=0;
+function clearDocumentResults(){
+  documentEpoch++;$('documentResults').replaceChildren();$('documentStatus').textContent='';
+}
+for(const id of ['goal','documentText','documentAuthorized']){
+  $(id).addEventListener('input',clearDocumentResults);
+}
+$('documentSearch').addEventListener('click',async()=>{
+  clearDocumentResults();
+  const epoch=documentEpoch,button=$('documentSearch');
+  const documentText=$('documentText').value,query=$('goal').value;
+  if(!documentText.trim()||!query.trim()||!$('documentAuthorized').checked){
+    setStatus('documentStatus','请填写检测需求和资料，并确认处理授权。',true);return;
+  }
+  button.disabled=true;
+  setStatus('documentStatus','正在本机检索原文…');
+  try{
+    const result=await api('/api/v2/diagnostic-design/document-retrieval',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({document:documentText,query,authorized:true})});
+    if(epoch!==documentEpoch)return;
+    const target=$('documentResults');
+    for(const hit of result.results){
+      const card=document.createElement('div');card.className='dd-message';
+      const title=document.createElement('strong');title.textContent='原文第 '+hit.context_paragraphs.join('–')+' 段；命中第 '+hit.paragraph+' 段';card.append(title);
+      const quote=document.createElement('p');quote.style.whiteSpace='pre-wrap';quote.textContent=hit.text;card.append(quote);
+      const hash=document.createElement('p');hash.className='dd-note';hash.textContent='原文字符位置 '+hit.start+'–'+hit.end+'；片段 SHA-256 '+hit.sha256;card.append(hash);
+      target.append(card);
+    }
+    const source=document.createElement('p');source.className='dd-note';source.textContent='资料 SHA-256 '+result.document_sha256+'。仅供核对，未验证全文工况和例外条件。';target.append(source);
+    setStatus('documentStatus',(result.results.length?'返回 '+result.results.length+' 处原文窗口':'未找到可展示的原文窗口')+'；跳过过长窗口 '+result.oversize_windows_skipped+'；本次模型 Token 0。');
+  }catch(e){if(epoch===documentEpoch)setStatus('documentStatus',e.message,true);}
+  finally{button.disabled=false;}
+});
 function plannerButtons(){
   $('plannerAsk').disabled=plannerBusy||!plannerConfig||!(plannerConfig.assistant_available||plannerConfig.configured)||!inspected||
     (plannerConfig.provider==='openai'&&!plannerConfig.assistant_available&&!$('plannerCloudConsent').checked);
