@@ -20,6 +20,7 @@ from datetime import datetime,timezone
 from pathlib import Path
 from scripts.server import diagnostic_design_p0 as p0
 from scripts.server import diagnostic_design_worker as worker
+from scripts.server.diagnostic_design_recommendation import recommend
 
 SCHEMA="AAS-DIAGNOSTIC-DESIGN-P1/1"
 TIMEOUT=120
@@ -128,6 +129,9 @@ def _report(project,payloads,truth,times,contexts,out):
     hashes={k:p0._digest(v) for k,v in payloads.items()}
     if out["role_sha256"]!=hashes or out["source_receipt"]["train_sha256"]!=hashes["train"]:
         raise ValueError("诊断角色数据哈希不一致")
+    relation=project["plan"]["config"].get("relation")
+    if out["source_receipt"].get("relation")!=relation or out["source_receipt"].get("relation_sha256")!=(p0._digest(relation) if relation else None):
+        raise ValueError("机理关系回执与冻结方案不一致")
     by_family={x["candidate"]:x for x in out["source_receipt"]["candidates"]}
     summaries=[]
     for x in out["candidates"]:
@@ -140,16 +144,20 @@ def _report(project,payloads,truth,times,contexts,out):
             "fitted_context_count":len(by_family[x["candidate"]]["fitted_contexts"]),"calibrated_context_count":len(x["calibrated_contexts"]),
             "metrics":metrics})
     portfolio=_metrics(out["portfolio"],truth)
-    # No automated fault-effect ranking from normal-only TRAIN or this small
-    # historical DEV. All candidates are retained; DOR conservative arbitration.
+    # A recommendation is post-fit DEV-only; never rank using TRAIN fault labels.
+    # Preserve every candidate and the conservative DOR portfolio.
+    recommendation=recommend(out["candidates"],truth)
+    compiled=out["source_receipt"]["mechanism_compiled"]
+    relation_warning=("已执行人工确认关系的残差候选；经验拟合不等于认证物理定律。" if compiled else
+                      "机理关系未执行或训练证据不足；不声称已加入有效物理残差。")
     report={"schema":SCHEMA,"status":"DEV_COMPARISON_COMPLETE" if any(x["metrics"]["supported"] for x in summaries) else "DEV_EVIDENCE_INSUFFICIENT","project_id":project["id"],"plan_sha256":project["plan_sha256"],
         "providers":out["provider_commits"],"versions":out["versions"],"provider_blobs":out["provider_blobs"],"role_sha256":hashes,
         "role_counts":out["role_counts"],"source_receipt":out["source_receipt"],"alpha":out["alpha"],
         "candidate_comparison":summaries,"portfolio_metrics":portfolio,"validation_results":out["candidates"],
         "portfolio_results":out["portfolio"],"validation_index":[{"id":i,"time":times[i],"label":truth[i]} for i in truth],
-        "context_names":contexts,"selection_status":"PORTFOLIO_ONLY_NO_QUALIFIED_WINNER","final_scored":False,
-        "final_payload_sent":False,"training_started":True,"mechanism_compiled":False,"model_exported":False,"production_qualified":False,
-        "warnings":["仅开发验证：未访问最终留出进行模型评分。","正常学习不能证明未知故障召回或独立设备泛化。","经验 p 值不是故障概率；时序相关性下不承诺覆盖率。","误报与漏报仅统计有标签且已判定的数据行，未决单独列出。","机理原文尚未编译，不宣称已加入物理残差。"]}
+        "context_names":contexts,"selection_status":"DEV_RECOMMENDATION_ONLY" if recommendation["status"]=="DEV_RECOMMENDED" else "PORTFOLIO_ONLY_NO_QUALIFIED_WINNER","recommendation":recommendation,"final_scored":False,
+        "final_payload_sent":False,"training_started":True,"mechanism_compiled":compiled,"model_exported":False,"production_qualified":False,
+        "warnings":["仅开发验证：未访问最终留出进行模型评分。","正常学习不能证明未知故障召回或独立设备泛化。","经验 p 值不是故障概率；时序相关性下不承诺覆盖率。","误报与漏报仅统计有标签且已判定的数据行，未决单独列出。",relation_warning,"推荐仅针对本次开发验证；未用最终留出检验，不是上线资格。"]}
     return report
 
 def get_run(root,project_id,main=None):
@@ -214,6 +222,9 @@ def start(main,project_id):
                 env.pop("PYTHONPATH",None);env.pop("PYTHONHOME",None)
                 env.update(OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1",NUMEXPR_NUM_THREADS="1")
                 cmd=[python,"-I","-B",str(Path(worker.__file__).resolve()),"--providers",str(providers),"--train",str(tmp/"train.json"),"--cal",str(tmp/"calibration.json"),"--validation",str(tmp/"validation.json"),"--output",str(tmp/"result.json")]
+                relation=project["plan"]["config"].get("relation")
+                if relation is not None:
+                    path=tmp/"relation.json";path.write_text(json.dumps(relation,ensure_ascii=False,allow_nan=False),encoding="utf-8");cmd.extend(["--relation",str(path)])
                 main.update_task_progress(task_id,30,"正在执行候选模型与 DOR 校准（最多120秒）","algorithm_execution")
                 with (tmp/"worker.log").open("wb") as log:
                     proc=subprocess.Popen(cmd,cwd=str(tmp),env=env,stdout=log,stderr=subprocess.STDOUT,shell=False)

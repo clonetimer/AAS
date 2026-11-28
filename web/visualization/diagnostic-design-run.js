@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const labels={max_zscore:'统计偏差检测',pca_residual:'PCA 残差检测',isolation_forest:'Isolation Forest',portfolio:'DOR 综合判定'};
+const labels={max_zscore:'统计偏差检测',pca_residual:'PCA 残差检测',isolation_forest:'Isolation Forest',mechanism_residual:'机理关系残差',portfolio:'DOR 综合判定'};
 let project=null,task=null,report=null,timer=null,epoch=0,busy=false,configured=false;
 function text(id,s,error=false){const n=$(id);n.textContent=s;n.classList.toggle('dd-error',error);}
 async function api(path,opts={}){
@@ -41,6 +41,19 @@ function draw(){
 }
 function display(r){
   report=r;$('designReport').hidden=false;$('designMetrics').replaceChildren();
+  const rec=r.recommendation;
+  text('designRecommendation',!rec?'历史报告：未启用推荐规则。':(rec.candidate?'推荐进入独立留出检验：'+(labels[rec.candidate]||rec.candidate)+'。':'暂不推荐唯一方案。')+rec.reason);
+  const mech=r.source_receipt.relation;
+  const lines=[];
+  if(mech){
+    lines.push('确认关系：'+mech.response+' ← '+mech.driver+'（'+(mech.kind==='tracking_difference'?'同单位跟踪误差':'训练拟合响应参考')+'）');
+    const info=r.source_receipt.candidates.find(x=>x.candidate==='mechanism_residual');
+    if(info){info.fitted_contexts.forEach(x=>{const p=x.parameters;lines.push((r.context_names[x.context]||'已覆盖工况')+'：训练 '+x.n_train+' 行，参考系数 '+p.slope.toPrecision(5)+'，截距 '+p.intercept.toPrecision(5)+(p.r2===null?'':'，训练拟合 R² '+p.r2.toFixed(3)));});
+      const reasons={TRAIN_LT_20:'正常训练行不足',AFFINE_SOURCE_EXCITATION_INSUFFICIENT:'输入或响应激励不足',AFFINE_SOURCE_R2_LT_0_5:'正常训练拟合关系过弱',RESIDUAL_SOURCE_INVALID:'残差计算无效'};
+      info.skipped_contexts.forEach(x=>lines.push((r.context_names[x.context]||'工况')+'：未拟合（'+(reasons[x.reason]||'证据不足')+'）'));
+    }
+  }else lines.push('未确认结构化关系，执行纯数据驱动候选。');
+  const receipt=$('mechanismReceipt');receipt.replaceChildren();lines.forEach(s=>{const p=document.createElement('p');p.textContent=s;receipt.append(p);});
   r.candidate_comparison.forEach(x=>row(labels[x.candidate]||x.candidate,x.metrics,x.fit_seconds,x.score_seconds,x.calibrated_context_count+' / '+x.fitted_context_count));
   row(labels.portfolio,r.portfolio_metrics,null,null,'需全部候选支持且一致');
   const sel=$('designTraceChoice');sel.replaceChildren();r.validation_results.forEach(x=>{const o=document.createElement('option');o.value=x.candidate;o.textContent=labels[x.candidate]||x.candidate;sel.append(o);});draw();

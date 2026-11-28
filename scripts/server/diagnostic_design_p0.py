@@ -249,6 +249,20 @@ def _label(v):
         return 1
     raise ValueError('标签列只接受 0（正常）、1（异常）或空白/未知')
 
+def _confirmed_relation(value,features):
+    if value is None:return None
+    if not isinstance(value,dict) or set(value)!={'kind','response','driver','confirmed'} or value['confirmed'] is not True:
+        raise ValueError('请明确确认设备机理关系')
+    units={f['name']:f['unit'].strip() for f in features}
+    kind,y,x=value['kind'],value['response'],value['driver']
+    if not isinstance(y,str) or not isinstance(x,str) or kind not in ('tracking_difference','affine_response') or y==x or y not in units or x not in units:
+        raise ValueError('机理关系必须使用两个已选且不同的实际可观测参量')
+    if any(units[k].casefold() in ('未知','unknown','unverified','未确认') for k in (x,y)):
+        raise ValueError('请确认机理关系的工程单位')
+    if kind=='tracking_difference' and units[y]!=units[x]:
+        raise ValueError('跟踪误差要求相同工程单位，请先统一单位')
+    return {'kind':kind,'response':y,'driver':x,'response_unit':units[y],'driver_unit':units[x],'confirmed':True}
+
 def audit(raw,filename,request):
     if not isinstance(request,dict) or not isinstance(request.get('config'),dict):
         raise ValueError('请先确认数据列、机理及时间设置')
@@ -275,6 +289,7 @@ def audit(raw,filename,request):
     names=[x['name'] for x in features]
     if len(set(names))!=len(names) or any(n not in h or n in (tcol,label,context) or _reserved(n) for n in names):
         raise ValueError('观测列包含重复、标签、工况、时间或保留真值字段')
+    relation=_confirmed_relation(config.get('relation'),features)
     # User explicitly confirms all selected signals are available at decision time.
     if config.get('observable_confirmed') is not True:
         raise ValueError('请确认所选参量均为检测时实际可获取的遥测，不含未来信息或仿真真值')
@@ -335,12 +350,15 @@ def audit(raw,filename,request):
         'timezone':offset if mode=='iso8601' else '', 'label_column':label,'context_column':context,
         'observations':[{'name':x['name'],'unit':x['unit'].strip()} for x in features],
         'embargo_seconds':float(gap),'observable_confirmed':True}
+    if relation is not None:
+        clean_config['relation']=relation
+        warnings.append('已确认同时刻参量关系；只在训练数据上拟合经验响应参数，不据此认证物理定律。')
     plan={'schema':SCHEMA,'task':'ANOMALY_DETECTION','source':{'filename':filename,'sha256':_sha(raw),'size_bytes':len(raw),'format':fmt},
         'config':clean_config,'scope':'same_equipment_future_chronological','data_origin':'USER_DECLARED_UNVERIFIED',
         'source_rows':n,'role_rows':ranges,'excluded_embargo_rows':removed,
         'sampling_interval_s':{'median':median,'min':min(step),'max':max(step)},
         'quality':[cols[name] for name in names],'blockers':blockers,'warnings':warnings,
-        'mechanism_status':'USER_TEXT_NOT_COMPILED','label_policy':'binary_0_1_unknown',
+        'mechanism_status':'OPERATOR_CONFIRMED_RELATION' if relation else 'USER_TEXT_NOT_COMPILED','label_policy':'binary_0_1_unknown',
         'training_started':False,'model_qualified':False,'final_not_scored':True,
         'historical_database_touched':False}
     return {'status':'BLOCKED' if blockers else 'REVIEW_REQUIRED','plan':plan,'plan_sha256':_digest(plan)}
