@@ -225,7 +225,7 @@ def test_hypothesis_expansion_one_call_and_deterministic_solver_contract(monkeyp
         assert result["candidates"][1]["simulator_contract"]["ready_for_isgn"] is False
         assert result["proposal_is_evidence"] is False and result["execution_authorized"] is False
         cached=h.expand(metadata())
-        assert cached["cache_hit"] and cached["generation_calls"]==0 and len(calls)==1
+        assert cached["cache_hit"] and cached["generation_calls"]==0 and cached["current_usage"]["input_tokens"]==0 and cached["current_usage"]["output_tokens"]==0 and len(calls)==1
 
 def test_hypothesis_expansion_rejects_fabricated_or_unsupported_evidence(monkeypatch):
     from scripts.server import diagnostic_hypothesis_expansion as h
