@@ -226,8 +226,8 @@ function clearHypotheses(){
 function plannerButtons(){
   const available=!!plannerConfig&&(plannerConfig.assistant_available||plannerConfig.configured)&&!!inspected;
   const cloudBlocked=plannerConfig&&plannerConfig.provider==='openai'&&!plannerConfig.assistant_available&&!$('plannerCloudConsent').checked;
-  $('plannerAsk').disabled=plannerBusy||!available||!!cloudBlocked;
-  $('hypothesisExpand').disabled=hypothesisBusy||!available||!!cloudBlocked;
+  $('plannerAsk').disabled=plannerBusy||hypothesisBusy||!available||!!cloudBlocked;
+  $('hypothesisExpand').disabled=hypothesisBusy||plannerBusy||!available||!!cloudBlocked;
 }
 $('hypothesisExpand').addEventListener('click',async()=>{
   if(hypothesisBusy||!plannerConfig)return;
@@ -261,7 +261,7 @@ $('hypothesisExpand').addEventListener('click',async()=>{
     const usage=document.createElement('p');usage.className='dd-note';usage.textContent='模型调用 '+result.generation_calls+' 次；输入 '+result.usage.input_tokens+' Token；输出 '+result.usage.output_tokens+' Token；上限 '+result.max_output_tokens+'。缓存命中 '+(result.cache_hit?'是':'否')+'。';out.append(usage);
     setStatus('plannerStatus',result.candidates.length?'候选已生成；请先核对证据与仿真适配要求。':'未生成可审核候选，请补充资料。');
   }catch(e){if(epoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
-  finally{hypothesisBusy=false;plannerButtons();}
+  finally{if(epoch===hypothesisEpoch){hypothesisBusy=false;plannerButtons();}}
 });
 
 function clearProof(){
