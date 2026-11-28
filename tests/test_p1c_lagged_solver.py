@@ -39,7 +39,9 @@ def fixture():
             "response":{"id":"C2","name":"output_y","unit":"degC"},
             "support_status":"HYPOTHESIS_ONLY","scope":"lagged",
             "evidence":[{"id":"S1","text":"响应相对于输入存在可观察的时间滞后。"}],
-            "contradictions":[],"assumption_codes":["time_history"],"signal_codes":["lag_response"]},
+            "contradictions":[],"assumption_codes":["time_history"],"signal_codes":["lag_response"],
+            "simulator_contract":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","inputs":["time_history","sampling_interval","lagged_input_output_pairs"],"outputs":["lag_response"],"assumptions":["time_history"],"requires_operator_model_review":True,"requires_simulation_bank":True,"ready_for_isgn":False},
+            "proposal_is_evidence":False,"execution_authorized":False},
         "source_evidence":[{"id":"S1","text":"响应相对于输入存在可观察的时间滞后。"}],
         "training_sequences":train,"max_delay_samples":3,
         "experiments":[
