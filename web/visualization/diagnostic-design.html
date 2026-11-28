@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能诊断设计 · AAS</title>
+<link rel="stylesheet" href="diagnostic-design.css">
+<script src="diagnostic-design.js" defer></script>
+</head>
+<body>
+<main class="dd-shell">
+<header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断设计</p><h1>设计异常检测算法</h1><p>提供遥测与卫星机理，先完成数据准备。无需编写代码或选择算法。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">返回工作台</a></header>
+<div class="dd-steps" aria-label="当前流程"><span class="active">1　导入遥测</span><span id="step2">2　确认机理与参量</span><span id="step3">3　审查并冻结</span></div>
+<p class="dd-boundary">当前版本：数据准备 P0。仅离线研究；不训练模型、不自动识别根因、不连接在轨控制系统。</p>
+<section class="dd-panel" aria-labelledby="uploadTitle">
+<h2 id="uploadTitle">1. 导入历史遥测</h2>
+<p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>
+<label for="file">选择文件</label><input id="file" type="file" accept=".csv,.xlsx">
+<div id="csvOptions" class="dd-grid" hidden><label>编码<select id="encoding"><option value="auto">自动识别</option><option value="utf-8">UTF-8</option><option value="gb18030">GB18030</option></select></label><label>分隔符<select id="delimiter"><option value="auto">自动识别</option><option value=",">逗号</option><option value=";">分号</option><option value="tab">Tab</option></select></label></div>
+<label id="sheetWrap" hidden>选择工作表<select id="sheet"></select></label>
+<button id="inspect" class="primary" disabled>检查文件</button>
+<p id="fileStatus" role="status" aria-live="polite"></p>
+<div id="preview" hidden><h3>原始数据预览</h3><div class="dd-table-scroll"><table id="previewTable"></table></div></div>
+</section>
+<form id="config" hidden>
+<section class="dd-panel">
+<h2>2. 告诉系统检测什么</h2>
+<div class="dd-grid"><label>设备标识<input id="equipment" required maxlength="120" placeholder="例：卫星 A / 1 号飞轮"></label><label>任务类型<input value="异常检测（正常行为学习）" readonly></label></div>
+<label>检测需求<textarea id="goal" required maxlength="1200" rows="3" placeholder="例：区分正常姿态机动与飞轮异常，避免机动期间误报。"></textarea></label>
+<label>设备机理与正常工况<textarea id="mechanism" required maxlength="2400" rows="5" placeholder="例：飞轮转速受指令力矩影响；温度随负载变化；姿态机动期间允许快速变化。请说明可能的异常和已知正常工况。"></textarea></label>
+<p class="dd-note">保留你确认的机理原文。当前不会自动生成公式或把描述当成已认证的物理关系。</p>
+<h3>时间和观测参量</h3>
+<div class="dd-grid"><label>真实时间列<select id="timeColumn" required></select></label><label>时间格式<select id="timeMode"><option value="seconds">数值：秒</option><option value="milliseconds">数值：毫秒</option><option value="iso8601">日期时间</option></select></label><label id="timezoneWrap" hidden>无时区日期的来源时区<input id="timezone" maxlength="6" placeholder="UTC 或 +08:00"></label><label>异常标签（可不选）<select id="labelColumn"></select></label><label>运行工况列（可不选）<select id="contextColumn"></select></label><label>不同数据用途之间的隔离秒数<input id="embargo" type="number" min="0.001" step="any" required value="1"></label></div>
+<p class="dd-note">隔离间隔由维护人员根据设备响应、采样间隔及相关性确认。当前默认建议 1 秒，仅供检查，不能证明独立性。</p>
+<div class="dd-table-scroll"><table><thead><tr><th>用于检测</th><th>原始参量</th><th>有效数值</th><th>缺测 / 非数值</th><th>工程单位</th></tr></thead><tbody id="channels"></tbody></table></div>
+<label class="dd-check"><input id="observable" type="checkbox" required>我确认选中的是检测时能够实际获得的遥测/命令，不含故障真值、未来数据或仿真内部状态。</label>
+<button type="submit" class="primary" id="audit">审查数据与建议划分</button>
+</section>
+</form>
+<section class="dd-panel" id="auditPanel" hidden>
+<h2>3. 审查并冻结数据方案</h2>
+<p id="auditSummary" role="status"></p>
+<div class="dd-table-scroll"><table><thead><tr><th>用途</th><th>数据行</th><th>起止时间</th><th>正常 / 异常 / 未知</th><th>隔离排除</th></tr></thead><tbody id="roleRows"></tbody></table></div>
+<div id="messages" aria-live="polite"></div>
+<label class="dd-check"><input id="normalConfirmed" type="checkbox">我已核实训练、校准时段为可信正常运行；理解时间隔离不代表统计独立。</label>
+<button id="freeze" class="primary" disabled>冻结数据方案</button>
+<p id="freezeStatus" role="status" aria-live="polite"></p>
+</section>
+<section class="dd-panel">
+<div class="dd-section-head"><h2>我的设计项目</h2><button id="refresh" class="secondary">刷新</button></div>
+<p>保存在当前 AAS 独立 CSV 工作区中，未写入历史库。冻结不等于训练完成。</p>
+<div id="projects" aria-live="polite">正在读取…</div><div id="savedDetail" hidden></div>
+</section>
+</main>
+</body></html>

@@ -51,6 +51,14 @@ class GetRoutesMixin:
         if not self._require_auth(parsed, main):
             return
 
+        if parsed.path in ('/api/v2/diagnostic-design/projects','/api/v2/diagnostic-design/project'):
+            from scripts.server import diagnostic_design_p0 as design
+            try:
+                result = (design.list_projects(main.ROOT) if parsed.path.endswith('/projects')
+                          else design.get_project(main.ROOT,parse_qs(parsed.query).get('id',[''])[0]))
+                return main.json_response(self,result)
+            except (ValueError,KeyError,sqlite3.DatabaseError,OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path == '/api/v2/telemetry/preprocess/export':
             from scripts.server.telemetry_v2_preprocess import export_job_csv
             try:

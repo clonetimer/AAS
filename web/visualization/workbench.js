@@ -14,6 +14,7 @@
     },
     { key: 'simulation', group: '数据准备', label: '模拟故障数据库', href: 'simulation.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="5"/></svg>' },
     { key: 'preprocess', group: '数据准备', label: '数据预处理', href: 'preprocess.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M3 17h18M8 3v8m8 2v8"/></svg>' },
+    { key: 'diagnostic-design', group: '算法评估', label: '智能诊断设计', href: 'diagnostic-design.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
     {
       key: 'runner', group: '算法评估', label: '智能检测算法评估', href: 'runner.html',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z" fill="currentColor" stroke="none"/></svg>'

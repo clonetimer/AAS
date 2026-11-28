@@ -76,6 +76,44 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/inspect', '/api/v2/diagnostic-design/audit',
+                           '/api/v2/diagnostic-design/freeze', '/api/v2/diagnostic-design/delete'):
+            from scripts.server import diagnostic_design_p0 as design
+            try:
+                if self.headers.get('Transfer-Encoding'):
+                    raise ValueError('不支持分块请求')
+                if parsed.path.endswith('/delete'):
+                    if not 0 < length <= 4096:
+                        raise ValueError('删除请求大小无效')
+                    if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
+                        raise ValueError('删除请求必须使用 JSON')
+                    payload = json.loads(self.rfile.read(length))
+                    if not isinstance(payload, dict) or set(payload) != {'id', 'confirm'}:
+                        raise ValueError('删除请求无效')
+                    return main.json_response(self, design.delete_project(main.ROOT,payload['id'],payload['confirm']))
+                if not 0 < length <= design.MAX_BYTES:
+                    return main.json_response(self, {'error':'文件大小必须在 1 字节至 8 MB 以内'},413)
+                if self.headers.get('Content-Type','').split(';')[0] != 'application/octet-stream':
+                    raise ValueError('上传请求格式无效')
+                encoded=self.headers.get('X-AAS-Design-Metadata','')
+                if not 0 < len(encoded) <= 48000:
+                    raise ValueError('设计元数据缺失或过大')
+                metadata=json.loads(base64.b64decode(encoded,validate=True).decode('utf-8'))
+                if not isinstance(metadata,dict):
+                    raise ValueError('设计元数据无效')
+                content=self.rfile.read(length)
+                if len(content)!=length:
+                    raise ValueError('文件上传不完整')
+                filename=metadata.get('filename')
+                if parsed.path.endswith('/inspect'):
+                    result=design.inspect(content,filename,metadata.get('format',{}))
+                elif parsed.path.endswith('/audit'):
+                    result=design.audit(content,filename,metadata)
+                else:
+                    result=design.freeze(main.ROOT,content,filename,metadata)
+                return main.json_response(self,result)
+            except (ValueError, TypeError, KeyError, UnicodeError, binascii.Error, sqlite3.DatabaseError, OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path == '/api/task-cancel':
             if not 0 < length <= 4096:
                 return main.json_response(self, {'error': '取消请求无效'}, 400)

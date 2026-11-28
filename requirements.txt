@@ -19,3 +19,7 @@ pydantic>=2.0.0
 
 # Phase 7 数据库安装（zstd 格式）
 zstandard>=0.23
+
+# 零代码诊断设计 P0：只读 Excel 安全解析
+openpyxl>=3.1.5,<4
+defusedxml>=0.7.1,<1
