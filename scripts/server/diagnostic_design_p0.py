@@ -50,6 +50,10 @@ def _filename(name):
         raise ValueError('请选择 CSV 或 Excel .xlsx 文件；旧版 .xls 请先另存为 .xlsx')
     return ext
 
+def _reserved(name):
+    compact=re.sub(r'[^a-z0-9]', '', name.casefold())
+    return bool(_RESERVED.search(name) or compact in ('faultlabel','groundtruth','truelabel','faultid','eventid','scenarioid','pairseed','faultseverity','failuretime','timestamp','actualappliedtorque') or any(x in name for x in ('故障标签','异常标签','真值','注入参数','数据角色','未来值','实际施加力矩')))
+
 def _header(cells):
     h = [str(x).strip() if x is not None else '' for x in cells]
     if not 2 <= len(h) <= MAX_COLS or any(not x or len(x)>128 or any(ord(c)<32 for c in x) for x in h) or len({x.casefold() for x in h})!=len(h):
@@ -73,13 +77,17 @@ def _rows(iterator):
         header=_header(next(iterator))
     except StopIteration as exc:
         raise ValueError('文件缺少表头') from exc
-    result=[]
+    result=[]; total=0
     for i,row in enumerate(iterator,2):
         if len(result)>=MAX_ROWS:
             raise ValueError('超过 50000 行，请使用较短的连续历史时段')
         if len(row)!=len(header):
             raise ValueError('第 {} 行列数不一致，请核对源文件'.format(i))
-        result.append([_cell(v) for v in row])
+        values=[_cell(v) for v in row]
+        total+=sum(len(v.encode('utf-8'))+1 for v in values)
+        if total>MAX_EXPANDED:
+            raise ValueError('展开后的遥测文本超过 32 MB，请缩小数据文件')
+        result.append(values)
     if len(result)<2:
         raise ValueError('至少需要两行遥测')
     return header,result
@@ -175,7 +183,7 @@ def _stats(header,rows):
             elif _number(v):valid+=1
             else:invalid+=1
         result.append({'name':name,'finite':valid,'missing':missing,'non_numeric':invalid,
-            'suggested_observation':valid>0 and invalid==0 and not _RESERVED.search(name)})
+            'suggested_observation':valid>0 and invalid==0 and not _reserved(name)})
     return result
 
 def inspect(raw,filename,options):
@@ -252,6 +260,8 @@ def audit(raw,filename,request):
     goal=_bounded_text(config,'goal',1200)
     mechanism=_bounded_text(config,'mechanism',2400)
     tcol=config.get('time_column');mode=config.get('time_mode');offset=config.get('timezone','')
+    if not isinstance(offset,str) or len(offset)>6:
+        raise ValueError('时区设置无效')
     label=config.get('label_column') or None
     context=config.get('context_column') or None
     if tcol not in h or mode not in ('seconds','milliseconds','iso8601'):
@@ -262,7 +272,7 @@ def audit(raw,filename,request):
     if not isinstance(features,list) or not 1<=len(features)<=64 or any(not isinstance(x,dict) or set(x)!={'name','unit'} or not isinstance(x['name'],str) or not isinstance(x['unit'],str) or not x['unit'].strip() or len(x['unit'])>40 for x in features):
         raise ValueError('请至少确认一个可观测参量及单位（不清楚可填未知）')
     names=[x['name'] for x in features]
-    if len(set(names))!=len(names) or any(n not in h or n in (tcol,label,context) or _RESERVED.search(n) for n in names):
+    if len(set(names))!=len(names) or any(n not in h or n in (tcol,label,context) or _reserved(n) for n in names):
         raise ValueError('观测列包含重复、标签、工况、时间或保留真值字段')
     # User explicitly confirms all selected signals are available at decision time.
     if config.get('observable_confirmed') is not True:
