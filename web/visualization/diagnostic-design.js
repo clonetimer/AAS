@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id);
 let inspected=null,last=null,busy=false,revision=0;
 let plannerConfig=null,plannerBusy=false,plannerProof=null,plannerResult=null,plannerEpoch=0;
+let documentProof=null;
 const roles={train:'训练',calibration:'校准',validation:'开发验证',final:'最终留出'};
 function setStatus(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('dd-error',error);}
 function enc(s){const bytes=new TextEncoder().encode(s);let b='';for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(b);}
@@ -75,7 +76,7 @@ function config(){
 }
 let documentEpoch=0;
 function clearDocumentResults(){
-  documentEpoch++;$('documentResults').replaceChildren();$('documentStatus').textContent='';
+  documentEpoch++;documentProof=null;$('documentResults').replaceChildren();$('documentStatus').textContent='';
 }
 for(const id of ['equipment','goal','documentText','documentAuthorized','timeColumn','labelColumn','contextColumn','observable']){
 
@@ -148,7 +149,8 @@ $('documentPlan').addEventListener('click',async()=>{
         if($('mechanism').value.trim()&&!window.confirm('将替换现有机理说明。请确认已审核完整资料、设备版本及全部适用条件。'))return;
         $('mechanism').value=c.evidence.map(e=>e.text).join('\n').trim();
         $('mechanism').dispatchEvent(new Event('input',{bubbles:true}));
-        setStatus('documentStatus','已填入原文，尚未确认关系。请核对机理、范围与单位后使用现有规划按钮。');
+        documentProof={receipt_id:c.document_receipt_id,relation:c.relation};
+        setStatus('documentStatus','已填入原文并绑定来源回执；尚未确认关系。请核对机理、范围与单位后使用现有规划按钮。');
       });
       card.append(apply);target.append(card);
     }
@@ -255,12 +257,13 @@ $('plannerAsk').addEventListener('click',async()=>{
  catch(e){setStatus('plannerStatus',e.message,true);return;}
  const cloud=$('plannerCloudConsent').checked;
  clearPlanner();const e=plannerEpoch;plannerBusy=true;plannerButtons();setStatus('plannerStatus','正在检索机理关系并按需规划…');
- try{const r=await api('/api/v2/diagnostic-design/planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metadata:meta,cloud_consent:cloud})});
+ try{const r=await api('/api/v2/diagnostic-design/planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metadata:meta,cloud_consent:cloud,...(documentProof?{document_receipt_id:documentProof.receipt_id}:{})})});
    if(e!==plannerEpoch)return;renderPlanner(r);
    setStatus('plannerStatus',r.status==='REVIEW_REQUIRED'?'请检查原文依据并确认候选关系。':'机理或适用范围尚不充分，请补充说明；不会自动执行。');
  }catch(err){if(e===plannerEpoch)setStatus('plannerStatus',err.message+'。可继续手动确认关系。',true);}
  finally{plannerBusy=false;plannerButtons();}
 });
+$('mechanism').addEventListener('input',()=>{documentProof=null;});
 ['equipment','goal','mechanism','timeColumn','labelColumn','contextColumn','observable'].forEach(id=>$(id).addEventListener('input',()=>{clearPlanner();setStatus('plannerStatus','资料已变更，请按需重新规划。');}));
 $('channels').addEventListener('input',()=>{clearPlanner();setStatus('plannerStatus','参量已变更，请按需重新规划。');});
 ['relationKind','relationDriver','relationResponse'].forEach(id=>$(id).addEventListener('change',clearProof));
