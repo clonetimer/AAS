@@ -2,7 +2,7 @@ name: P1-C adaptive routing real local model comparison
 on:
   push:
     branches: ['feat/zero-code-diagnosis-p1c']
-    paths: ['tests/p1c_adaptive_cases.json','scripts/benchmark_diagnostic_adaptive.py','.github/workflows/p1c-adaptive-real-model.yml']
+    paths: ['scripts/server/diagnostic_planner_retrieval.py','scripts/server/diagnostic_mechanism_planner.py','scripts/server/diagnostic_relation_catalog.json','tests/p1c_adaptive_cases.json','scripts/benchmark_diagnostic_adaptive.py','.github/workflows/p1c-adaptive-real-model.yml']
 permissions:
   contents: read
 jobs:
