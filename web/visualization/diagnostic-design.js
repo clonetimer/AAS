@@ -257,7 +257,7 @@ $('laggedSolverRun').addEventListener('click',async()=>{
       const next=document.createElement('p');next.textContent='当前没有满足正信息增益和预算门槛的下一项实验建议。';out.append(next);
     }
     const note=document.createElement('p');note.className='dd-note';
-    note.textContent='训练数据摘要 '+receipt.solver_request_sha256+'；模型 Token 0。该求解器仅覆盖一阶稳定 ARX 与有限整数延迟，未覆盖高阶、非线性和工况切换机理；不构成物理机理认证。';
+    note.textContent='机理与原文证据包摘要 '+receipt.hypothesis_bundle_sha256+'；训练数据摘要 '+receipt.solver_request_sha256+'；模型 Token 0。该求解器仅覆盖一阶稳定 ARX 与有限整数延迟，未覆盖高阶、非线性和工况切换机理；不构成物理机理认证。';
     out.append(note);
     setStatus('laggedSolverStatus','求解器与 ISGN 离线计算完成；本次模型 Token 0。');
   }catch(e){if(epoch===laggedSolverEpoch)setStatus('laggedSolverStatus',e.message,true);}

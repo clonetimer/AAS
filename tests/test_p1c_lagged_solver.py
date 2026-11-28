@@ -33,7 +33,7 @@ def fixture():
     return {
         "schema":solver.SCHEMA,"authorized":True,"source":"OPERATOR_DECLARED_SIMULATION_REPLAY",
         "truth_quarantine":{"truth_channels_allowed":False,"held_out_truth_loaded":False,"true_structure_loaded":False},
-        "hypothesis_expansion_sha256":"a"*64,
+        
         "hypothesis":{"id":"H2","family":"lagged_response",
             "driver":{"id":"C1","name":"input_u","unit":"V"},
             "response":{"id":"C2","name":"output_y","unit":"degC"},
@@ -58,7 +58,7 @@ def test_lagged_solver_builds_evidence_bound_isgn_bank():
     request=fixture()
     active,receipt=solver.build_active_request(request)
     assert receipt["model"]==solver.MODEL_ID
-    assert receipt["hypothesis_expansion_sha256"]=="a"*64
+    assert len(receipt["hypothesis_bundle_sha256"])==64
     assert receipt["hypothesis_space_coverage_complete"] is False
     assert receipt["training_sequences"]==4
     assert len(receipt["delay_structures"])>=2

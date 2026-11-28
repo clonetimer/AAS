@@ -54,7 +54,7 @@ def _keys(value,required,optional=()):
         raise ValueError("滞后求解器请求字段不符合合同")
 
 def _validate(req):
-    _keys(req,("schema","authorized","source","truth_quarantine","hypothesis_expansion_sha256",
+    _keys(req,("schema","authorized","source","truth_quarantine",
                "hypothesis","source_evidence","training_sequences","max_delay_samples",
                "experiments","remaining_budget"))
     if req["schema"]!=SCHEMA or req["authorized"] is not True or req["source"]!="OPERATOR_DECLARED_SIMULATION_REPLAY":
@@ -62,8 +62,6 @@ def _validate(req):
     _keys(req["truth_quarantine"],("truth_channels_allowed","held_out_truth_loaded","true_structure_loaded"))
     if any(req["truth_quarantine"][k] is not False for k in req["truth_quarantine"]):
         raise ValueError("滞后求解器禁止读取真值、最终留出或隐藏机理")
-    if not isinstance(req["hypothesis_expansion_sha256"],str) or not SHA.fullmatch(req["hypothesis_expansion_sha256"]):
-        raise ValueError("缺少有效的机理假设输入摘要")
     h=req["hypothesis"]
     _keys(h,("id","family","driver","response","support_status","scope","evidence","contradictions","assumption_codes","signal_codes"))
     _id(h["id"])
@@ -257,7 +255,7 @@ def build_active_request(req):
     discovery.validate_request(active)
     receipt={"schema":"AAS-LAGGED-SOLVER-RECEIPT/1","model":MODEL_ID,
         "hypothesis_id":req["hypothesis"]["id"],"hypothesis_family":"lagged_response",
-        "hypothesis_expansion_sha256":req["hypothesis_expansion_sha256"],
+        "hypothesis_bundle_sha256":_sha(_encode({"hypothesis":req["hypothesis"],"source_evidence":req["source_evidence"]})),
         "source_evidence_sha256":_sha(_encode(req["source_evidence"])),
         "solver_request_sha256":_sha(_encode(req)),
         "training_sequences":len(train),"sample_interval_s":dt,

@@ -7,8 +7,7 @@
     "held_out_truth_loaded": false,
     "true_structure_loaded": false
   },
-  "hypothesis_expansion_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "hypothesis": {
+    "hypothesis": {
     "id": "H2",
     "family": "lagged_response",
     "driver": {
