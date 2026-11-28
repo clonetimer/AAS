@@ -64,7 +64,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#laggedSolverResults")).to_contain_text("FIRST_ORDER_ARX1_INTEGER_DELAY/1")
             expect(f.locator("#laggedSolverResults")).to_contain_text("delay_2")
             expect(f.locator("#laggedSolverResults")).to_contain_text("独立场景验证：4 组")
-            expect(f.locator("#laggedSolverResults")).to_contain_text("SUPPORTED_PREDICTIVE_GAIN")
+            expect(f.locator("#laggedSolverResults")).to_contain_text("PROVISIONAL_PREDICTIVE_GAIN_SMALL_N")
             expect(f.locator("#laggedSolverStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
             f.locator("#laggedSolver summary").click()
