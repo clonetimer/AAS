@@ -62,8 +62,12 @@ def test_document_receipt_binds_planner_and_operator_approval(monkeypatch):
     monkeypatch.setenv("AAS_PLANNER_STRATEGY","adaptive")
     monkeypatch.setenv("AAS_PLANNER_PROVIDER","disabled")
     with p._LOCK:p._CACHE.clear()
-    proposal=p.plan(plan_meta,document_receipt_id=candidate["document_receipt_id"],use_cache=False)
+    proposal=p.plan(plan_meta,document_receipt_id=candidate["document_receipt_id"],use_cache=True)
     assert proposal["generation_calls"]==0
+    again=advise(FIRST,meta)["candidates"][0]
+    assert again["document_receipt_id"]!=candidate["document_receipt_id"]
+    cached=p.plan(plan_meta,document_receipt_id=again["document_receipt_id"])
+    assert cached["cache_hit"] and cached["proposal_id"]==proposal["proposal_id"] and cached["generation_calls"]==0
     assert proposal["document_provenance"]["document_sha256"]==result["document_sha256"]
     relation=proposal["candidates"][0]["relation"]
     config={**plan_meta,"relation":{**relation,"confirmed":True},
