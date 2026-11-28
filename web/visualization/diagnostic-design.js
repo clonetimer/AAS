@@ -248,6 +248,30 @@ $('laggedSolverRun').addEventListener('click',async()=>{
       list.append(item);
     }
     out.append(list);
+    const validation=receipt.validation_report;
+    const selected=document.createElement('p');
+    selected.textContent='独立场景验证：'+validation.validation_sequences+' 组；'+validation.selection_status+'；当前预测参考延迟 '+validation.selected_delay_samples+' 个采样点。';
+    out.append(selected);
+    const comparison=document.createElement('table');
+    const head=document.createElement('thead'),headRow=document.createElement('tr');
+    for(const label of ['延迟','自由递推 RMSE','相对零延迟改善','多重比较校正区间','结论']){
+      const th=document.createElement('th');th.textContent=label;headRow.append(th);
+    }
+    head.append(headRow);comparison.append(head);
+    const body=document.createElement('tbody');
+    for(const row of validation.comparisons){
+      const tr=document.createElement('tr');
+      const ci=row.familywise_confidence_interval;
+      const values=[String(row.delay_samples),row.median_free_run_rmse.toPrecision(5),
+        (100*row.relative_gain_vs_zero_delay).toFixed(2)+'%',
+        '['+(100*ci[0]).toFixed(2)+'%, '+(100*ci[1]).toFixed(2)+'%]',row.status];
+      for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+      body.append(tr);
+    }
+    comparison.append(body);out.append(comparison);
+    const validationNote=document.createElement('p');validationNote.className='dd-note';
+    validationNote.textContent='验证序列未用于拟合，也未作为 ISGN 观测；比较使用完整序列自由递推，Bonferroni 校正多个延迟候选。该结果仅代表提供的独立仿真场景，不是最终留出或真实设备精度。';
+    out.append(validationNote);
     const state=document.createElement('p');
     state.textContent='ISGN 可辨识性：'+advice.identifiability_status+'；证据稳定性：'+advice.evidence_stability_status+'。';
     out.append(state);
