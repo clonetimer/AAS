@@ -261,15 +261,26 @@ def _plan_legacy(meta,cloud_consent=False,*,verbose=False,use_cache=True):
     finally:_IN_FLIGHT.release()
 
 
-def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
+def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True,document_receipt_id=None):
     """New default is retrieval constrained; legacy is explicit research control."""
     strategy=os.environ.get("AAS_PLANNER_STRATEGY","adaptive")
-    if strategy=="legacy":return _plan_legacy(meta,cloud_consent,verbose=verbose,use_cache=use_cache)
+    if strategy=="legacy":
+        if document_receipt_id is not None:raise ValueError("文档证据回执仅支持当前受约束规划策略")
+        return _plan_legacy(meta,cloud_consent,verbose=verbose,use_cache=use_cache)
     if strategy not in ("retrieval","adaptive"):raise ValueError("机理规划策略配置无效")
     from scripts.server import diagnostic_planner_retrieval as r
     normalized,ev,ch,_=build_input(meta)
     cfg=config()
     prepared=r.prepare(normalized,ev,ch)
+    document_receipt=None
+    if document_receipt_id is not None:
+        if prepared["block"] or len(prepared["options"])!=1:
+            raise ValueError("文档来源绑定要求唯一且通过符号检查的机理候选")
+        from scripts.server import diagnostic_document_planner as document_planner
+        document_receipt=document_planner.bind_receipt(document_receipt_id,normalized,{
+            "kind":prepared["options"][0]["kind"],
+            "driver":ch[prepared["options"][0]["driver"]]["name"],
+            "response":ch[prepared["options"][0]["response"]]["name"]})
     route,local_raw=r.route(prepared,normalized,strategy,cfg["configured"])
     if route=="LLM_SHORTLIST_SELECTION":
         if not cfg["configured"]:raise ValueError(cfg["message"])
@@ -281,7 +292,7 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
         version=r.ADAPTIVE_VERSION if strategy=="adaptive" else r.VERSION
         identity=_model_identity(cfg) if route=="LLM_SHORTLIST_SELECTION" else prepared["catalog_sha256"]
         key=digest({"version":version,"route":route,"catalog":prepared["catalog_sha256"],"provider":cfg["provider"],"model":identity,
-                    "input":digest(normalized),"prompt":prepared["messages"],"schema":prepared["schema"],"options":prepared["options"],"block":prepared["block"]})
+                    "input":digest(normalized),"prompt":prepared["messages"],"schema":prepared["schema"],"options":prepared["options"],"block":prepared["block"],"document_receipt":document_receipt_id})
         with _LOCK:
             _purge();entry=_CACHE.get(key) if use_cache else None
             if entry:
@@ -302,6 +313,10 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
             "input_sha256":digest(normalized),"prompt_sha256":key,"candidates":candidates,"questions":questions,
             "usage":usage,"current_usage":usage,"generation_calls":calls,"cache_hit":False,"max_output_tokens":r.OUTPUT_LIMIT,
             "input_metadata_only":True,"diagnostic_model_executed":False,"semantic_truth_verified":False}
+        if document_receipt is not None:
+            if len(candidates)!=1 or candidates[0]["status"]!="REVIEW_REQUIRED" or candidates[0]["relation"]!=document_receipt["relation"]:
+                raise ValueError("规划结果与文档来源关系不一致，未采用建议")
+            result["document_provenance"]=document_receipt
         # Advisory upstream evidence only; existing single-relation approval
         # and execution contracts remain unchanged.
         if len(candidates)==1 and candidates[0]["status"]=="REVIEW_REQUIRED":
@@ -339,4 +354,5 @@ def bind_approval(config,confirmed_relation):
         "model_identity":result["model_identity"],"input_sha256":result["input_sha256"],"prompt_sha256":result["prompt_sha256"],
         "candidate_index":i,"evidence":c["evidence"],"scope":c["scope"],"usage":result["usage"],
         "strategy":result.get("strategy","legacy"),"catalog_sha256":result.get("catalog_sha256"),"route":result.get("route","LEGACY_LLM"),
-        "operator_confirmed":True,"semantic_truth_verified":False,"input_metadata_only":True}
+        "operator_confirmed":True,"semantic_truth_verified":False,"input_metadata_only":True,
+        **({"document_provenance":result["document_provenance"]} if result.get("document_provenance") else {})}
