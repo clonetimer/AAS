@@ -11,7 +11,7 @@ from pathlib import Path
 
 VERSION="AAS-RETRIEVAL-PLANNER/1"
 OUTPUT_LIMIT=64
-ADAPTIVE_VERSION="AAS-ADAPTIVE-PLANNER/1"
+ADAPTIVE_VERSION="AAS-ADAPTIVE-PLANNER/2"
 MAX_OPTIONS=6
 ALL_SCOPE=re.compile(r"所有(?:的)?(?:正常|适用)?(?:运行)?工况|全部(?:正常|适用)?(?:运行)?工况|全工况|(?:all|every) (?:normal )?(?:operating )?(?:mode|condition)s?",re.I)
 SAME_TIME=re.compile(r"同时刻|同一时刻|同一采样时刻|同一采样点|同步采样|同期|same (?:sample|time|instant)|simultaneous",re.I)
@@ -141,7 +141,9 @@ def _goal_match(prepared,meta):
     # An additional named input or output of another relation is ambiguous.
     others={names[o[k]] for o in options if o is not target for k in ("driver","response")}
     if mentions & others:return None
-    if names[target["driver"]] in mentions:return None
+    # Both endpoints of the same option strengthen grounding; they do not
+    # authorize a new direction. The direction was already checked in prepare.
+    if mentions - {names[target["driver"]],names[target["response"]]}:return None
     return {"choice":target["id"]}
 
 def route(prepared,meta,strategy,model_configured):
