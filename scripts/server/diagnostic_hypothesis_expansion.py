@@ -68,26 +68,26 @@ def _purge():
 def _validate(raw,meta,ev,ch):
     if not isinstance(raw,dict) or set(raw)!={"hypotheses","questions"}:raise ValueError("候选机理输出结构无效")
     rows,questions=raw["hypotheses"],raw["questions"]
-    if not isinstance(rows,list) or len(rows)>3 or not isinstance(questions,list) or len(questions)>3 or len(set(questions))!=len(questions) or any(x not in QUESTIONS for x in questions):
+    if not isinstance(rows,list) or len(rows)>3 or not isinstance(questions,list) or len(questions)>3 or any(not isinstance(x,str) or x not in QUESTIONS for x in questions) or len(set(questions))!=len(questions):
         raise ValueError("候选机理或追问超出预算")
     candidates=[];seen=set()
     for row in rows:
         keys={"family","driver","response","support_status","scope","evidence","contradictions","assumption_codes","signal_codes"}
         if not isinstance(row,dict) or set(row)!=keys:raise ValueError("候选机理字段无效")
         family=row["family"];driver=row["driver"];response=row["response"]
-        if family not in FAMILIES or driver not in ch or response not in ch or driver==response:raise ValueError("候选机理引用了不存在或相同的参量")
+        if not all(isinstance(x,str) for x in (family,driver,response)) or family not in FAMILIES or driver not in ch or response not in ch or driver==response:raise ValueError("候选机理引用了不存在或相同的参量")
         sig=(family,driver,response)
         if sig in seen:raise ValueError("候选机理重复")
         seen.add(sig)
         support=row["support_status"];scope=row["scope"]
-        if support not in SUPPORT or scope not in SCOPES:raise ValueError("候选机理支持状态或适用范围无效")
+        if not isinstance(support,str) or not isinstance(scope,str) or support not in SUPPORT or scope not in SCOPES:raise ValueError("候选机理支持状态或适用范围无效")
         evidence=row["evidence"];contradictions=row["contradictions"]
-        if not isinstance(evidence,list) or len(evidence)>4 or len(set(evidence))!=len(evidence) or any(x not in ev for x in evidence):raise ValueError("候选机理原文证据引用无效")
-        if not isinstance(contradictions,list) or len(contradictions)>4 or len(set(contradictions))!=len(contradictions) or any(x not in ev for x in contradictions):raise ValueError("候选机理冲突证据引用无效")
+        if not isinstance(evidence,list) or len(evidence)>4 or any(not isinstance(x,str) or x not in ev for x in evidence) or len(set(evidence))!=len(evidence):raise ValueError("候选机理原文证据引用无效")
+        if not isinstance(contradictions,list) or len(contradictions)>4 or any(not isinstance(x,str) or x not in ev for x in contradictions) or len(set(contradictions))!=len(contradictions):raise ValueError("候选机理冲突证据引用无效")
         if support=="TEXT_SUPPORTED" and (not evidence or contradictions):raise ValueError("有原文支持的候选必须有正向证据且不能隐藏冲突")
         if support=="CONTRADICTED" and not contradictions:raise ValueError("被原文否定的候选必须引用冲突证据")
-        if not isinstance(row["assumption_codes"],list) or len(set(row["assumption_codes"]))!=len(row["assumption_codes"]) or any(x not in ASSUMPTIONS for x in row["assumption_codes"]):raise ValueError("候选假设代码无效")
-        if not isinstance(row["signal_codes"],list) or len(set(row["signal_codes"]))!=len(row["signal_codes"]) or any(x not in SIGNALS for x in row["signal_codes"]):raise ValueError("候选可区分信号代码无效")
+        if not isinstance(row["assumption_codes"],list) or any(not isinstance(x,str) or x not in ASSUMPTIONS for x in row["assumption_codes"]) or len(set(row["assumption_codes"]))!=len(row["assumption_codes"]):raise ValueError("候选假设代码无效")
+        if not isinstance(row["signal_codes"],list) or any(not isinstance(x,str) or x not in SIGNALS for x in row["signal_codes"]) or len(set(row["signal_codes"]))!=len(row["signal_codes"]):raise ValueError("候选可区分信号代码无效")
         contract=CONTRACTS[family]
         if not set(contract["assumptions"]).issubset(row["assumption_codes"]):raise ValueError("候选缺少结构族必需的物理假设")
         if family=="lagged_response" and scope!="lagged":raise ValueError("动态滞后候选必须标记 lagged")
