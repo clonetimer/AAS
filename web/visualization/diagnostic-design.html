@@ -40,11 +40,21 @@
 <div class="dd-grid"><label>真实时间列<select id="timeColumn" required></select></label><label>时间格式<select id="timeMode"><option value="seconds">数值：秒</option><option value="milliseconds">数值：毫秒</option><option value="iso8601">日期时间</option></select></label><label id="timezoneWrap" hidden>无时区日期的来源时区<input id="timezone" maxlength="6" placeholder="UTC 或 +08:00"></label><label>异常标签（可不选）<select id="labelColumn"></select></label><label>运行工况列（可不选）<select id="contextColumn"></select></label><label>不同数据用途之间的隔离秒数<input id="embargo" type="number" min="0.001" step="any" required value="1"></label></div>
 <p class="dd-note">隔离间隔由维护人员根据设备响应、采样间隔及相关性确认。当前默认建议 1 秒，仅供检查，不能证明独立性。</p>
 <div class="dd-table-scroll"><table><thead><tr><th>用于检测</th><th>原始参量</th><th>有效数值</th><th>缺测 / 非数值</th><th>工程单位</th></tr></thead><tbody id="channels"></tbody></table></div>
+<label class="dd-check"><input id="observable" type="checkbox" required>我确认选中的是检测时能够实际获得的遥测/命令，不含故障真值、未来数据或仿真内部状态。</label>
+<h3>机理理解助手（可选）</h3>
+<div id="plannerPanel" class="dd-result-note">
+<p id="plannerAvailability" role="status">正在检查机理助手配置…</p>
+<p class="dd-note">仅使用上方机理与需求、已选参量名称和单位、工况列名称。不发送原始遥测行、标签或留出数据。建议必须经你确认，不能自动执行或控制卫星。</p>
+<label id="plannerCloudWrap" class="dd-check" hidden><input id="plannerCloudConsent" type="checkbox">本次允许向配置的云端模型发送上述文本及参量元数据；我已获得资料传输授权。</label>
+<button id="plannerAsk" type="button" disabled>理解机理并建议方案</button>
+<p id="plannerStatus" role="status" aria-live="polite"></p>
+<div id="plannerResults" hidden><div id="plannerCandidates"></div><div id="plannerQuestions"></div><p id="plannerUsage" class="dd-note"></p></div>
+</div>
 <h3>让设备机理参与检测（可选）</h3>
-<p class="dd-note">从已选参量中确认一条同时刻关系。不要求你填写公式；如果不确定，可保留仅数据驱动检测。现阶段不自动从自然语言推断关系。</p>
+<p class="dd-note">可采用助手建议，或手动从已选参量中确认一条同时刻关系。暂不支持只适用部分工况或有动态滞后的关系。若不能确认，请保留仅数据驱动检测。</p>
 <label>关系类型<select id="relationKind"><option value="">不使用机理候选</option><option value="tracking_difference">指令与测量应该接近（同单位）</option><option value="affine_response">响应随输入变化（从正常数据学习）</option></select></label>
 <div id="relationFields" hidden><div class="dd-grid"><label>输入 / 指令参量<select id="relationDriver"></select></label><label>响应 / 测量参量<select id="relationResponse"></select></label></div><p id="relationExplanation" class="dd-note"></p><label class="dd-check"><input id="relationConfirmed" type="checkbox">我确认上述关系适用于正常运行的同时刻数据，并已核对单位。若存在明显动态滞后，不选择该关系。</label></div>
-<label class="dd-check"><input id="observable" type="checkbox" required>我确认选中的是检测时能够实际获得的遥测/命令，不含故障真值、未来数据或仿真内部状态。</label>
+<p id="plannerApplied" class="dd-note" hidden></p>
 <button type="submit" class="primary" id="audit">审查数据与建议划分</button>
 </section>
 </form>

@@ -85,7 +85,7 @@ class PostRoutesMixin:
                 if not isinstance(payload,dict) or set(payload)!={'metadata','cloud_consent'} or type(payload['cloud_consent']) is not bool:
                     raise ValueError('机理规划请求字段无效')
                 return main.json_response(self,planner.plan(payload['metadata'],payload['cloud_consent']))
-            except (ValueError,TypeError,KeyError,UnicodeError,OSError) as exc:
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError) as exc:
                 # No request/response body, API key, provider stack trace, or
                 # arbitrary model output is emitted or logged on failure.
                 message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '模型未返回有效结构化规划'

@@ -120,8 +120,10 @@ def validate(raw,meta,ev,ch):
         evidence=_evidence(r["evidence"],ev);blocks=[]
         if not x or not y:blocks.append("缺少可观测输入或响应参量")
         if r["scope"]!="all":blocks.append("关系只在特定工况、滞后或未明确条件下成立；当前只执行所有适用工况的同时刻关系")
-        if RISK_HINT.search("".join(e["text"] for e in evidence)):
-            blocks.append("原文可能包含条件、否定或动态限制；请人工澄清后再规划")
+        # Check the entire original text as well as cited excerpts, so the
+        # model cannot bypass a visible limitation simply by omitting its ID.
+        if RISK_HINT.search(meta["mechanism"]):
+            blocks.append("机理原文可能包含条件、否定或动态限制；当前不能自动推广为全工况关系")
         if x and y:
             ux,uy=ch[x]["unit"],ch[y]["unit"]
             if ux.casefold() in ("未知","unknown","unverified","未确认") or uy.casefold() in ("未知","unknown","unverified","未确认"):
@@ -193,20 +195,23 @@ def generate(cfg,messages):
     if mode=="ollama":
         data=_http(mode,cfg["port"],"/api/chat",{"model":cfg["model"],"messages":messages,"format":SCHEMA,"stream":False,
             "options":{"temperature":0,"seed":17,"num_ctx":8192,"num_predict":MAX_OUTPUT_TOKENS},"keep_alive":"5m"})
+        if not isinstance(data,dict):raise ValueError("模型服务返回无效响应")
         usage={"input_tokens":_count(data.get("prompt_eval_count")),"output_tokens":_count(data.get("eval_count")),"cached_input_tokens":_count(data.get("prompt_eval_cached_count"))}
         if data.get("done") is not True or data.get("done_reason") not in ("stop",None):raise ValueError("模型输出未完整结束，未采用任何关系")
         message=data.get("message",{})
-        if message.get("tool_calls"):raise ValueError("规划器不接受工具调用")
+        if not isinstance(message,dict) or message.get("tool_calls"):raise ValueError("规划器不接受无效消息或工具调用")
         raw=message.get("content");actual_model=data.get("model",cfg["model"])
     else:
         data=_http(mode,None,"/v1/chat/completions",{"model":cfg["model"],"messages":messages,"stream":False,"store":False,
             "max_completion_tokens":MAX_OUTPUT_TOKENS,"response_format":{"type":"json_schema","json_schema":{"name":"mechanism_plan","strict":True,"schema":SCHEMA}}},key=os.environ["OPENAI_API_KEY"])
+        if not isinstance(data,dict):raise ValueError("模型服务返回无效响应")
         u=data.get("usage") or {};details=u.get("prompt_tokens_details") or {}
+        if not isinstance(u,dict) or not isinstance(details,dict):raise ValueError("模型用量回执无效")
         usage={"input_tokens":_count(u.get("prompt_tokens")),"output_tokens":_count(u.get("completion_tokens")),"cached_input_tokens":_count(details.get("cached_tokens"))}
         choices=data.get("choices",[])
-        if len(choices)!=1 or choices[0].get("finish_reason")!="stop":raise ValueError("模型输出未完整结束，未采用任何关系")
+        if not isinstance(choices,list) or len(choices)!=1 or not isinstance(choices[0],dict) or choices[0].get("finish_reason")!="stop":raise ValueError("模型输出未完整结束，未采用任何关系")
         message=choices[0].get("message",{})
-        if message.get("refusal") or message.get("tool_calls"):raise ValueError("模型拒绝或返回工具调用")
+        if not isinstance(message,dict) or message.get("refusal") or message.get("tool_calls"):raise ValueError("模型拒绝或返回无效消息或工具调用")
         raw=message.get("content");actual_model=data.get("model",cfg["model"])
     if not isinstance(raw,str) or not raw.strip() or len(raw.encode("utf-8"))>16000:raise ValueError("模型未返回有效 JSON 规划")
     usage["latency_ms"]=round((time.perf_counter()-t)*1000)
@@ -238,13 +243,15 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
                 return {**entry["result"],"cache_hit":True,"generation_calls":0,
                     "current_usage":{"input_tokens":0,"output_tokens":0,"cached_input_tokens":0,"latency_ms":0}}
         raw,usage,actual_model=generate(cfg,messages)
+        if cfg["provider"]=="ollama" and _model_identity(cfg)!=identity:
+            raise ValueError("规划期间本地模型版本发生变化，未采用建议")
         # Reject schema/semantic errors, never silently repair with another call.
         candidates,questions=validate(raw,normalized,ev,ch)
         result={"schema":VERSION,"proposal_id":secrets.token_hex(16),"status":"REVIEW_REQUIRED" if any(x["status"]=="REVIEW_REQUIRED" for x in candidates) else "NEEDS_CLARIFICATION",
             "provider":cfg["provider"],"model":actual_model,"model_identity":identity,"input_sha256":digest(normalized),
             "prompt_sha256":key,"candidates":candidates,"questions":questions,
             "usage":usage,"current_usage":usage,"generation_calls":1,"cache_hit":False,
-            "max_output_tokens":MAX_OUTPUT_TOKENS,"input_metadata_only":True,"model_executed":False,
+            "max_output_tokens":MAX_OUTPUT_TOKENS,"input_metadata_only":True,"diagnostic_model_executed":False,
             "semantic_truth_verified":False}
         with _LOCK:
             _CACHE[key]={"created":time.monotonic(),"result":result};_CACHE.move_to_end(key);_purge()
