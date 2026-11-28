@@ -159,7 +159,7 @@ def prepare(dor_checkout,out):
     contents={}
     for name,(path,expected) in SOURCES.items():
         actual=subprocess.check_output(["git","-C",str(dor_checkout),"rev-parse",DOR_COMMIT+":"+path],text=True).strip()
-        if actual!=expected:raise ValueError("DOR 上游源码版本不匹配")
+        if actual!=expected:raise ValueError("DOR 上游源码版本不匹配: "+path+" expected="+expected+" actual="+actual)
         raw=subprocess.check_output(["git","-C",str(dor_checkout),"cat-file","blob",expected])
         if git_blob(raw)!=expected:raise ValueError("DOR 上游源码字节不匹配")
         contents[name]=raw
