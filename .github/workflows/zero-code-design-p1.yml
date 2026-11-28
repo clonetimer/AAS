@@ -1,7 +1,7 @@
-name: Zero-code diagnostic design P1-B mechanism and recommendation
+name: Zero-code diagnostic design P2-A frozen model and replay
 on:
   push:
-    branches: ['feat/zero-code-diagnosis-p1b']
+    branches: ['feat/zero-code-diagnosis-p2a']
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: clonetimer/autogen
-          ref: 8812cd7ddd4314aad7d46b547e51eec619fac198
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
           path: upstream/autogen
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python -m pytest -q tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
           python - <<'PY'
           import shutil
           shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: zero-code-p1b-${{ matrix.os }}
+          name: zero-code-p2a-${{ matrix.os }}
           path: evidence/
           retention-days: 30
   browser:
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: clonetimer/autogen
-          ref: 8812cd7ddd4314aad7d46b547e51eec619fac198
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
           path: upstream/autogen
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -115,10 +115,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
+          python -m pytest -q tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: zero-code-p1b-browser
+          name: zero-code-p2a-browser
           path: evidence/
           retention-days: 30
