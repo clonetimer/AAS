@@ -15,11 +15,11 @@ import math
 import sys
 from pathlib import Path
 
-AUTOGEN_COMMIT="42e202825372511e7cfae3169fcf7456b5dc255e"
+AUTOGEN_COMMIT="99beaaa795a72c9106877cf982f042ee7ab864f1"
 DOR_COMMIT="604fea653fb9f3f640ac2693496fff24d5dcd097"
 # destination -> repository, source path, immutable Git blob identity
 PROVIDERS={
- "normal_anomaly_design.py":("autogen","source_product/src/phm_design/industrial_contracts/normal_anomaly_design.py","8e4547d87f510296e6d427b464bb1182055fe3a8"),
+ "normal_anomaly_design.py":("autogen","source_product/src/phm_design/industrial_contracts/normal_anomaly_design.py","be28c4f2e73c3d40dd2f9b3e9a142711de571613"),
  "dor_arbiter.py":("dor","src/dor/arbiter.py","44b7c40ba7227c9337e1b7772ab6d0b0ce62e8f5"),
  "fec_bridge.py":("dor","engines/fec/fec/extensions/anomaly_score_bridge.py","e0bb042be18bc542a06e97eed9ceeadc6685dae4"),
  "fec/__init__.py":("dor","engines/fec/fec/__init__.py","22d6ced51350a0c63cdc8b507fd6862cf3d56555"),
