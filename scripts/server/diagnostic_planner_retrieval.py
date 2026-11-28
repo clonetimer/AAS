@@ -226,7 +226,7 @@ def _evidence_requirements(edge):
 def diagnostic_task_plan(prepared,meta,target):
     """Compile a bounded advisory task DAG; never authorize provider execution."""
     sub=diagnostic_subgraph(prepared,meta,target)
-    base={"schema":"AAS-ADVISORY-TASK-DAG/1","target":target,
+    base={"schema":"AAS-ADVISORY-TASK-DAG/2","target":target,
           "execution_authorized":False,"semantic_truth_verified":False,
           "generation_calls":0,"tasks":[]}
     if sub["status"]!="REVIEW_REQUIRED":
