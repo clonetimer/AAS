@@ -15,11 +15,11 @@ import math
 import sys
 from pathlib import Path
 
-AUTOGEN_COMMIT="8812cd7ddd4314aad7d46b547e51eec619fac198"
+AUTOGEN_COMMIT="42e202825372511e7cfae3169fcf7456b5dc255e"
 DOR_COMMIT="604fea653fb9f3f640ac2693496fff24d5dcd097"
 # destination -> repository, source path, immutable Git blob identity
 PROVIDERS={
- "normal_anomaly_design.py":("autogen","source_product/src/phm_design/industrial_contracts/normal_anomaly_design.py","e240d2dfe9c9b80871439194e3a157ecae8bf969"),
+ "normal_anomaly_design.py":("autogen","source_product/src/phm_design/industrial_contracts/normal_anomaly_design.py","8e4547d87f510296e6d427b464bb1182055fe3a8"),
  "dor_arbiter.py":("dor","src/dor/arbiter.py","44b7c40ba7227c9337e1b7772ab6d0b0ce62e8f5"),
  "fec_bridge.py":("dor","engines/fec/fec/extensions/anomaly_score_bridge.py","e0bb042be18bc542a06e97eed9ceeadc6685dae4"),
  "fec/__init__.py":("dor","engines/fec/fec/__init__.py","22d6ced51350a0c63cdc8b507fd6862cf3d56555"),
@@ -95,7 +95,7 @@ def evaluate(root,train_file,cal_file,val_file,output,relation_file=None):
         raise ValueError("CAL_DEV_OVERLAP")
     if max(train["rows"][-1]["id"],0)>=min(c["ids"]) or max(c["ids"])>=min(v["ids"]):
         raise ValueError("P1_ROLE_ORDER_REJECTED")
-    candidates=[];files=[]
+    candidates=[];files=[];frozen={}
     for family,cal_info in c["candidates"].items():
         val_info=v["candidates"][family]
         # AAS hashes context strings before handoff; score files carry only
@@ -110,6 +110,20 @@ def evaluate(root,train_file,cal_file,val_file,output,relation_file=None):
             cal_path=work/(family+"-cal.csv");ref=work/(family+"-ref.json")
             write_csv(cal_path,cs,["sample_id","context","anomaly_score"])
             fec.fit_anomaly_score_reference(cal_path,ref,context_columns=["context"],alpha=ALPHA,min_group_size=MIN_CAL,provenance="AAS_OPERATOR_CONFIRMED_NORMAL_CAL")
+            state=autogen.freeze_candidate(design,family)
+            # Verify JSON roundtrip against the actual original fitted scorer.
+            state=json.loads(json.dumps(state,allow_nan=False))
+            for payload,original in ((cal,cal_info),(val,val_info)):
+                restored=autogen.score_frozen_candidate(state,payload)["candidates"][family]["scores"]
+                if restored!=original["scores"]:
+                    raise ValueError("P2_FROZEN_SCORE_PARITY_FAILED:"+family)
+            reference=json.loads(ref.read_text(encoding="utf-8"))
+            frozen[family]={"schema":"AAS-FROZEN-MODEL/1","candidate":family,
+                "state":state,"reference":reference,"providers":{"autogen":AUTOGEN_COMMIT,"dor":DOR_COMMIT},
+                "provider_blobs":{k:v[2] for k,v in PROVIDERS.items()},
+                "versions":{"numpy":numpy.__version__,"pandas":pandas.__version__,"sklearn":sklearn.__version__},
+                "role_sha256":{"train":digest(train),"calibration":digest(cal),"validation":digest(val)},
+                "parity_rows":len(c["ids"])+len(v["ids"]),"production_qualified":False}
             if vs:
                 val_path=work/(family+"-dev.csv");decisions=work/(family+"-fec.csv")
                 write_csv(val_path,vs,["sample_id","context","anomaly_score"])
@@ -151,12 +165,67 @@ def evaluate(root,train_file,cal_file,val_file,output,relation_file=None):
         "alpha":ALPHA,"min_calibration_rows":MIN_CAL,"candidates":candidates,
         "portfolio":[{"id":int(r["sample_id"]),"status":r["diagnosis_status"],"decision":r["diagnosis"]} for r in rows],
         "final_payload_received":False,"truth_labels_received":False,"production_qualified":False}
+    result["saved_candidates"]=[{"candidate":name,"model_sha256":digest(model),"parity_rows":model["parity_rows"]} for name,model in frozen.items()]
+    model_bytes=json.dumps(frozen,ensure_ascii=False,allow_nan=False).encode("utf-8")
+    if len(model_bytes)>32_000_000:raise ValueError("P2_FROZEN_MODEL_SIZE_LIMIT")
+    (work/"models.json").write_bytes(model_bytes)
     output.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False),encoding="utf-8")
+
+
+def score_saved(root,model_file,input_file,output):
+    """Actual frozen candidate + existing FEC reference + DOR; no fitting."""
+    import numpy,pandas,sklearn
+    autogen,fec,dor=load_providers(root)
+    model=json.loads(Path(model_file).read_text(encoding="utf-8"))
+    versions={"numpy":numpy.__version__,"pandas":pandas.__version__,"sklearn":sklearn.__version__}
+    if model.get("schema")!="AAS-FROZEN-MODEL/1" or model.get("providers")!={"autogen":AUTOGEN_COMMIT,"dor":DOR_COMMIT} or model.get("provider_blobs")!={k:v[2] for k,v in PROVIDERS.items()} or model.get("versions")!=versions or model.get("production_qualified") is not False:
+        raise ValueError("P2_FROZEN_PROVIDER_VERSION_MISMATCH")
+    data=json.loads(Path(input_file).read_text(encoding="utf-8"))
+    if data.get("role") not in ("FINAL","REPLAY"):raise ValueError("P2_FROZEN_ROLE_REQUIRED")
+    family=model["candidate"]
+    if model["state"]["family"]!=family:raise ValueError("P2_FROZEN_FAMILY_MISMATCH")
+    scored=autogen.score_frozen_candidate(model["state"],data)
+    scores=scored["candidates"][family]["scores"]
+    reference=model["reference"];work=Path(output).parent
+    if reference.get("alpha")!=ALPHA or reference.get("min_group_size")!=MIN_CAL or reference.get("context_columns")!=["context"]:
+        raise ValueError("P2_CALIBRATION_CONTRACT_MISMATCH")
+    ref=work/"reference.json";ref.write_text(json.dumps(reference,ensure_ascii=False,allow_nan=False),encoding="utf-8")
+    counts={g["key"][0]:g["n_reference"] for g in reference["groups"]}
+    vs=[{"sample_id":i,"context":k,"anomaly_score":s} for i,k,s in zip(scored["ids"],scored["context"],scores) if s is not None]
+    calibrated={}
+    if vs:
+        val_path=work/"scores.csv";decisions=work/"fec.csv"
+        write_csv(val_path,vs,["sample_id","context","anomaly_score"])
+        fec.infer_anomaly_decisions(val_path,ref,decisions)
+        calibrated={int(r["sample_id"]):r for r in read_csv(decisions)}
+    rows=[]
+    for i,k,s in zip(scored["ids"],scored["context"],scores):
+        z=calibrated.get(i);valid=bool(z and str(z["calibration_supported"]).lower()=="true")
+        rows.append({"sample_id":i,"anomaly_score":"" if s is None else s,
+            "p_value":z["p_value"] if valid else "","calibration_supported":valid,
+            "calibration_n_reference":counts.get(k,0) if s is not None else 0,
+            "decision":z["decision"] if valid else "CONTEXT_UNSUPPORTED"})
+    source=work/"full.csv";dest=work/"dor.csv"
+    write_csv(source,rows,list(rows[0]));dor.arbitrate_anomaly_csv(source,dest)
+    decisions=read_csv(dest)
+    if [int(r["sample_id"]) for r in decisions]!=scored["ids"]:raise ValueError("P2_DOR_ROW_MISMATCH")
+    out=[{"id":r["sample_id"],"score":None if r["anomaly_score"]=="" else float(r["anomaly_score"]),
+        "p":None if r["p_value"]=="" else float(r["p_value"]),"calibration_n":r["calibration_n_reference"],
+        "status":d["diagnosis_status"],"decision":d["diagnosis"]} for r,d in zip(rows,decisions)]
+    result={"schema":"AAS-FROZEN-SCORE/1","candidate":family,"model_sha256":digest(model),
+        "input_sha256":digest(data),"role":data["role"],"rows":out,"fit_calls":0,"calibration_fit_calls":0,
+        "score_seconds":scored["candidates"][family]["score_seconds"],"production_qualified":False}
+    Path(output).write_text(json.dumps(result,ensure_ascii=False,allow_nan=False),encoding="utf-8")
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--providers",required=True);p.add_argument("--train",required=True)
-    p.add_argument("--cal",required=True);p.add_argument("--validation",required=True);p.add_argument("--output",required=True)
-    p.add_argument("--relation")
-    a=p.parse_args();evaluate(a.providers,a.train,a.cal,a.validation,a.output,a.relation)
+    p.add_argument("--providers",required=True);p.add_argument("--train")
+    p.add_argument("--cal");p.add_argument("--validation");p.add_argument("--output",required=True)
+    p.add_argument("--relation");p.add_argument("--model");p.add_argument("--input")
+    a=p.parse_args()
+    if a.model and a.input and not (a.train or a.cal or a.validation or a.relation):
+        score_saved(a.providers,a.model,a.input,a.output)
+    elif a.train and a.cal and a.validation and not (a.model or a.input):
+        evaluate(a.providers,a.train,a.cal,a.validation,a.output,a.relation)
+    else:p.error("choose fit or frozen scoring, not both")
 if __name__=="__main__":main()

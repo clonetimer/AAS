@@ -34,6 +34,10 @@ def _conn(root):
         project_id TEXT PRIMARY KEY REFERENCES diagnostic_design_projects(id) ON DELETE RESTRICT,
         task_id TEXT NOT NULL, status TEXT NOT NULL, report_json TEXT,
         report_sha256 TEXT, updated_utc TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS diagnostic_design_models(
+        project_id TEXT NOT NULL REFERENCES diagnostic_design_projects(id) ON DELETE RESTRICT,
+        candidate TEXT NOT NULL, model_json TEXT NOT NULL, model_sha256 TEXT NOT NULL,
+        PRIMARY KEY(project_id,candidate))""")
     db.commit()
     return db
 
@@ -178,7 +182,7 @@ def get_run(root,project_id,main=None):
                 db.execute("UPDATE diagnostic_design_runs SET status=?,updated_utc=? WHERE project_id=? AND task_id=? AND status='running'",(status,now(),project_id,row["task_id"]))
     return {"status":status,"task_id":row["task_id"]}
 
-def _set(root,project_id,task_id,status,report=None):
+def _set(root,project_id,task_id,status,report=None,models=None):
     raw=json.dumps(report,ensure_ascii=False,allow_nan=False) if report is not None else None
     if raw is not None and len(raw.encode("utf-8"))>MAX_REPORT_BYTES:
         raise ValueError("诊断结果超出本阶段保存上限")
@@ -186,6 +190,10 @@ def _set(root,project_id,task_id,status,report=None):
         cur=db.execute("UPDATE diagnostic_design_runs SET status=?,report_json=?,report_sha256=?,updated_utc=? WHERE project_id=? AND task_id=? AND status='running'",
                       (status,raw,p0._digest(report) if report is not None else None,now(),project_id,task_id))
         if cur.rowcount!=1:raise ValueError("设计任务状态已变化")
+        if status=="completed" and models is not None:
+            for name,model in models.items():
+                db.execute("INSERT INTO diagnostic_design_models VALUES(?,?,?,?)",
+                    (project_id,name,json.dumps(model,ensure_ascii=False,allow_nan=False),p0._digest(model)))
 
 def start(main,project_id):
     root=main.ROOT;p0._project_id(project_id);p0.get_project(root,project_id)
@@ -243,10 +251,21 @@ def start(main,project_id):
                 if (tmp/"result.json").stat().st_size>MAX_REPORT_BYTES:raise ValueError("工作进程结果超限")
                 out=json.loads((tmp/"result.json").read_text(encoding="utf-8"))
                 report=_report(project,payloads,truth,times,contexts,out)
+                mf=tmp/"models.json"
+                if not mf.is_file() or mf.stat().st_size>32_000_000:raise ValueError("冻结模型包缺失或超限")
+                models=json.loads(mf.read_text(encoding="utf-8"))
+                advertised=out["saved_candidates"]
+                if not isinstance(models,dict) or set(models)!={x["candidate"] for x in advertised}:raise ValueError("冻结模型清单不一致")
+                for item in advertised:
+                    model=models[item["candidate"]]
+                    if p0._digest(model)!=item["model_sha256"] or model["candidate"]!=item["candidate"] or model["role_sha256"]!=report["role_sha256"] or model["parity_rows"]!=report["role_counts"]["calibration"]+report["role_counts"]["validation"]:
+                        raise ValueError("冻结模型与本次设计回执不一致")
+                report["saved_candidates"]=advertised
+                report["model_saved"]=bool(models)
             if main.is_cancel_requested(task_id) or not main.set_task_cancellable(task_id,False,"正在保存设计报告"):
                 _set(root,project_id,task_id,"cancelled");main.complete_task(task_id,None,cancelled=True);return
             main.update_task_progress(task_id,90,"核验并保存开发验证报告","report_archive")
-            _set(root,project_id,task_id,"completed",report)
+            _set(root,project_id,task_id,"completed",report,models)
             main.complete_task(task_id,{"status":"success" if report["status"]=="DEV_COMPARISON_COMPLETE" else "insufficient_evidence","algorithm":"autogen_normal_portfolio","project_id":project_id,"metrics":report["portfolio_metrics"]})
         except Exception as exc:
             if proc is not None and proc.poll() is None:proc.kill();proc.wait()
