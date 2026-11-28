@@ -4,6 +4,9 @@
   var initialized = false;
   var authenticated = false;
   var setupMode = false;
+  var startDesign = new URLSearchParams(location.search).get('start') === 'diagnostic-design';
+  var designUrl='/index.html#diagnostic-design';
+  if(startDesign){$('heroEnter').href=designUrl;$('heroEnter').textContent='开始智能诊断设计';}
   function nowClock() {
     var date = new Date();
     $('timeText').textContent = date.toLocaleTimeString('zh-CN', {hour12: false});
@@ -55,6 +58,7 @@
       await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:body});
       $('loginPassword').value='';
       renderAccount(await api('/api/auth/status'));
+      if(startDesign&&authenticated){location.replace(designUrl);return;}
       await refreshSummary();
     } catch (error) { text('formError',error.message); }
     finally { button.disabled=false; }
@@ -121,7 +125,7 @@
     }
   }
   (async function init(){
-    try {var state=await api('/api/auth/status');renderAccount(state);await refreshSummary();}
+    try {var state=await api('/api/auth/status');renderAccount(state);if(startDesign&&state.authenticated){location.replace(designUrl);return;}if(startDesign)showLogin();await refreshSummary();}
     catch(error){text('formError','无法连接到服务器：'+error.message);}
   })();
   // 后台标签页不再空转请求；回到前台立即补一次，并在卸载时清掉定时器。

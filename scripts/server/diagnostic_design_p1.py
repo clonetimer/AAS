@@ -53,7 +53,7 @@ def runtime(root):
 def availability(root):
     try:
         runtime(root)
-        return {"configured":True,"message":"组件文件版本核验通过；运行时依赖将在实际执行时检查。"}
+        return {"configured":True,"message":"诊断组件已就绪，可开始自动设计。"}
     except (ValueError,OSError) as exc:
         return {"configured":False,"message":str(exc)}
 

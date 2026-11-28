@@ -6,9 +6,29 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
+$portable = Test-Path -LiteralPath (Join-Path $Root 'portable-diagnostic.json') -PathType Leaf
+$launchUrl = "http://127.0.0.1:$Port/"
+if ($portable) { $launchUrl += '?start=diagnostic-design' }
 $entry = Join-Path $Root 'scripts\visualization_server.py'
 $python = Join-Path $Root '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) { $python = Join-Path $Root '.python38\python.exe' }
+if ($portable) {
+    $python = Join-Path $Root '.python311\python.exe'
+    if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw '便携版运行环境缺失，请重新完整解压 ZIP。' }
+    # Do not use inherited Python/provider overrides or any dependency download.
+    Remove-Item Env:PYTHONHOME,Env:PYTHONPATH -ErrorAction SilentlyContinue
+    $env:AAS_DESIGN_PYTHON = $python
+    $env:AAS_DESIGN_PROVIDER_ROOT = Join-Path $Root 'runtime\diagnostic_design'
+    $env:PIP_NO_INDEX = '1'
+    $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
+    $env:PIP_CONFIG_FILE = 'NUL'
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+    $env:OMP_NUM_THREADS = '1'
+    $env:OPENBLAS_NUM_THREADS = '1'
+    $env:MKL_NUM_THREADS = '1'
+    & $python -B (Join-Path $Root 'scripts\verify_diagnostic_portable.py') --runtime-only
+    if ($LASTEXITCODE -ne 0) { throw '诊断运行组件或依赖不完整，请重新解压已校验的交付包。' }
+}
 if (-not (Test-Path -LiteralPath $python)) { throw '未找到 AAS Python 环境，请先运行离线部署程序。' }
 if (-not (Test-Path -LiteralPath $entry)) { throw '未找到 AAS 服务入口 scripts\visualization_server.py。' }
 
@@ -33,7 +53,7 @@ if (Test-PortOpen $Port) {
             $cim = Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$old.pid) -ErrorAction Stop
             if ($cim.CommandLine -and $cim.CommandLine.IndexOf($entry, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
                 Write-Host "AAS 已在运行：http://127.0.0.1:$Port/"
-                if ($OpenBrowser) { Start-Process "http://127.0.0.1:$Port/" }
+                if ($OpenBrowser) { Start-Process $launchUrl }
                 exit 0
             }
         } catch { }
@@ -80,4 +100,4 @@ try {
 Write-Host "AAS 已启动：http://127.0.0.1:$Port/"
 Write-Host "服务进程 PID：$($process.Id)"
 Write-Host "日志：$stdout；$stderr"
-if ($OpenBrowser) { Start-Process "http://127.0.0.1:$Port/" }
+if ($OpenBrowser) { Start-Process $launchUrl }

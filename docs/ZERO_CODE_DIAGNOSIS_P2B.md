@@ -1,0 +1,2 @@
+# 智能诊断便携版 P2-B
+同一 AAS 代码和 Start/Stop 启动链的专用交付配置，不替换现有3.8完整历史库离线版。构建侧下载 Python.org 发布清单中固定 CPython 3.11.9 Windows x64 embeddable（SHA-256 33b448f95fecb7c6f802157dbd5e6b40a2ad9bfc8b95ca634a06ba4073ad1ac0）与精确锁定的26个 wheel；本地 no-index/require-hashes 安装、pip check、实际 import 和全部输出文件清单校验。使用同一内置解释器执行 AAS 和算法进程，不需要用户安装 Python；保留真实 autogen/DOR 源码哈希。ZIP 不含用户数据、已训练模型、Torch/torchvision、示例历史库或额外浏览器。解压至新目录双击 Start-AAS.cmd；登录后自动进入智能诊断设计；提供合成示例、已有项目入口、停止脚本。现有 AAS 其他算法模块不承诺本介质完整支持。旧版 Python Windows 二进制与依赖安全维护、干净实机/真人操作、实际影子运行仍需独立验收；CI 不冒充用户机器。
