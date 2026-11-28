@@ -184,9 +184,13 @@ let activeDiscoveryEpoch=0;
 function clearActiveDiscovery(){
   activeDiscoveryEpoch++;$('activeDiscoveryResults').replaceChildren();$('activeDiscoveryStatus').textContent='';
 }
-for(const id of ['activeDiscoveryFile','activeDiscoveryAuthorized','goal','equipment','file']){
+for(const id of ['activeDiscoveryFile','activeDiscoveryAuthorized','file']){
   $(id).addEventListener('change',clearActiveDiscovery);
 }
+for(const id of ['goal','equipment','mechanism']){
+  $(id).addEventListener('input',clearActiveDiscovery);
+}
+$('channels').addEventListener('input',clearActiveDiscovery);
 $('activeDiscoveryRun').addEventListener('click',async()=>{
   clearActiveDiscovery();
   const epoch=activeDiscoveryEpoch,button=$('activeDiscoveryRun'),file=$('activeDiscoveryFile').files[0];

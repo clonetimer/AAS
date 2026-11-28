@@ -22,4 +22,6 @@ Use the existing dedicated Python 3.11 numerical environment (AAS_DESIGN_PYTHON)
 
 Actual upstream ParticleSimulationBank, ParameterParticleSMC sequential updates (no resampling), information-gain/cost ranking, predictive adequacy, stability and identifiability feed the actual DOR advisory bridge, followed by AAS's independent contract validator. Equal structure priors; no LLM calls. No automatic experiment execution or evidence acquisition, no claim of arbitrary device understanding. The workbench shows conditional posterior and next offline evidence recommendation. It does not alter the single-relation freeze/run path or automatically link the bank to a specific LLM proposal.
 
+A downloadable synthetic JSON is provided in the workbench. Chromium acceptance executes its actual pinned numerical worker, rather than mocking the DOR reply. The sample is explicitly not equipment data.
+
 Synthetic paired replay comparison: 8 episodes, fixed-first versus information-gain policy with the same bank, cost, observations generated outside the worker and evaluator-only truth. Report entropy, true-structure posterior mass, observed gain, uniqueness state and tokens, retain all results. This is an intentionally separable synthetic scenario, not evidence of general industrial or field performance.

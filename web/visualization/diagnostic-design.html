@@ -64,6 +64,7 @@
 <details id="activeDiscovery" class="dd-result-note">
 <summary>机理仍有歧义？使用离线仿真证据（可选）</summary>
 <p class="dd-note">仅接受已准备好的 AAS 主动机理发现 JSON（最多 2 MB）：候选粒子、仿真样本与已获取的离线观测。不会读取当前遥测或留出集，不会执行实验，不会自动修改已确认机理。需安装可选 DOR/ISGN 运行组件。</p>
+<p class="dd-note"><a href="active-discovery-synthetic-example.json" download>下载合成仿真示例 JSON</a>（仅用于学习和功能验证，不是设备数据）。</p>
 <label>离线仿真证据文件<input id="activeDiscoveryFile" type="file" accept=".json,application/json"></label>
 <label class="dd-check"><input id="activeDiscoveryAuthorized" type="checkbox">我确认有权使用这些仿真证据，不含真实故障标签、最终留出或隐藏机理真值。</label>
 <button type="button" id="activeDiscoveryRun">分析机理歧义与下一证据需求</button>

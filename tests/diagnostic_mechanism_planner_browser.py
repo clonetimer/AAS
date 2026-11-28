@@ -45,6 +45,17 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         f.get_by_label("选择 rw_temp",exact=True).check();f.get_by_label("rw_temp 单位",exact=True).fill("°C")
         f.locator("#observable").check();f.locator("#embargo").fill("2")
         if strategy=="retrieval":
+            f.locator("#activeDiscovery summary").click()
+            example=Path(__file__).resolve().parents[1]/"web/visualization/active-discovery-synthetic-example.json"
+            f.locator("#activeDiscoveryFile").set_input_files(str(example))
+            f.locator("#activeDiscoveryAuthorized").check()
+            f.locator("#activeDiscoveryRun").click()
+            expect(f.locator("#activeDiscoveryStatus")).to_contain_text("离线数值分析完成",timeout=60000)
+            expect(f.locator("#activeDiscoveryResults")).to_contain_text("strong")
+            expect(f.locator("#activeDiscoveryStatus")).to_contain_text("本次模型 Token 0")
+            assert not calls
+            f.locator("#activeDiscovery summary").click()
+        if strategy=="retrieval":
             f.locator("#documentRetrieval summary").click()
             f.locator("#documentText").fill("背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。")
             f.locator("#documentAuthorized").check()

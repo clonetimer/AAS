@@ -1,0 +1,197 @@
+{
+  "schema": "AAS-OFFLINE-ACTIVE-DISCOVERY/1",
+  "authorized": true,
+  "source": "OPERATOR_DECLARED_SIMULATION_REPLAY",
+  "truth_quarantine": {
+    "truth_channels_allowed": false,
+    "held_out_truth_loaded": false,
+    "true_structure_loaded": false
+  },
+  "particles": [
+    {
+      "particle_id": "pA",
+      "structure_id": "A",
+      "parameters": {}
+    },
+    {
+      "particle_id": "pB",
+      "structure_id": "B",
+      "parameters": {}
+    }
+  ],
+  "experiments": [
+    {
+      "experiment_id": "weak",
+      "repeats": 1,
+      "unit_cost": 1,
+      "execution_mode": "OFFLINE_REPLAY",
+      "safety_eligible": true
+    },
+    {
+      "experiment_id": "strong",
+      "repeats": 1,
+      "unit_cost": 1,
+      "execution_mode": "OFFLINE_REPLAY",
+      "safety_eligible": true
+    }
+  ],
+  "bank": [
+    {
+      "particle_id": "pA",
+      "experiment_id": "weak",
+      "repeats": 1,
+      "samples": [
+        [
+          -0.3
+        ],
+        [
+          -0.2
+        ],
+        [
+          -0.1
+        ],
+        [
+          0
+        ],
+        [
+          0.1
+        ],
+        [
+          0.2
+        ],
+        [
+          0.3
+        ],
+        [
+          0.1
+        ],
+        [
+          -0.1
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "particle_id": "pA",
+      "experiment_id": "strong",
+      "repeats": 1,
+      "samples": [
+        [
+          -0.3
+        ],
+        [
+          -0.2
+        ],
+        [
+          -0.1
+        ],
+        [
+          0
+        ],
+        [
+          0.1
+        ],
+        [
+          0.2
+        ],
+        [
+          0.3
+        ],
+        [
+          0.1
+        ],
+        [
+          -0.1
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "particle_id": "pB",
+      "experiment_id": "weak",
+      "repeats": 1,
+      "samples": [
+        [
+          -0.3
+        ],
+        [
+          -0.2
+        ],
+        [
+          -0.1
+        ],
+        [
+          0
+        ],
+        [
+          0.1
+        ],
+        [
+          0.2
+        ],
+        [
+          0.3
+        ],
+        [
+          0.1
+        ],
+        [
+          -0.1
+        ],
+        [
+          0
+        ]
+      ]
+    },
+    {
+      "particle_id": "pB",
+      "experiment_id": "strong",
+      "repeats": 1,
+      "samples": [
+        [
+          3.7
+        ],
+        [
+          3.8
+        ],
+        [
+          3.9
+        ],
+        [
+          4
+        ],
+        [
+          4.1
+        ],
+        [
+          4.2
+        ],
+        [
+          4.3
+        ],
+        [
+          4.1
+        ],
+        [
+          3.9
+        ],
+        [
+          4
+        ]
+      ]
+    }
+  ],
+  "observations": [],
+  "remaining_budget": 1,
+  "covariance_floor": [
+    0.2
+  ],
+  "hypothesis_space_coverage_complete": false,
+  "unresolved_candidate_structures": [
+    "C"
+  ]
+}
