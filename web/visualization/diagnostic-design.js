@@ -270,7 +270,7 @@ $('laggedSolverRun').addEventListener('click',async()=>{
     }
     comparison.append(body);out.append(comparison);
     const validationNote=document.createElement('p');validationNote.className='dd-note';
-    validationNote.textContent='验证序列未用于拟合，也未作为 ISGN 观测；比较使用完整序列自由递推，Bonferroni 校正多个延迟候选。该结果仅代表提供的独立仿真场景，不是最终留出或真实设备精度。';
+    validationNote.textContent='验证序列未用于拟合，也未作为 ISGN 观测；比较使用完整序列自由递推，Bonferroni 校正多个延迟候选。当前仅 4 组验证场景，结论为探索性；场景来源独立性尚未核实，不是最终留出或真实设备精度。';
     out.append(validationNote);
     const state=document.createElement('p');
     state.textContent='ISGN 可辨识性：'+advice.identifiability_status+'；证据稳定性：'+advice.evidence_stability_status+'。';
