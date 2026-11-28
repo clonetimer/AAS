@@ -14,7 +14,7 @@ OUTPUT_LIMIT=64
 MAX_OPTIONS=6
 ALL_SCOPE=re.compile(r"所有(?:的)?(?:正常|适用)?(?:运行)?工况|全部(?:正常|适用)?(?:运行)?工况|全工况|(?:all|every) (?:normal )?(?:operating )?(?:mode|condition)s?",re.I)
 SAME_TIME=re.compile(r"同时刻|同一时刻|同一采样时刻|同一采样点|同步采样|同期|same (?:sample|time|instant)|simultaneous",re.I)
-LIMITATION=re.compile(r"仅在|只在|只有|仅适用|不适用|不一定|不应|不成立|不能|不得|未提供|缺少|未测量|没有|无对应|不含|不跟随|不跟踪|不接近|不随|并非|否定|滞后|时滞|延迟|时间常数|动态过程|热惯性|稳态|机动期间|(?:only|except|lagged|delay|steady.state|not valid|not follow|does not|missing|unavailable|not measured)",re.I)
+LIMITATION=re.compile(r"仅在|只在|只有|仅适用|不适用|不一定|不应|不成立|不能|不得|未提供|缺少|未测量|没有|无对应|不含|不跟随|不跟踪|不接近|不随|并非|不是|不宜|非线性|无关|无关联|若|如果|除非|当[^。！？；;\n]{1,100}时|否定|滞后|时滞|延迟|时间常数|动态过程|热惯性|稳态|机动期间|(?:only|except|lagged|delay|steady.state|not valid|not follow|does not|missing|unavailable|not measured)",re.I)
 QUESTION={"scope":"请确认这条关系是否在本项目所有正常工况、同一采样时刻成立；有动态滞后或特定工况限制时不要采用。",
 "mapping":"请明确指出关系中的输入与响应分别对应哪个已选遥测列，避免猜测参量。",
 "unit":"请核对两个参量的工程单位；跟踪差值必须使用相同已确认单位。",
@@ -67,23 +67,33 @@ def prepare(meta,ev,ch):
         hits=[i for i,s in ev.items() if LIMITATION.search(s) or p.RISK_HINT.search(s)]
         return block("scope",hits)
     if not ALL_SCOPE.search(text) or not SAME_TIME.search(text):return block("scope")
-    options=[];unit_block=False;ambiguous=False;any_mapping=False
+    options=[];unit_block=False;ambiguous=False;direction_block=False;scope_block=False
     for sid,clause in ev.items():
         kinds=[k for k,v in cat["templates"].items() if any(_hit(c,clause) for c in v["cue"])]
         if not kinds:continue
+        if not ALL_SCOPE.search(clause) or not SAME_TIME.search(clause):
+            scope_block=True;continue
         # Never switch a tracking requirement to an affine model to bypass units.
         if "tracking_difference" in kinds:kinds=["tracking_difference"]
         found,amb=_matches(clause,ch,cat);ambiguous|=amb
         if amb or len(found)!=2:continue
-        any_mapping=True
-        ids=list(found);a,b=ids
-        # Explicit role in names/alias or literal "response 随 driver" can
-        # establish direction. Otherwise present both for model selection.
-        x,y=ids
-        if found[a]["role"]=="driver" and found[b]["role"]=="response":pairs=[(a,b)]
-        elif found[b]["role"]=="driver" and found[a]["role"]=="response":pairs=[(b,a)]
+        a,b=sorted(found,key=lambda i:found[i]["pos"])
+        between=clause[found[a]["pos"]:found[b]["pos"]]
+        # Explicit syntax has precedence over catalog role hints. Correlation
+        # without a direction is not an executable input-response relation.
+        directional=bool(re.search(r"随|跟随|跟踪|响应于|受|(?:follow|track|varies\s+.*with|responds?\s+to)",between,re.I))
+        hint=None
+        if found[a]["role"]=="driver" and found[b]["role"]=="response":hint=(a,b)
+        elif found[b]["role"]=="driver" and found[a]["role"]=="response":hint=(b,a)
+        if directional:
+            pair=(b,a)
+            if "tracking_difference" in kinds and hint and hint!=pair:
+                direction_block=True;continue
+            pairs=[pair]
+        elif "tracking_difference" in kinds and hint:
+            pairs=[hint]
         else:
-            pairs=[(a,b),(b,a)]
+            direction_block=True;continue
         for kind in kinds:
             ux,uy=ch[a]["unit"],ch[b]["unit"]
             if ux.casefold() in UNKNOWN_UNITS or uy.casefold() in UNKNOWN_UNITS or (kind=="tracking_difference" and ux!=uy):
@@ -96,8 +106,10 @@ def prepare(meta,ev,ch):
                 else:
                     options.append({"id":"R"+str(len(options)+1),"kind":kind,"driver":x,"response":y,"evidence":[sid]})
     if ambiguous:return block("ambiguous")
-    if not options:return block("unit" if unit_block else "mapping")
     if unit_block:return block("unit")
+    if scope_block:return block("scope")
+    if direction_block:return block("other")
+    if not options:return block("mapping")
     if len(options)>MAX_OPTIONS:return block("budget")
     # Keep ALL source clauses, not only the retrieved span: dropping negation
     # or global constraints would be unsafe. Only selected candidate metadata

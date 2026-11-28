@@ -8,17 +8,20 @@ from tests.test_diagnostic_design_p1b import relation_csv
 from tests.test_diagnostic_design_p1 import require_runtime
 from tests.diagnostic_design_http_fixture import design_http_server
 
-def test_p1c_planner_browser(tmp_path,monkeypatch):
+@pytest.mark.parametrize('strategy',['legacy','retrieval'])
+def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
     require_runtime()
-    evidence=Path(os.environ["AAS_DESIGN_EVIDENCE"])/"p1c";evidence.mkdir(parents=True,exist_ok=True)
+    evidence=Path(os.environ["AAS_DESIGN_EVIDENCE"])/("p1c-"+strategy);evidence.mkdir(parents=True,exist_ok=True)
     root=tmp_path/"app";root.mkdir();src=tmp_path/"synthetic.csv";src.write_bytes(relation_csv())
-    with fake_ollama(monkeypatch) as calls,design_http_server(root) as (url,_),sync_playwright() as p:
+    with fake_ollama(monkeypatch,{"choice":"R1"} if strategy=="retrieval" else None) as calls,design_http_server(root) as (url,_),sync_playwright() as p:
+        monkeypatch.setenv("AAS_PLANNER_STRATEGY",strategy)
         browser=p.chromium.launch(headless=True);ctx=browser.new_context(viewport={"width":1440,"height":1000})
         page=ctx.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         for op in ("setup","login"):
             assert ctx.request.post(url+"/api/auth/"+op,data={"username":"fixture-admin","password":"Fixture-password-123"}).ok
         page.goto(url+"/index.html#diagnostic-design",wait_until="domcontentloaded");f=page.frame_locator("#workspace")
         expect(f.locator("#file")).to_be_visible(timeout=15000)
+        expect(f.locator("#file")).to_be_enabled(timeout=15000)
         f.locator("#file").set_input_files(str(src));f.locator("#inspect").click()
         expect(f.locator("#fileStatus")).to_contain_text("480 行",timeout=15000)
         m=metadata()
@@ -60,6 +63,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch):
         report=ctx.request.get(url+"/api/v2/diagnostic-design/run?id="+pid).json()["report"]
         assert report["planner_provenance"]==project["plan"]["config"]["planner_provenance"]
         assert report["mechanism_compiled"] and report["final_payload_sent"] is False and len(calls)==1
+        assert report["planner_provenance"]["strategy"]==("AAS-RETRIEVAL-PLANNER/1" if strategy=="retrieval" else "legacy")
         (evidence/"integration-report.json").write_text(json.dumps({"llm_transport":"SYNTHETIC_FIXTURE","project":project,"report":report,"generation_requests":len(calls)},indent=2,ensure_ascii=False),encoding="utf-8")
         assert not errors,errors
         browser.close()

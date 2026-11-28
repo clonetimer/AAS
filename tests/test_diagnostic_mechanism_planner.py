@@ -36,7 +36,7 @@ def fake_ollama(monkeypatch,reply=None):
             assert self.path=="/api/chat"
             payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             calls.append(payload)
-            self.send_json({"model":MODEL,"done":True,"done_reason":"stop","message":{"content":json.dumps(response,ensure_ascii=False)},"prompt_eval_count":713,"eval_count":90})
+            self.send_json({"model":MODEL,"done":True,"done_reason":"stop","message":{"content":json.dumps(response,ensure_ascii=False)},"prompt_eval_count":713,"eval_count":8 if "choice" in response else 90})
         def log_message(self,*a):pass
     srv=ThreadingHTTPServer(("127.0.0.1",0),Handler)
     t=threading.Thread(target=srv.serve_forever,daemon=True);t.start()
