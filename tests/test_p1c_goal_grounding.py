@@ -82,3 +82,31 @@ def test_advisory_task_dag_refuses_cycle():
     p["options"].append({"id":"R3","kind":"affine_response","driver":"C4","response":"C3","evidence":["S3"]})
     plan=r.diagnostic_task_plan(p,m,"pressure_out")
     assert plan["status"]=="NEEDS_CLARIFICATION" and not plan["tasks"]
+
+
+def test_catalog_goal_linking_positive_and_negative():
+    p,m=_prep("只评估实际电压跟踪")
+    assert r.route(p,m,"adaptive",False)==("LOCAL_CATALOG_GOAL_PROPOSAL",{"choice":"R1"})
+    m["goal"]="监测出口压力响应异常"
+    assert r.route(p,m,"adaptive",False)==("LOCAL_CATALOG_GOAL_PROPOSAL",{"choice":"R2"})
+    for goal in ("监测出口压力跟踪","不检查出口压力响应","评估出口压力和实际电压响应",
+                 "评估目标电压跟踪","评估压力响应","检查不存在的出口压力响应",
+                 "是否评估出口压力响应","评估出口压力响应，另需分析电压"):
+        m["goal"]=goal
+        assert r.route(p,m,"adaptive",False)==("LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"})
+    m["goal"]="监测出口压力响应异常"
+    m["observations"].append({"name":"outlet_pressure"})
+    assert r.route(p,m,"adaptive",False)==("LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"})
+
+def test_catalog_goal_linking_on_frozen_m01():
+    import json
+    from pathlib import Path
+    from scripts.server import diagnostic_mechanism_planner as p
+    cases=json.loads((Path(__file__).parent/"p1c_adaptive_cases.json").read_text(encoding="utf-8"))
+    case=next(x for x in cases if x["id"]=="M01")
+    m,e,c,_=p.build_input(case["metadata"])
+    prepared=r.prepare(m,e,c)
+    route,raw=r.route(prepared,m,"adaptive",False)
+    assert route=="LOCAL_CATALOG_GOAL_PROPOSAL"
+    candidates,_=r.resolve(prepared,raw,m,e,c)
+    assert [x["relation"] for x in candidates if x["status"]=="REVIEW_REQUIRED"]==case["expected"]
