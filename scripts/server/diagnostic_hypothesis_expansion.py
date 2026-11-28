@@ -138,6 +138,7 @@ def expand(meta,cloud_consent=False,*,use_cache=True):
                 "usage":usage,"current_usage":usage,"generation_calls":1,"cache_hit":False,
                 "max_output_tokens":MAX_OUTPUT,"semantic_truth_verified":False,
                 "proposal_is_evidence":False,"execution_authorized":False}
-        with LOCK:CACHE[key]={"created":time.monotonic(),"result":result};CACHE.move_to_end(key);_purge()
+        if use_cache:
+            with LOCK:CACHE[key]={"created":time.monotonic(),"result":result};CACHE.move_to_end(key);_purge()
         return result
     finally:p._IN_FLIGHT.release()
