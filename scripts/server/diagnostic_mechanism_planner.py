@@ -292,7 +292,7 @@ def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True,document_receip
         version=r.ADAPTIVE_VERSION if strategy=="adaptive" else r.VERSION
         identity=_model_identity(cfg) if route=="LLM_SHORTLIST_SELECTION" else prepared["catalog_sha256"]
         key=digest({"version":version,"route":route,"catalog":prepared["catalog_sha256"],"provider":cfg["provider"],"model":identity,
-                    "input":digest(normalized),"prompt":prepared["messages"],"schema":prepared["schema"],"options":prepared["options"],"block":prepared["block"],"document_receipt":document_receipt_id})
+                    "input":digest(normalized),"prompt":prepared["messages"],"schema":prepared["schema"],"options":prepared["options"],"block":prepared["block"],"document_provenance":document_receipt})
         with _LOCK:
             _purge();entry=_CACHE.get(key) if use_cache else None
             if entry:
