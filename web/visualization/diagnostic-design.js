@@ -161,6 +161,10 @@ $('documentPlan').addEventListener('click',async()=>{
       for(const task of plan.tasks){
         const item=document.createElement('li');
         item.textContent=task.type==='review_relation'?'核对 '+task.relation.driver+' → '+task.relation.response+'；原文 '+task.evidence.join('、'):'核对证据充分性与后续验证需求';
+        if(task.active_discovery_gate){
+          const gate=document.createElement('p');gate.className='dd-note';
+          gate.textContent='机理歧义时需 '+task.active_discovery_gate.contract+'；不满足稳定性/覆盖条件则拒绝唯一机理结论。';item.append(gate);
+        }
         if(task.requirements){
           for(const group of task.requirements){
             const p=document.createElement('p');p.textContent=group.relation.driver+' → '+group.relation.response;
@@ -254,6 +258,11 @@ function renderPlanner(r){
               checks.append(item);
             }
             li.append(checks);
+          }
+          const gate=t.active_discovery_gate;
+          if(gate){
+            const active=document.createElement('p');active.className='dd-note';
+            active.textContent='机理仍有多种候选时，要求 DOR/ISGN 返回 '+gate.contract+'；唯一机理必须同时满足后验归一、证据稳定和候选空间覆盖。';li.append(active);
           }
           const policy=document.createElement('p');policy.className='dd-note';
           policy.textContent='缺少证据时请求人工补充；DOR 不会自动发起复测或改变数据。';li.append(policy);

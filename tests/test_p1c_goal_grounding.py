@@ -75,6 +75,8 @@ def test_advisory_task_dag_dependency_order_and_no_execution():
     assert tasks[-1]["provider_hint"]=="DOR"
     assert tasks[-1]["automatic_retest"] is False
     assert tasks[-1]["missing_evidence_policy"]=="request_operator_input"
+    assert tasks[-1]["active_discovery_gate"]["contract"]=="DOR-ISGN-ACTIVE-DISCOVERY-ADVISORY/1.0"
+    assert not tasks[-1]["active_discovery_gate"]["execution_authorized"]
     by_relation={x["relation"]["kind"]:x["checks"] for x in tasks[-1]["requirements"]}
     assert {x["id"] for x in by_relation["tracking_difference"]}=={"unit_consistency","sample_alignment","normal_reference","context_coverage","chronological_validation"}
     assert {x["id"] for x in by_relation["affine_response"]}=={"normal_fit","input_range","context_coverage","residual_review","chronological_validation"}

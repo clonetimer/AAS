@@ -253,6 +253,14 @@ def diagnostic_task_plan(prepared,meta,target):
     tasks.append({"id":"review:evidence","type":"review_evidence_sufficiency",
                   "depends_on":sorted(t["id"] for t in tasks),
                   "evidence":evidence,"requirements":requirements,
+                  "active_discovery_gate":{
+                      "contract":"DOR-ISGN-ACTIVE-DISCOVERY-ADVISORY/1.0",
+                      "trigger":"multiple competing mechanism structures or unresolved hypothesis class",
+                      "acceptance":["ADVISORY_ONLY","posterior mass equals 1","truth quarantine verified",
+                                    "UNIQUE_SUPPORTED requires STABLE and complete hypothesis-space coverage"],
+                      "refusal":["LIVE experiment","truth channels","raw experiment payload","diagnostic/root-cause/mechanism certification claims"],
+                      "fallback":"ALTERNATIVES, UNIDENTIFIABLE, HYPOTHESIS_CLASS_INADEQUATE or BLOCKED; request evidence",
+                      "execution_authorized":False},
                   "provider_hint":"DOR","requires_operator_confirmation":True,
                   "missing_evidence_policy":"request_operator_input",
                   "automatic_retest":False,"execution_authorized":False})
