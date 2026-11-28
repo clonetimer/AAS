@@ -124,7 +124,7 @@ function renderTaskHistory(items) {
       item.task_type === 'score_only' ? '无标签推理任务' :
       item.task_type === 'batch_import' ? '批量导入任务' :
       item.task_type === 'csv_import' ? 'CSV 导入任务' :
-      item.task_type === 'preprocess' ? '数据预处理任务' : '后台任务');
+      item.task_type === 'preprocess' ? '数据预处理任务' : item.task_type === 'diagnostic_design' ? '智能诊断设计任务' : '后台任务');
     const status = document.createElement('span');
     status.className = `task-history-status task-history-status-${item.status || 'unknown'}`;
     status.textContent = taskStatusLabel(item);
