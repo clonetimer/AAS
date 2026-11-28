@@ -198,7 +198,8 @@ def _trajectory_features(values,initial_output,input_scale):
     return [(values[round(i*(n-1)/(FEATURE_DIM-1))]-initial_output)/scale for i in range(FEATURE_DIM)]
 
 def _simulate(params,experiment,residuals,rng):
-    u=experiment["input_profile"];delay=params["delay_samples"]
+    u=experiment["input_profile"];delay=int(params["delay_samples"])
+    if delay<0 or delay>MAX_DELAY:raise ValueError("前向求解器延迟参数超出声明范围")
     previous=experiment["initial_output"];output=[]
     for t in range(len(u)):
         delayed=u[t-delay] if t>=delay else experiment["initial_input"]
