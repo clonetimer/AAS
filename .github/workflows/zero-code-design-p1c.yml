@@ -1,0 +1,124 @@
+name: Zero-code diagnostic design P1-C planner contracts and browser
+on:
+  push:
+    branches: ['feat/zero-code-diagnosis-p1c']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            server_python: '3.11'
+          - os: windows-latest
+            server_python: '3.8'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
+          path: upstream/autogen
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/DOR
+          ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
+          path: upstream/dor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify real upstream source bytes and prepare separate numerical runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
+          python -m venv runtime/design-python
+          python - <<'PY'
+          import os,sys,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          exe=root/'runtime/design-python'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
+          subprocess.check_call([str(exe),'-m','pip','install','-r','requirements-diagnostic-design-runtime.txt'])
+          subprocess.check_call([str(exe),'-m','pip','check'])
+          (root/'evidence/provider-pip-freeze.txt').write_bytes(subprocess.check_output([str(exe),'-m','pip','freeze']))
+          with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as f:
+              f.write('AAS_DESIGN_PYTHON='+str(exe)+'\nAAS_DESIGN_PROVIDER_ROOT='+str(root/'runtime/diagnostic_design')+'\n')
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.server_python }}
+      - name: Install existing server test dependencies
+        run: python -m pip install pytest==8.3.5 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6 openpyxl==3.1.5 defusedxml==0.7.1
+      - name: Actual end-to-end provider contracts and prior P0 regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python - <<'PY'
+          import shutil
+          shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zero-code-p1c-${{ matrix.os }}
+          path: evidence/
+          retention-days: 30
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AAS_DESIGN_EVIDENCE: evidence/screenshots
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
+          path: upstream/autogen
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/DOR
+          ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
+          path: upstream/dor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Real provider runtime and browser dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
+          python -m venv runtime/design-python
+          runtime/design-python/bin/python -m pip install -r requirements-diagnostic-design-runtime.txt
+          echo "AAS_DESIGN_PYTHON=$PWD/runtime/design-python/bin/python" >> "$GITHUB_ENV"
+          echo "AAS_DESIGN_PROVIDER_ROOT=$PWD/runtime/diagnostic_design" >> "$GITHUB_ENV"
+          python -m pip install pytest==8.3.5 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6 openpyxl==3.1.5 defusedxml==0.7.1 playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Actual browser end-to-end acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q tests/diagnostic_mechanism_planner_browser.py tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zero-code-p1c-browser
+          path: evidence/
+          retention-days: 30
