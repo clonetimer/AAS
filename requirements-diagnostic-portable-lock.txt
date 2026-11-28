@@ -10,7 +10,7 @@ pytz==2025.2
 tzdata==2025.2
 six==1.17.0
 PyYAML==6.0.3
-psutil==5.9.3
+psutil==5.9.8
 pydantic==2.10.6
 pydantic-core==2.27.2
 annotated-types==0.7.0
