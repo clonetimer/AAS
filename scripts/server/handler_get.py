@@ -53,7 +53,12 @@ class GetRoutesMixin:
 
         if parsed.path == '/api/v2/diagnostic-design/planner-status':
             from scripts.server import diagnostic_mechanism_planner as planner
+            import os
             status=planner.config()
+            strategy=os.environ.get("AAS_PLANNER_STRATEGY","adaptive")
+            status["assistant_available"]=strategy=="adaptive" or status["configured"]
+            if strategy=="adaptive" and not status["configured"]:
+                status["message"]="本地机理目录可用；未配置大模型，多候选将要求人工澄清"
             return main.json_response(self,{k:v for k,v in status.items() if k!='port'})
         if parsed.path in ('/api/v2/diagnostic-design/frozen-status','/api/v2/diagnostic-design/replay-result',
                            '/api/v2/diagnostic-design/export-model','/api/v2/diagnostic-design/export-replay'):

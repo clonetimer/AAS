@@ -263,39 +263,42 @@ def _plan_legacy(meta,cloud_consent=False,*,verbose=False,use_cache=True):
 
 def plan(meta,cloud_consent=False,*,verbose=False,use_cache=True):
     """New default is retrieval constrained; legacy is explicit research control."""
-    strategy=os.environ.get("AAS_PLANNER_STRATEGY","retrieval")
+    strategy=os.environ.get("AAS_PLANNER_STRATEGY","adaptive")
     if strategy=="legacy":return _plan_legacy(meta,cloud_consent,verbose=verbose,use_cache=use_cache)
-    if strategy!="retrieval":raise ValueError("机理规划策略配置无效")
+    if strategy not in ("retrieval","adaptive"):raise ValueError("机理规划策略配置无效")
     from scripts.server import diagnostic_planner_retrieval as r
     normalized,ev,ch,_=build_input(meta)
     cfg=config()
-    if not cfg["configured"]:raise ValueError(cfg["message"])
-    if cfg["provider"]=="openai" and cloud_consent is not True:raise ValueError("未授权将机理文本与参量元数据发送云端")
     prepared=r.prepare(normalized,ev,ch)
+    route,local_raw=r.route(prepared,normalized,strategy,cfg["configured"])
+    if route=="LLM_SHORTLIST_SELECTION":
+        if not cfg["configured"]:raise ValueError(cfg["message"])
+        if cfg["provider"]=="openai" and cloud_consent is not True:raise ValueError("未授权将机理文本与参量元数据发送云端")
     if not _IN_FLIGHT.acquire(blocking=False):raise ValueError("已有机理规划请求运行，请稍后重试")
     try:
         started=time.perf_counter()
         zero={"input_tokens":0,"output_tokens":0,"cached_input_tokens":0,"latency_ms":0}
-        identity="LOCAL_PRECHECK" if prepared["block"] else _model_identity(cfg)
-        key=digest({"version":r.VERSION,"catalog":prepared["catalog_sha256"],"provider":cfg["provider"],"model":identity,
+        version=r.ADAPTIVE_VERSION if strategy=="adaptive" else r.VERSION
+        identity=_model_identity(cfg) if route=="LLM_SHORTLIST_SELECTION" else prepared["catalog_sha256"]
+        key=digest({"version":version,"route":route,"catalog":prepared["catalog_sha256"],"provider":cfg["provider"],"model":identity,
                     "input":digest(normalized),"prompt":prepared["messages"],"schema":prepared["schema"],"options":prepared["options"],"block":prepared["block"]})
         with _LOCK:
             _purge();entry=_CACHE.get(key) if use_cache else None
             if entry:
                 _CACHE.move_to_end(key)
                 return {**entry["result"],"cache_hit":True,"generation_calls":0,"current_usage":zero}
-        if prepared["block"]:
-            raw=None;usage=dict(zero);usage["latency_ms"]=round((time.perf_counter()-started)*1000)
-            actual_model="未调用";calls=0;route="LOCAL_CLARIFICATION"
+        if route!="LLM_SHORTLIST_SELECTION":
+            raw=local_raw;usage=dict(zero);usage["latency_ms"]=round((time.perf_counter()-started)*1000)
+            actual_model="未调用";calls=0
         else:
             raw,usage,actual_model=generate(cfg,prepared["messages"],prepared["schema"],r.OUTPUT_LIMIT)
             if cfg["provider"]=="ollama" and _model_identity(cfg)!=identity:raise ValueError("规划期间本地模型版本发生变化")
-            calls=1;route="LLM_SHORTLIST_SELECTION"
+            calls=1
         candidates,questions=r.resolve(prepared,raw,normalized,ev,ch)
-        result={"schema":VERSION,"strategy":r.VERSION,"catalog_sha256":prepared["catalog_sha256"],
+        result={"schema":VERSION,"strategy":version,"catalog_sha256":prepared["catalog_sha256"],
             "route":route,"retrieved_options":len(prepared["options"]),"proposal_id":secrets.token_hex(16),
             "status":"REVIEW_REQUIRED" if any(x["status"]=="REVIEW_REQUIRED" for x in candidates) else "NEEDS_CLARIFICATION",
-            "provider":cfg["provider"] if calls else "local_precheck","model":actual_model,"model_identity":identity,
+            "provider":cfg["provider"] if calls else "local_catalog","model":actual_model,"model_identity":identity,
             "input_sha256":digest(normalized),"prompt_sha256":key,"candidates":candidates,"questions":questions,
             "usage":usage,"current_usage":usage,"generation_calls":calls,"cache_hit":False,"max_output_tokens":r.OUTPUT_LIMIT,
             "input_metadata_only":True,"diagnostic_model_executed":False,"semantic_truth_verified":False}
@@ -322,5 +325,5 @@ def bind_approval(config,confirmed_relation):
     return {"schema":VERSION,"proposal_id":result["proposal_id"],"provider":result["provider"],"model":result["model"],
         "model_identity":result["model_identity"],"input_sha256":result["input_sha256"],"prompt_sha256":result["prompt_sha256"],
         "candidate_index":i,"evidence":c["evidence"],"scope":c["scope"],"usage":result["usage"],
-        "strategy":result.get("strategy","legacy"),"catalog_sha256":result.get("catalog_sha256"),
+        "strategy":result.get("strategy","legacy"),"catalog_sha256":result.get("catalog_sha256"),"route":result.get("route","LEGACY_LLM"),
         "operator_confirmed":True,"semantic_truth_verified":False,"input_metadata_only":True}

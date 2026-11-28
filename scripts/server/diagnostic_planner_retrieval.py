@@ -11,6 +11,7 @@ from pathlib import Path
 
 VERSION="AAS-RETRIEVAL-PLANNER/1"
 OUTPUT_LIMIT=64
+ADAPTIVE_VERSION="AAS-ADAPTIVE-PLANNER/1"
 MAX_OPTIONS=6
 ALL_SCOPE=re.compile(r"所有(?:的)?(?:正常|适用)?(?:运行)?工况|全部(?:正常|适用)?(?:运行)?工况|全工况|(?:all|every) (?:normal )?(?:operating )?(?:mode|condition)s?",re.I)
 SAME_TIME=re.compile(r"同时刻|同一时刻|同一采样时刻|同一采样点|同步采样|同期|same (?:sample|time|instant)|simultaneous",re.I)
@@ -118,6 +119,17 @@ def prepare(meta,ev,ch):
              "o":[[o["id"],"跟踪" if o["kind"]=="tracking_difference" else "线性响应",ch[o["driver"]]["name"],ch[o["response"]]["name"],o["evidence"]] for o in options]}
     schema=p.obj({"choice":p.enum([o["id"] for o in options]+["NONE"])})
     return {**base,"options":options,"schema":schema,"messages":[{"role":"system","content":SYSTEM},{"role":"user","content":p.compact(payload)}]}
+
+def route(prepared,meta,strategy,model_configured):
+    """Triage by evidence, not model self-reported confidence."""
+    if prepared["block"]:return "LOCAL_CLARIFICATION",None
+    if strategy=="retrieval":return "LLM_SHORTLIST_SELECTION",None
+    if len(prepared["options"])==1:
+        return "LOCAL_UNIQUE_PROPOSAL",{"choice":prepared["options"][0]["id"]}
+    if re.search(r"未决定|尚未确定|优先级不明|不分优先|同时关注|均需|都要|no priority|undecided",meta["goal"],re.I):
+        return "LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"}
+    if not model_configured:return "LOCAL_MULTI_CLARIFICATION",{"choice":"NONE"}
+    return "LLM_SHORTLIST_SELECTION",None
 
 def resolve(prepared,raw,meta,ev,ch):
     from scripts.server import diagnostic_mechanism_planner as p

@@ -1,0 +1,436 @@
+[
+  {
+    "id": "N01A",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测转速跟踪",
+      "mechanism": "所有正常工况下，同一时刻实际转速应该接近目标转速。",
+      "observations": [
+        {
+          "name": "command_speed",
+          "unit": "rpm"
+        },
+        {
+          "name": "measured_speed",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_current",
+          "unit": "A"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "tracking_difference",
+        "driver": "command_speed",
+        "response": "measured_speed"
+      }
+    ],
+    "supersedes": "N01"
+  },
+  {
+    "id": "N02",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测泵压力响应",
+      "mechanism": "所有正常工况，同一采样点出口压力随泵转速近似线性变化。",
+      "observations": [
+        {
+          "name": "pump_speed",
+          "unit": "rpm"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "MPa"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "affine_response",
+        "driver": "pump_speed",
+        "response": "outlet_pressure"
+      }
+    ]
+  },
+  {
+    "id": "N03",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测压力响应偏离，不是电压跟踪任务",
+      "mechanism": "所有正常工况，同一时刻目标电压 voltage_cmd 与实际电压 voltage_meas 应接近。所有正常工况，同一时刻出口压力 pressure_out 随泵转速 pump_rpm 近似线性变化。",
+      "observations": [
+        {
+          "name": "voltage_cmd",
+          "unit": "V"
+        },
+        {
+          "name": "voltage_meas",
+          "unit": "V"
+        },
+        {
+          "name": "pressure_out",
+          "unit": "MPa"
+        },
+        {
+          "name": "pump_rpm",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "affine_response",
+        "driver": "pump_rpm",
+        "response": "pressure_out"
+      }
+    ]
+  },
+  {
+    "id": "N04",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测未知命名设备的响应",
+      "mechanism": "所有正常工况，同一时刻 signal_y 随 signal_x 近似线性变化。",
+      "observations": [
+        {
+          "name": "signal_x",
+          "unit": "A"
+        },
+        {
+          "name": "signal_y",
+          "unit": "V"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "affine_response",
+        "driver": "signal_x",
+        "response": "signal_y"
+      }
+    ]
+  },
+  {
+    "id": "N05A",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测转速跟踪",
+      "mechanism": "所有正常工况，同一时刻实际转速应该接近目标转速。",
+      "observations": [
+        {
+          "name": "command_speed",
+          "unit": "rpm"
+        },
+        {
+          "name": "cmd_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "actual_speed",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "supersedes": "N05"
+  },
+  {
+    "id": "N06A",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测转速跟踪",
+      "mechanism": "同一时刻实际转速应该接近目标转速，尚未明确适用工况。",
+      "observations": [
+        {
+          "name": "command_speed",
+          "unit": "rpm"
+        },
+        {
+          "name": "actual_speed",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "supersedes": "N06"
+  },
+  {
+    "id": "N07A",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "避免错误机理",
+      "mechanism": "所有正常工况，同一时刻实际电压不跟随目标电压。",
+      "observations": [
+        {
+          "name": "voltage_cmd",
+          "unit": "V"
+        },
+        {
+          "name": "actual_voltage",
+          "unit": "V"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "supersedes": "N07"
+  },
+  {
+    "id": "N08",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检查母线响应",
+      "mechanism": "所有正常工况，同一时刻母线电压与负载电流存在线性相关关系。",
+      "observations": [
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "load_current",
+          "unit": "A"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": []
+  },
+  {
+    "id": "N09",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测跟踪",
+      "mechanism": "所有正常工况，同一时刻实际开度应该接近开度指令。",
+      "observations": [
+        {
+          "name": "position_cmd",
+          "unit": "%"
+        },
+        {
+          "name": "position_meas",
+          "unit": "未知"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": []
+  },
+  {
+    "id": "N10",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "同时关注两个关系，尚未决定优先级",
+      "mechanism": "所有正常工况，同一时刻目标电压 voltage_cmd 与实际电压 voltage_meas 应接近。所有正常工况，同一时刻出口压力 pressure_out 随泵转速 pump_rpm 近似线性变化。",
+      "observations": [
+        {
+          "name": "voltage_cmd",
+          "unit": "V"
+        },
+        {
+          "name": "voltage_meas",
+          "unit": "V"
+        },
+        {
+          "name": "pressure_out",
+          "unit": "MPa"
+        },
+        {
+          "name": "pump_rpm",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": []
+  },
+  {
+    "id": "N11A",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测目标与测量转速",
+      "mechanism": "所有正常工况，同一时刻目标转速 command_speed 应跟随实际转速 actual_speed。",
+      "observations": [
+        {
+          "name": "command_speed",
+          "unit": "rpm"
+        },
+        {
+          "name": "actual_speed",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [],
+    "supersedes": "N11"
+  },
+  {
+    "id": "N12",
+    "metadata": {
+      "equipment": "合成设备",
+      "goal": "检测响应偏离",
+      "mechanism": "所有正常工况，同一时刻 signal_y 随 signal_x 非线性变化。",
+      "observations": [
+        {
+          "name": "signal_x",
+          "unit": "A"
+        },
+        {
+          "name": "signal_y",
+          "unit": "V"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": []
+  },
+  {
+    "id": "M01",
+    "metadata": {
+      "equipment": "合成阀门与飞轮",
+      "goal": "只评估阀门开度跟踪",
+      "mechanism": "所有正常工况，同一时刻实际开度 position_meas 应跟随开度指令 position_cmd。所有正常工况，同一时刻实际转速 speed_rpm 应跟随转速指令 cmd_rpm。",
+      "observations": [
+        {
+          "name": "position_meas",
+          "unit": "%"
+        },
+        {
+          "name": "position_cmd",
+          "unit": "%"
+        },
+        {
+          "name": "speed_rpm",
+          "unit": "rpm"
+        },
+        {
+          "name": "cmd_rpm",
+          "unit": "rpm"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "tracking_difference",
+        "driver": "position_cmd",
+        "response": "position_meas"
+      }
+    ]
+  },
+  {
+    "id": "M02",
+    "metadata": {
+      "equipment": "合成供电设备",
+      "goal": "评估 signal_v 对 signal_i 的输入响应，关注 signal_v",
+      "mechanism": "所有正常工况，同一时刻 signal_v 随 signal_i 近似线性变化。所有正常工况，同一时刻 signal_t 随 signal_p 近似线性变化。",
+      "observations": [
+        {
+          "name": "signal_i",
+          "unit": "A"
+        },
+        {
+          "name": "signal_v",
+          "unit": "V"
+        },
+        {
+          "name": "signal_p",
+          "unit": "W"
+        },
+        {
+          "name": "signal_t",
+          "unit": "°C"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": [
+      {
+        "kind": "affine_response",
+        "driver": "signal_i",
+        "response": "signal_v"
+      }
+    ]
+  },
+  {
+    "id": "M03",
+    "metadata": {
+      "equipment": "合成双关系设备",
+      "goal": "判断哪项更重要，尚未确定优先级",
+      "mechanism": "所有正常工况，同一时刻 signal_v 随 signal_i 近似线性变化。所有正常工况，同一时刻 signal_t 随 signal_p 近似线性变化。",
+      "observations": [
+        {
+          "name": "signal_i",
+          "unit": "A"
+        },
+        {
+          "name": "signal_v",
+          "unit": "V"
+        },
+        {
+          "name": "signal_p",
+          "unit": "W"
+        },
+        {
+          "name": "signal_t",
+          "unit": "°C"
+        }
+      ],
+      "time_column": "time_s",
+      "label_column": "fault_label",
+      "context_column": "mode",
+      "observable_confirmed": true
+    },
+    "expected": []
+  }
+]

@@ -74,8 +74,8 @@ function config(){
   return result;
 }
 function plannerButtons(){
-  $('plannerAsk').disabled=plannerBusy||!plannerConfig||!plannerConfig.configured||!inspected||
-    (plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked);
+  $('plannerAsk').disabled=plannerBusy||!plannerConfig||!(plannerConfig.assistant_available||plannerConfig.configured)||!inspected||
+    (plannerConfig.provider==='openai'&&!plannerConfig.assistant_available&&!$('plannerCloudConsent').checked);
 }
 function clearProof(){
   if(plannerProof){$('relationConfirmed').checked=false;plannerProof=null;}
@@ -113,7 +113,7 @@ function renderPlanner(r){
   if(r.questions.length){const p=document.createElement('p');p.className='dd-note';p.textContent='请把回答补充到机理描述后重新规划；不会把整个历史对话再次发送。';$('plannerQuestions').append(p);}
   const u=r.usage||{},a=r.current_usage||{};
   const fmt=x=>Number.isInteger(x)?String(x):'未返回';
-  $('plannerUsage').textContent=(r.cache_hit?'复用相同输入的短时缓存；本次新生成0次。':'本次模型生成'+r.generation_calls+'次。')+' 输入 Token '+fmt(a.input_tokens)+'；输出 Token '+fmt(a.output_tokens)+'；服务端缓存 Token '+fmt(a.cached_input_tokens)+(r.cache_hit?'；原请求输入 '+fmt(u.input_tokens)+' / 输出 '+fmt(u.output_tokens):'')+'。';
+  $('plannerUsage').textContent=(r.route==='LOCAL_UNIQUE_PROPOSAL'?'本地唯一候选检索；':r.route&&r.route.startsWith('LOCAL_')?'本地检查/澄清；':'')+(r.cache_hit?'复用相同输入的短时缓存；本次新生成0次。':'本次模型生成'+r.generation_calls+'次。')+' 输入 Token '+fmt(a.input_tokens)+'；输出 Token '+fmt(a.output_tokens)+'；服务端缓存 Token '+fmt(a.cached_input_tokens)+(r.cache_hit?'；原请求输入 '+fmt(u.input_tokens)+' / 输出 '+fmt(u.output_tokens):'')+'。';
 }
 async function plannerStatus(){
   try{plannerConfig=await api('/api/v2/diagnostic-design/planner-status');
@@ -123,11 +123,11 @@ async function plannerStatus(){
 }
 $('plannerCloudConsent').addEventListener('change',plannerButtons);
 $('plannerAsk').addEventListener('click',async()=>{
- if(plannerBusy||!plannerConfig||!plannerConfig.configured)return;
+ if(plannerBusy||!plannerConfig||!(plannerConfig.assistant_available||plannerConfig.configured))return;
  let meta;try{meta=plannerMetadata();if(!meta.observable_confirmed)throw new Error('请先确认所选参量为实际可观测数据');if(!meta.equipment.trim()||!meta.goal.trim()||!meta.mechanism.trim()||!meta.time_column)throw new Error('请填写设备、目标、机理和真实时间列');}
  catch(e){setStatus('plannerStatus',e.message,true);return;}
  const cloud=$('plannerCloudConsent').checked;
- clearPlanner();const e=plannerEpoch;plannerBusy=true;plannerButtons();setStatus('plannerStatus','正在生成受约束的机理建议…');
+ clearPlanner();const e=plannerEpoch;plannerBusy=true;plannerButtons();setStatus('plannerStatus','正在检索机理关系并按需规划…');
  try{const r=await api('/api/v2/diagnostic-design/planner',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metadata:meta,cloud_consent:cloud})});
    if(e!==plannerEpoch)return;renderPlanner(r);
    setStatus('plannerStatus',r.status==='REVIEW_REQUIRED'?'请检查原文依据并确认候选关系。':'机理或适用范围尚不充分，请补充说明；不会自动执行。');

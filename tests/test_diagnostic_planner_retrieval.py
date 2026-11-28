@@ -16,7 +16,7 @@ def prepare(m):
 
 def test_frozen_catalog_retrieval_coverage():
     directory=Path(__file__).parent
-    cases=json.loads((directory/"p1c_planner_cases.json").read_text(encoding="utf-8"))+json.loads((directory/"p1c_retrieval_cases.json").read_text(encoding="utf-8"))
+    cases=json.loads((directory/"p1c_planner_cases.json").read_text(encoding="utf-8"))+json.loads((directory/"p1c_adaptive_cases.json").read_text(encoding="utf-8"))
     for case in cases:
         m,e,c,q=prepare(case["metadata"])
         if case["expected"]:
@@ -34,9 +34,9 @@ def test_frozen_catalog_retrieval_coverage():
             with pytest.raises(ValueError):r.resolve(q,{"choice":"R999"},m,e,c)
             with pytest.raises(ValueError):r.resolve(q,{"choice":"R1","code":"print(1)"},m,e,c)
 
-@pytest.mark.parametrize("case_id",["N05","N06","N07","N08","N09","N11","N12"])
+@pytest.mark.parametrize("case_id",["N05A","N06A","N07A","N08","N09","N11A","N12"])
 def test_negative_prechecks_without_provider(case_id,monkeypatch):
-    cases=json.loads((Path(__file__).parent/"p1c_retrieval_cases.json").read_text(encoding="utf-8"))
+    cases=json.loads((Path(__file__).parent/"p1c_adaptive_cases.json").read_text(encoding="utf-8"))
     m=next(c["metadata"] for c in cases if c["id"]==case_id)
     with fake_ollama(monkeypatch,{"choice":"R1"}) as calls:
         monkeypatch.setenv("AAS_PLANNER_STRATEGY","retrieval")
@@ -87,3 +87,38 @@ def test_selected_relation_freezes_and_runs_real_algorithms(tmp_path,monkeypatch
             report=p1.get_run(tmp_path,frozen["id"])["report"]
             assert report["planner_provenance"]==pr and report["mechanism_compiled"] and report["source_receipt"]["fit_calls"]==4
             assert report["final_payload_sent"] is False and len(calls)==1
+
+
+def test_original_invalid_metadata_stays_rejected():
+    cases=json.loads((Path(__file__).parent/"p1c_retrieval_cases.json").read_text(encoding="utf-8"))
+    for i in ("N01","N05","N06","N07","N11"):
+        m=next(c["metadata"] for c in cases if c["id"]==i)
+        with pytest.raises(ValueError,match="真值或重复字段"):p.normalize(m)
+
+def test_adaptive_unique_and_no_model_fallback(monkeypatch):
+    monkeypatch.setenv("AAS_PLANNER_STRATEGY","adaptive")
+    monkeypatch.setenv("AAS_PLANNER_PROVIDER","disabled")
+    with p._LOCK:p._CACHE.clear()
+    a=p.plan(metadata());b=p.plan(metadata())
+    assert a["route"]=="LOCAL_UNIQUE_PROPOSAL" and a["generation_calls"]==0
+    assert a["provider"]=="local_catalog" and a["strategy"]==r.ADAPTIVE_VERSION
+    assert a["candidates"][0]["relation"]=={"kind":"affine_response","driver":"rw_speed","response":"rw_temp"}
+    assert a["semantic_truth_verified"] is False and a["current_usage"]["input_tokens"]==a["current_usage"]["output_tokens"]==0
+    assert b["cache_hit"] and b["proposal_id"]==a["proposal_id"]
+    cases=json.loads((Path(__file__).parent/"p1c_adaptive_cases.json").read_text(encoding="utf-8"))
+    m=next(c["metadata"] for c in cases if c["id"]=="N03")
+    a=p.plan(m)
+    assert a["route"]=="LOCAL_MULTI_CLARIFICATION" and not a["candidates"] and a["questions"]
+    with p._LOCK:p._CACHE.clear()
+
+def test_adaptive_only_multi_invokes_model(monkeypatch):
+    cases=json.loads((Path(__file__).parent/"p1c_adaptive_cases.json").read_text(encoding="utf-8"))
+    m=next(c["metadata"] for c in cases if c["id"]=="N03")
+    with fake_ollama(monkeypatch,{"choice":"R2"}) as calls:
+        monkeypatch.setenv("AAS_PLANNER_STRATEGY","adaptive")
+        a=p.plan(metadata());assert a["generation_calls"]==0 and not calls
+        q=p.plan(m)
+        assert q["route"]=="LLM_SHORTLIST_SELECTION" and len(calls)==1
+        assert q["candidates"][0]["relation"]=={"kind":"affine_response","driver":"pump_rpm","response":"pressure_out"}
+        ambiguous=next(c["metadata"] for c in cases if c["id"]=="M03")
+        q=p.plan(ambiguous);assert q["generation_calls"]==0 and not q["candidates"] and len(calls)==1
