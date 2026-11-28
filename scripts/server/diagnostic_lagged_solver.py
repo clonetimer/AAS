@@ -134,7 +134,7 @@ def _validate(req):
         exp_ids.add(eid)
         u=_array(e["input_profile"],"input_profile",16,MAX_SEQUENCE)
         _number(e["initial_input"],"initial_input");_number(e["initial_output"],"initial_output")
-        _int(e["repeats"],1,8);_number(e["unit_cost"],1e-6,1e6)
+        _int(e["repeats"],1,8);_number(e["unit_cost"],"unit_cost",1e-6,1e6)
         if e["execution_mode"] not in ("ADVISORY_ONLY","OFFLINE_REPLAY","SIMULATION") or type(e["safety_eligible"]) is not bool:
             raise ValueError("禁止 LIVE 或未声明安全资格的实验")
         if "observed_output" in e:
