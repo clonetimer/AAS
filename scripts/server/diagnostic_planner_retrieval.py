@@ -205,6 +205,24 @@ def diagnostic_subgraph(prepared,meta,target):
     return {"status":"REVIEW_REQUIRED","edges":sorted(selected.values(),key=lambda e:(e["source"],e["target"],e["kind"])),
             "execution_authorized":False,"semantic_truth_verified":False}
 
+def _evidence_requirements(edge):
+    """Static DOR evidence checklist; no automatic data request or retest."""
+    if edge["kind"]=="tracking_difference":
+        checks=[
+            ("unit_consistency","核对指令与测量参量的工程单位相同且定义一致。",["operator","channel_metadata"]),
+            ("sample_alignment","核对同一采样时刻对齐；存在滞后或时延时不得按同时刻关系直接处理。",["source_document","time_metadata"]),
+            ("normal_reference","训练和校准样本须有可信正常依据。",["train","calibration"]),
+            ("context_coverage","逐工况核对适用范围；未覆盖工况不得自动外推。",["context","train","calibration"]),
+            ("chronological_validation","使用独立时间顺序验证区间检查误差与误报，并保留时间隔离。",["validation"])]
+    else:
+        checks=[
+            ("normal_fit","响应参数仅由可信正常训练样本拟合。",["train"]),
+            ("input_range","核对校准和验证输入处于训练支持范围内；禁止外推。",["train","calibration","validation"]),
+            ("context_coverage","按工况检查响应关系稳定性，不能将相关性直接解释为因果。",["context","train","calibration","validation"]),
+            ("residual_review","检查残差、非线性、滞后及漂移；不满足线性假设时应拒绝该模型。",["train","calibration","validation"]),
+            ("chronological_validation","使用独立时间顺序验证区间检查残差和误报，并保留时间隔离。",["validation"])]
+    return [{"id":key,"description":description,"evidence_roles":roles,"required":True} for key,description,roles in checks]
+
 def diagnostic_task_plan(prepared,meta,target):
     """Compile a bounded advisory task DAG; never authorize provider execution."""
     sub=diagnostic_subgraph(prepared,meta,target)
@@ -228,10 +246,16 @@ def diagnostic_task_plan(prepared,meta,target):
                           "requires_operator_confirmation":True,
                           "provider_hint":"autogen","execution_authorized":False})
             done.add(e["id"]);del pending[e["id"]]
+    requirements=[{"relation_id":e["id"],
+                    "relation":{"kind":e["kind"],"driver":e["source"],"response":e["target"]},
+                    "checks":_evidence_requirements(e)} for e in edges]
+    evidence=sorted({sid for e in edges for sid in e["evidence"]})
     tasks.append({"id":"review:evidence","type":"review_evidence_sufficiency",
                   "depends_on":sorted(t["id"] for t in tasks),
+                  "evidence":evidence,"requirements":requirements,
                   "provider_hint":"DOR","requires_operator_confirmation":True,
-                  "execution_authorized":False})
+                  "missing_evidence_policy":"request_operator_input",
+                  "automatic_retest":False,"execution_authorized":False})
     return {**base,"status":"REVIEW_REQUIRED","tasks":tasks}
 
 def route(prepared,meta,strategy,model_configured):
