@@ -13,7 +13,12 @@
 <main class="dd-shell">
 <header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断设计</p><h1>设计异常检测算法</h1><p>提供遥测与卫星机理，完成数据准备后自动比较异常检测方案。无需编写代码或选择算法。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">返回工作台</a></header>
 <div class="dd-steps" aria-label="当前流程"><span class="active">1　导入遥测</span><span id="step2">2　确认机理与参量</span><span id="step3">3　审查并冻结</span></div>
-<p class="dd-boundary">当前版本：P2-A 模型保存、留出检验及历史回放。仅离线研究；不自动识别根因、不连接在轨控制系统。</p>
+<p class="dd-boundary">仅用于地面离线设计和历史数据分析，不连接在轨控制系统，不自动取得上线资格。</p>
+<section class="dd-panel" aria-label="开始使用" style="margin-top:12px">
+<div class="dd-section-head"><h2>开始使用</h2><a href="#projects" class="dd-link">打开已有项目</a></div>
+<p>首次使用：选择自己的遥测文件，或<a class="dd-link" href="diagnostic-design-example.csv" download>下载示例遥测</a>练习。示例为人工合成数据，不是真实飞行记录。</p>
+<p class="dd-note">示例：选择 rw_speed（rpm）和 rw_temp（°C），工况列 mode；时间 time_s，标签 label；隔离2秒。可选“响应随输入变化”关系：rw_temp ← rw_speed。系统仅比较离线候选。</p>
+</section>
 <section class="dd-panel" aria-labelledby="uploadTitle">
 <h2 id="uploadTitle">1. 导入历史遥测</h2>
 <p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>
@@ -30,7 +35,7 @@
 <div class="dd-grid"><label>设备标识<input id="equipment" required maxlength="120" placeholder="例：卫星 A / 1 号飞轮"></label><label>任务类型<input value="异常检测（正常行为学习）" readonly></label></div>
 <label>检测需求<textarea id="goal" required maxlength="1200" rows="3" placeholder="例：区分正常姿态机动与飞轮异常，避免机动期间误报。"></textarea></label>
 <label>设备机理与正常工况<textarea id="mechanism" required maxlength="2400" rows="5" placeholder="例：飞轮转速受指令力矩影响；温度随负载变化；姿态机动期间允许快速变化。请说明可能的异常和已知正常工况。"></textarea></label>
-<p class="dd-note">保留你确认的机理原文。当前不会自动生成公式或把描述当成已认证的物理关系。</p>
+<p class="dd-note">保留你确认的机理原文。请确认可观测参量和机理关系；系统不会把文字描述直接当成物理定律。</p>
 <h3>时间和观测参量</h3>
 <div class="dd-grid"><label>真实时间列<select id="timeColumn" required></select></label><label>时间格式<select id="timeMode"><option value="seconds">数值：秒</option><option value="milliseconds">数值：毫秒</option><option value="iso8601">日期时间</option></select></label><label id="timezoneWrap" hidden>无时区日期的来源时区<input id="timezone" maxlength="6" placeholder="UTC 或 +08:00"></label><label>异常标签（可不选）<select id="labelColumn"></select></label><label>运行工况列（可不选）<select id="contextColumn"></select></label><label>不同数据用途之间的隔离秒数<input id="embargo" type="number" min="0.001" step="any" required value="1"></label></div>
 <p class="dd-note">隔离间隔由维护人员根据设备响应、采样间隔及相关性确认。当前默认建议 1 秒，仅供检查，不能证明独立性。</p>
