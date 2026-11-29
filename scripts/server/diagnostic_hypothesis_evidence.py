@@ -431,17 +431,16 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
         return finish("CLARIFICATION_REQUIRED", [], questions=result["questions"])
     if len(eligible) == 0:
         return finish("CLARIFICATION_REQUIRED", [], questions=["missing_evidence"])
-    matched = _goal_selected(payload["metadata"]["goal"], eligible)
     goal_text = payload["metadata"]["goal"].casefold()
-    channel_mentioned = any(
-        channel["name"].casefold() in goal_text
-        for candidate in eligible
-        for channel in (candidate["driver"], candidate["response"])
-    )
+    matched = _goal_selected(payload["metadata"]["goal"], eligible)
+    if not matched:
+        matched = [
+            candidate for candidate in eligible
+            if candidate["driver"]["name"].casefold() in goal_text
+            or candidate["response"]["name"].casefold() in goal_text
+        ]
     if matched:
         return finish("SELECTED_LOCALLY", matched, questions=result["questions"])
-    if len(eligible) == 1 and channel_mentioned:
-        return finish("SELECTED_LOCALLY", eligible, questions=result["questions"])
 
     cfg = planner.config()
     if not cfg["configured"]:
