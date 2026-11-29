@@ -13,7 +13,7 @@ The result rules out "shrink the JSON and trust the same free-form generator" as
 \`diagnostic_hypothesis_evidence.py\` implements a bounded evidence-first extractor:
 
 1. Validate operator authorization and the same observable-channel/time/label metadata firewall used by the planner.
-2. Split the complete submitted text into original source clauses. Keep exact offsets, verbatim text and SHA-256 for every clause.
+2. Split the complete submitted text into original source clauses. Keep exact offsets, verbatim text and SHA-256 for every clause. For role/family statements split across adjacent clauses, inspect bounded two/three-clause windows in document order, but never bridge blank-line paragraph boundaries; every contributing source span remains in the receipt.
 3. Recognize only a small reviewed set of mechanism families: tracking difference, affine response, lagged response, two-sided saturation, hysteresis and context-dependent response.
 4. Require an explicit direction template using exact selected channel names (e.g. X-to-Y, Y-tracks-X, or X-is-input/Y-is-response). Same units, co-occurrence or generic correlation never establishes direction.
 5. Treat scope restrictions separately from mechanism cues. Attach channel-specific restrictions to the candidate; preserve explicit negative statements as conflicts; retain unsupported dead-zone and other families as unresolved.
@@ -50,14 +50,11 @@ DCCD's draft-then-constrain approach is not adopted in this increment: it adds a
 ## CI evidence
 
 - PR: https://github.com/clonetimer/AAS/pull/8
-- Workflow run: https://github.com/clonetimer/AAS/actions/runs/46248671226
-- PR head: `099029b8bda0eddb04b79f1bc2a70c57af0b1638`; Actions tested merge revision: `86241e68cc2cbaf7c5069de4334baa94e6a1d15d`
-- Linux/Python 3.11: 281 passed.
-- Windows/Python 3.8: 281 passed.
-- Chromium browser acceptance: 6 passed in 33.05 s.
-- Artifacts: browser `15305360517`, Ubuntu `15305207032`, Windows `15304308974`.
+- Earlier R4.10 workflow run: https://github.com/clonetimer/AAS/actions/runs/46248671226 — Linux/Windows 281 passed each; Chromium 6 passed.
+- Latest full P1-C contract/browser run: https://github.com/clonetimer/AAS/actions/runs/46261976211 on head `7d437ecf368df06c460a2efb4ccd42749c805c69`.
+- Latest head: Linux/Python 3.11 **287 passed**; Windows/Python 3.8 **287 passed**; Chromium **6 passed**.
 - Browser report identifies its model transport as `SYNTHETIC_FIXTURE`; this is UI/transport integration evidence, not a live LLM result.
-- All three jobs completed successfully. This validates the R4.10 software contracts on the CI fixtures; it does not validate scientific semantics beyond the authored cases or certify real equipment.
+- All three jobs completed successfully. This validates the software contracts on CI fixtures; it does not validate scientific semantics beyond the authored cases or certify real equipment.
 
 ## Limits
 
