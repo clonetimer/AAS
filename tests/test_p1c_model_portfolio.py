@@ -84,8 +84,9 @@ def test_joint_portfolio_merges_both_families_with_equal_family_prior_mass():
     assert receipt["adapter_statuses"]["lagged_response"]["status"]=="READY"
     assert receipt["adapter_statuses"]["saturation"]["status"]=="READY"
     assert len(active["particles"])<=discovery.MAX_PARTICLES
-    assert len(active["particles"])==4*sum(receipt["merge_report"]["family_structure_counts"].values())
-    assert 12<=len(active["particles"])<=discovery.MAX_PARTICLES
+    assert len(active["particles"])==sum(receipt["merge_report"]["selected_particles_per_structure"].values())
+    assert 8<=len(active["particles"])<=discovery.MAX_PARTICLES
+    assert all(2<=n<=4 for n in receipt["merge_report"]["selected_particles_per_structure"].values())
     assert receipt["merge_report"]["particle_compression_ratio"]<.5
     assert len(active["bank"])==len(active["particles"])*4
     assert len(active["observations"])==2
