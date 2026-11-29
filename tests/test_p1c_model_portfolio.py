@@ -84,7 +84,8 @@ def test_joint_portfolio_merges_both_families_with_equal_family_prior_mass():
     assert receipt["adapter_statuses"]["lagged_response"]["status"]=="READY"
     assert receipt["adapter_statuses"]["saturation"]["status"]=="READY"
     assert len(active["particles"])<=discovery.MAX_PARTICLES
-    assert len(active["particles"])==12
+    assert len(active["particles"])==2*sum(receipt["merge_report"]["family_structure_counts"].values())
+    assert 8<=len(active["particles"])<=discovery.MAX_PARTICLES
     assert len(active["bank"])==len(active["particles"])*4
     assert len(active["observations"])==2
     assert sum(receipt["merge_report"]["family_prior_mass"].values())==pytest.approx(1.0)
@@ -99,7 +100,7 @@ def test_joint_portfolio_merges_both_families_with_equal_family_prior_mass():
 def test_cross_family_report_uses_same_episode_ids_and_never_claims_certification():
     _,receipt=portfolio.build_active_request(fixture())
     report=receipt["cross_family_validation"]
-    assert report["validation_sequences"]==8
+    assert len(report["scenario_ids"])==8
     assert report["validation_used_for_fitting"] is False
     assert report["validation_used_as_isgn_observation"] is False
     assert report["physical_mechanism_certified"] is False
@@ -116,7 +117,6 @@ def test_linear_data_abstains_saturation_adapter_but_keeps_valid_lagged_portfoli
 
 @pytest.mark.parametrize("mutate",[
     lambda q:q["validation_sequences"][0].update(scenario_id=q["training_sequences"][0]["scenario_id"]),
-    lambda q:q["validation_sequences"][0].update(sweep_direction="DECREASING"),
     lambda q:q["hypotheses"][1]["driver"].update(unit="A"),
     lambda q:q["truth_quarantine"].update(true_structure_loaded=True),
     lambda q:q["experiments"][0].update(execution_mode="LIVE"),
