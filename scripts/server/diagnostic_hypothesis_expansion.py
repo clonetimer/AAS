@@ -12,7 +12,7 @@ import threading
 import time
 from scripts.server import diagnostic_mechanism_planner as p
 
-VERSION="AAS-HYPOTHESIS-EXPANSION/2"
+VERSION="AAS-HYPOTHESIS-EXPANSION/3"
 MAX_OUTPUT=512
 MAX_INPUT_BYTES=8000
 CACHE_TTL=600
@@ -53,7 +53,7 @@ SCHEMA=_obj({
 CONTRACTS={
  "tracking_difference":{"adapter":"EXISTING_AAS_RELATION_FAMILY","outputs":["tracking_error"],"inputs":["time_aligned_command_measurement","same_engineering_unit"],"assumptions":["normal_only","same_time"]},
  "affine_response":{"adapter":"EXISTING_AAS_RELATION_FAMILY","outputs":["linear_residual"],"inputs":["normal_input_output_pairs","input_range"],"assumptions":["normal_only","linear_range"]},
- "lagged_response":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["lag_response"],"inputs":["time_history","sampling_interval","lagged_input_output_pairs"],"assumptions":["time_history"]},
+ "lagged_response":{"adapter":"FIRST_ORDER_ARX1_INTEGER_DELAY/1","outputs":["lag_response"],"inputs":["time_history","sampling_interval","lagged_input_output_pairs"],"assumptions":["time_history"],"model_scope":"stable_scalar_first_order_integer_delay","not_supported":["arbitrary_nonlinear_dynamics","hysteresis","context_switching"]},
  "saturation":{"adapter":"STATIC_TWO_SIDED_SATURATION_CLIP/1","outputs":["saturation_plateau"],"inputs":["monotonic_input_output_sweeps","lower_and_upper_plateau_coverage","linear_interior"],"assumptions":["input_range"],"model_scope":"two_sided_static_memoryless","not_supported":["one_sided_saturation","dead_zone","hysteresis","dynamic_lag","context_switching"]},
  "hysteresis":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["directional_hysteresis"],"inputs":["up_down_sweep_history","direction_of_travel"],"assumptions":["sweep_history"]},
  "context_dependent":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["context_shift"],"inputs":["context_labels","stratified_normal_replay"],"assumptions":["context_stratification"]},
@@ -130,6 +130,7 @@ def _validate(raw,meta,ev,ch,allowed_families=FAMILIES):
         if support=="CONTRADICTED" and not contradictions:raise ValueError("被原文否定的候选必须引用冲突证据")
         if not isinstance(row["assumption_codes"],list) or any(not isinstance(x,str) or x not in allowed_assumptions for x in row["assumption_codes"]) or len(set(row["assumption_codes"]))!=len(row["assumption_codes"]):raise ValueError("候选假设代码无效")
         if not isinstance(row["signal_codes"],list) or any(not isinstance(x,str) or x not in allowed_signals for x in row["signal_codes"]) or len(set(row["signal_codes"]))!=len(row["signal_codes"]):raise ValueError("候选可区分信号代码无效")
+        if set(row["signal_codes"])!=set(FAMILY_SIGNALS[family]):raise ValueError("候选可区分信号必须与结构族匹配")
         contract=CONTRACTS[family]
         if not set(contract["assumptions"]).issubset(row["assumption_codes"]):raise ValueError("候选缺少结构族必需的物理假设")
         if family=="lagged_response" and scope!="lagged":raise ValueError("动态滞后候选必须标记 lagged")
@@ -147,6 +148,103 @@ def _validate(raw,meta,ev,ch,allowed_families=FAMILIES):
             "proposal_is_evidence":False,"execution_authorized":False
         })
     return candidates,questions
+
+def compile_advisory_plan(candidates):
+    """Compile a bounded, non-executable review plan from validated hypotheses.
+
+    Common prerequisites are shared only for the same directed channel pair.
+    An LLM proposal is not evidence, and no solver, provider or experiment is
+    invoked here. Unknown and contradicted structures remain visible.
+    """
+    tasks = []
+    groups = {}
+    unresolved = []
+    def add(kind, candidate_ids, dependencies=(), **details):
+        task = {
+            "id": "T" + str(len(tasks) + 1),
+            "kind": kind,
+            "candidate_ids": list(candidate_ids),
+            "depends_on": list(dependencies),
+            "requires_operator_review": True,
+            "execution_authorized": False,
+            **details,
+        }
+        tasks.append(task)
+        return task["id"]
+
+    for candidate in candidates:
+        cid = candidate["id"]
+        family = candidate["family"]
+        contradicted = candidate["support_status"] == "CONTRADICTED"
+        review = add(
+            "review_conflicting_evidence" if contradicted else "review_hypothesis",
+            [cid],
+            family=family,
+            scope=candidate["scope"],
+            source_ids=[e["id"] for e in candidate["evidence"]],
+            contradiction_ids=[e["id"] for e in candidate["contradictions"]],
+        )
+        if contradicted:
+            unresolved.append({"candidate_id": cid, "reason": "CONFLICT_REVIEW_REQUIRED"})
+            continue
+        pair = (candidate["driver"]["name"], candidate["response"]["name"])
+        groups.setdefault(pair, []).append((candidate, review))
+
+    for (driver, response), members in groups.items():
+        ids = [candidate["id"] for candidate, _ in members]
+        ready = add(
+            "review_shared_observations", ids,
+            [review for _, review in members],
+            driver=driver, response=response,
+            requirements=[
+                "verify_channel_direction_and_units",
+                "verify_normal_reference_and_context",
+                "separate_train_validation_calibration",
+                "exclude_labels_final_and_hidden_truth",
+            ],
+        )
+        prepared = {}
+        for candidate, _ in members:
+            cid = candidate["id"]
+            family = candidate["family"]
+            contract = candidate["simulator_contract"]
+            adapter = contract["adapter"]
+            if adapter == "EXISTING_AAS_RELATION_FAMILY":
+                kind = "prepare_relation_reference"
+                provider = "AAS_AUTOGEN"
+            elif adapter in ("FIRST_ORDER_ARX1_INTEGER_DELAY/1",
+                             "STATIC_TWO_SIDED_SATURATION_CLIP/1"):
+                kind = "prepare_offline_solver_inputs"
+                provider = "AAS_NUMERICAL_SOLVER"
+            else:
+                unresolved.append({"candidate_id": cid, "reason": "REVIEWED_SOLVER_REQUIRED"})
+                add("review_missing_solver", [cid], [ready], family=family,
+                    adapter=adapter, requirements=list(contract["inputs"]))
+                continue
+            task_id = add(kind, [cid], [ready], family=family,
+                          adapter=adapter, provider=provider,
+                          requirements=list(contract["inputs"]),
+                          planned_outputs=list(contract["outputs"]))
+            if kind == "prepare_offline_solver_inputs":
+                prepared[family] = (cid, task_id)
+        if "lagged_response" in prepared and "saturation" in prepared:
+            pair_tasks = [prepared["lagged_response"], prepared["saturation"]]
+            add("review_joint_discrimination", [row[0] for row in pair_tasks],
+                [row[1] for row in pair_tasks],
+                provider="DOR_ISGN",
+                requirements=["review_both_solver_contracts",
+                              "identical_heldout_scenarios",
+                              "family_specific_admission_before_comparison",
+                              "truth_free_simulation_bank_and_budget"],
+                outcome="ADVISORY_ONLY")
+
+    body = {"schema": "AAS-HYPOTHESIS-ADVISORY-PLAN/1",
+            "tasks": tasks, "unresolved": unresolved,
+            "generation_calls": 0, "input_tokens": 0, "output_tokens": 0,
+            "hypothesis_space_coverage_complete": False,
+            "semantic_truth_verified": False, "execution_authorized": False,
+            "provider_invocations": 0}
+    return {**body, "plan_sha256": p.digest(body)}
 
 def expand(meta,cloud_consent=False,*,use_cache=True):
     normalized,ev,ch,_=p.build_input(meta)
@@ -181,6 +279,7 @@ def expand(meta,cloud_consent=False,*,use_cache=True):
                 "input_sha256":p.digest(normalized),"prompt_sha256":key,
                 "source_evidence":[{"id":sid,"text":text} for sid,text in ev.items()],
                 "candidates":candidates,"questions":questions,"allowed_families":list(allowed),
+                "advisory_plan":compile_advisory_plan(candidates),
                 "schema_bytes":schema_bytes,"full_schema_bytes":full_schema_bytes,
                 "schema_reduction_percent":round(100*(1-schema_bytes/max(1,full_schema_bytes)),2),
                 "prompt_bytes":len(content.encode("utf-8")),
