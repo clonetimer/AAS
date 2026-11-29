@@ -79,6 +79,19 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#saturationSolverStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
             f.locator("#saturationSolver summary").click()
+            f.locator("#modelPortfolio summary").click()
+            portfolio_file=Path(__file__).resolve().parents[1]/"web/visualization/model-portfolio-synthetic-example.json"
+            f.locator("#modelPortfolioFile").set_input_files(str(portfolio_file))
+            f.locator("#modelPortfolioAuthorized").check()
+            calls_before_portfolio=len(calls)
+            f.locator("#modelPortfolioRun").click()
+            expect(f.locator("#modelPortfolioStatus")).to_contain_text("联合机理规划完成",timeout=90000)
+            expect(f.locator("#modelPortfolioResults")).to_contain_text("lagged_response")
+            expect(f.locator("#modelPortfolioResults")).to_contain_text("saturation")
+            expect(f.locator("#modelPortfolioResults")).to_contain_text("同一批验证场景")
+            expect(f.locator("#modelPortfolioStatus")).to_contain_text("模型 Token 0")
+            assert len(calls)==calls_before_portfolio
+            f.locator("#modelPortfolio summary").click()
         if strategy=="retrieval":
             f.locator("#documentRetrieval summary").click()
             f.locator("#documentText").fill("背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。")
