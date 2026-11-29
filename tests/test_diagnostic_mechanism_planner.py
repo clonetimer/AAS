@@ -45,7 +45,10 @@ def fake_ollama(monkeypatch,reply=None):
             payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             calls.append(payload)
             schema=payload.get("format",{})
-            if "hypotheses" in schema.get("properties",{}):
+            if "selected_candidate_ids" in schema.get("properties",{}):
+                ids=schema["properties"]["selected_candidate_ids"]["items"]["enum"]
+                selected={"decision":"SELECT","selected_candidate_ids":[ids[-1]],"questions":[]}
+            elif "hypotheses" in schema.get("properties",{}):
                 allowed=schema["properties"]["hypotheses"]["items"]["properties"]["family"]["enum"]
                 selected={**HYPOTHESIS_REPLY,"hypotheses":[row for row in HYPOTHESIS_REPLY["hypotheses"] if row["family"] in allowed]}
             else:
