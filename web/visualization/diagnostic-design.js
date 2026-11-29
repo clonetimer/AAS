@@ -450,33 +450,34 @@ function plannerButtons(){
   const available=!!plannerConfig&&(plannerConfig.assistant_available||plannerConfig.configured)&&!!inspected;
   const cloudBlocked=plannerConfig&&plannerConfig.provider==='openai'&&!plannerConfig.assistant_available&&!$('plannerCloudConsent').checked;
   $('plannerAsk').disabled=plannerBusy||hypothesisBusy||!available||!!cloudBlocked;
-  const expansionBlocked=hypothesisBusy||plannerBusy||!inspected||!plannerConfig||!plannerConfig.configured||(plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked);
-  $('hypothesisExpand').disabled=!!expansionBlocked;
-  $('documentHypothesisExpand').disabled=!!expansionBlocked||!$('documentAuthorized').checked||!$('documentText').value.trim();
+  const modelExpansionBlocked=hypothesisBusy||plannerBusy||!inspected||!plannerConfig||!plannerConfig.configured||(plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked);
+  $('hypothesisExpand').disabled=!!modelExpansionBlocked;
+  $('documentHypothesisExpand').disabled=hypothesisBusy||plannerBusy||!inspected||!$('documentAuthorized').checked||!$('documentText').value.trim();
 }
 async function expandHypotheses(fromDocument){
-  if(hypothesisBusy||!plannerConfig||!plannerConfig.configured||plannerBusy)return;
+  if(hypothesisBusy||plannerBusy||(!fromDocument&&(!plannerConfig||!plannerConfig.configured)))return;
   let meta;try{
     meta=plannerMetadata();
     if(!meta.observable_confirmed)throw new Error('请先确认所选参量为实际可观测数据');
     if(!meta.equipment.trim()||!meta.goal.trim()||!meta.time_column||(!fromDocument&&!meta.mechanism.trim()))throw new Error('请填写设备、目标、真实时间列及机理或已授权资料');
     if(fromDocument&&(!$('documentAuthorized').checked||!$('documentText').value.trim()))throw new Error('请填写并确认资料处理授权');
-    if(plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked)throw new Error('请先确认资料传输授权');
+    if(!fromDocument&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked)throw new Error('请先确认资料传输授权');
   }catch(e){setStatus('plannerStatus',e.message,true);return;}
   const epoch=++hypothesisEpoch,cloud=$('plannerCloudConsent').checked;
   const request={metadata:meta,cloud_consent:cloud};
-  if(fromDocument){delete meta.mechanism;request.document=$('documentText').value;request.authorized=true;}
+  if(fromDocument){delete meta.mechanism;request.document=$('documentText').value;request.authorized=true;delete request.cloud_consent;}
   hypothesisBusy=true;plannerButtons();$('hypothesisResults').hidden=true;$('hypothesisResults').replaceChildren();
-  setStatus('plannerStatus','正在生成有限候选机理；最多一次模型调用…');
+  setStatus('plannerStatus',fromDocument?'正在本机提取带原文依据的候选机理…':'正在生成有限候选机理；最多一次模型调用…');
   try{
-    const result=await api('/api/v2/diagnostic-design/'+(fromDocument?'document-hypothesis-expansion':'hypothesis-expansion'),{
+    const result=await api('/api/v2/diagnostic-design/'+(fromDocument?'document-hypothesis-evidence':'hypothesis-expansion'),{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(request)});
     if(epoch!==hypothesisEpoch)return;
     const out=$('hypothesisResults');out.hidden=false;
-    if(result.reason){const msg=document.createElement('p');msg.className='dd-note';msg.textContent='资料或证据预算不足，未调用模型；请缩小资料范围或补充证据。';out.append(msg);setStatus('plannerStatus','需要澄清；本次模型 Token 0。',true);return;}
     const title=document.createElement('strong');title.textContent='候选机理结构（仅供审核）';out.append(title);
-    if(fromDocument){const note=document.createElement('p');note.className='dd-note';note.textContent='原文检索：'+result.document_bytes+' → '+result.context_bytes+' 字节（不是 Token 降幅）；来源 SHA-256 '+result.document_sha256+'。仅扫描部分语义线索，全文机理覆盖未经验证。';out.append(note);}
+    if(fromDocument){const note=document.createElement('p');note.className='dd-note';note.textContent='本机证据优先抽取；模型调用 0 次、Token 0。来源 SHA-256 '+result.document_sha256+'；原文片段均保留偏移与哈希。候选仍需人工核对，全文语义覆盖未经证明。';out.append(note);}
+    if(result.reason){const msg=document.createElement('p');msg.className='dd-note';msg.textContent=({unsupported_family:'发现当前求解器尚不支持的机理类型。',ambiguous_mapping:'输入与响应参量方向不明确。',negative_or_unresolved_evidence:'原文存在否定或未解决的证据。',no_supported_relation:'没有找到足够明确的受支持关系。',candidate_budget:'候选数量超出安全预算。',clause_budget:'资料条款数量超出处理预算。'}[result.reason]||'需要补充机理证据。')+' 不自动调用模型、不生成诊断结论。';out.append(msg);}
+    for(const rejection of result.rejections||[]){const p=document.createElement('p');p.className='dd-note';p.textContent='未采用原文 '+(rejection.source_id||rejection.source_ids?.join('、')||'')+'：'+rejection.reason;out.append(p);}
     for(const c of result.candidates){
       const card=document.createElement('div');card.className='dd-message';
       const h=document.createElement('strong');h.textContent=c.id+' · '+c.family+' · '+c.support_status+' · '+c.scope;card.append(h);
@@ -509,9 +510,12 @@ async function expandHypotheses(fromDocument){
       const warn=document.createElement('p');warn.className='dd-note';warn.textContent='以上是人工审核和数据准备任务，不是已执行的诊断或复测。不会自动改变冻结计划。';panel.append(warn);out.append(panel);
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
-    const usageNow=result.current_usage||result.usage;
-    const usage=document.createElement('p');usage.className='dd-note';usage.textContent='本次模型调用 '+result.generation_calls+' 次；本次输入 '+usageNow.input_tokens+' Token；本次输出 '+usageNow.output_tokens+' Token；输出上限 '+result.max_output_tokens+'。Schema 字节裁剪 '+result.schema_reduction_percent+'%；候选结构族 '+result.allowed_families.join('、')+'。缓存命中 '+(result.cache_hit?'是（本次新增 Token 0）':'否')+'。';out.append(usage);
-    setStatus('plannerStatus',result.candidates.length?'候选已生成；请先核对证据与仿真适配要求。':'未生成可审核候选，请补充资料。');
+    const usageNow=result.current_usage||result.usage||{input_tokens:0,output_tokens:0,cached_input_tokens:0};
+    const usage=document.createElement('p');usage.className='dd-note';
+    const schemaNote=Number.isFinite(result.schema_reduction_percent)?' Schema 字节裁剪 '+result.schema_reduction_percent+'%。':'';
+    const familyNote=result.allowed_families?' 候选结构族 '+result.allowed_families.join('、')+'。':'';
+    usage.textContent='本次模型调用 '+(result.generation_calls??0)+' 次；本次输入 '+(usageNow.input_tokens??0)+' Token；本次输出 '+(usageNow.output_tokens??0)+' Token。'+schemaNote+familyNote+(result.cache_hit?'缓存命中（本次新增 Token 0）。':'');out.append(usage);
+    setStatus('plannerStatus',result.candidates.length?'候选已生成；请先核对原文证据、适用范围和仿真适配要求。':'未生成可审核候选；请补充证据或明确参量映射。',!result.candidates.length);
   }catch(e){if(epoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
   finally{hypothesisBusy=false;plannerButtons();}
 }
