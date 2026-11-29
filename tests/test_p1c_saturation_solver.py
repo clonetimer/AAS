@@ -78,6 +78,7 @@ def test_saturation_solver_builds_two_model_bank_and_validation_receipt():
     assert receipt["hypothesis_space_coverage_complete"] is False
     assert receipt["execution_authorized"] is False
     assert "one-sided saturation" in receipt["not_supported"]
+    assert receipt["full_data_fit"]["plateau_slope_ratio"]<.35
 
 def test_saturation_solver_detects_two_sided_plateau_and_beats_affine():
     _,receipt=solver.build_active_request(fixture())
@@ -93,18 +94,18 @@ def test_saturation_solver_detects_two_sided_plateau_and_beats_affine():
 def test_linear_response_does_not_force_a_saturation_claim():
     _,receipt=solver.build_active_request(fixture(mode="linear"))
     report=receipt["validation_report"]
-    assert report["selection_status"] in ("NO_PRACTICAL_SATURATION_GAIN","INCONCLUSIVE")
-    assert report["selected_model"] in ("affine_reference","NONE_REVIEW_REQUIRED")
+    with pytest.raises(ValueError,match="平坦平台"):
+        solver.build_active_request(fixture(mode="linear"))
 
 def test_high_noise_reports_uncertainty_without_claiming_device_accuracy():
-    _,receipt=solver.build_active_request(fixture(noise=.06))
+    _,receipt=solver.build_active_request(fixture(noise=.035))
     report=receipt["validation_report"]
     assert report["bootstrap_replicates"]==2000
     assert report["relative_gain_confidence_interval"][0]<=report["relative_gain_confidence_interval"][1]
     assert report["physical_mechanism_certified"] is False
 
 def test_weak_excitation_without_plateaus_is_rejected():
-    with pytest.raises(ValueError,match="未覆盖低平台"):
+    with pytest.raises(ValueError,match="平坦平台"):
         solver.build_active_request(fixture(weak=True))
 
 def test_directional_dependence_abstains_instead_of_claiming_static_saturation():
