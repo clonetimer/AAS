@@ -97,6 +97,8 @@ def run(cases_path, output_path, preflight_only=False):
         row["attempted"] = True
         selected = evidence_first.select_candidates(payload, use_cache=False)
         row["wall_ms"] = round(1000 * (time.perf_counter() - start))
+        if selected.get("selection_model_identity") not in (None, identity):
+            raise RuntimeError("local model identity changed during selector benchmark")
         row["selection_status"] = selected["selection_status"]
         row["selected_candidate_ids"] = selected["selected_candidate_ids"]
         selected_signatures = _candidate_signatures(selected["selected_candidates"])
