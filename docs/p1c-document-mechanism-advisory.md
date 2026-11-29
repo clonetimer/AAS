@@ -75,3 +75,11 @@ The validation report now includes early- vs late-episode free-run RMSE. A conse
 The workflow runs the robustness matrix on Linux and Windows and archives per-case model validation and actual pinned ISGN/DOR advisory outputs. All cases are explicitly synthetic software qualification; they do not establish field robustness or cross-device generalization.
 
 Method note: the dynamic schema approach follows schema retrieval/pruning work for large structured extraction (SchemaRAG, 2026) and compact structured reasoning (PRISM, EMNLP 2025). The time-series stress protocol retains chronological scenario separation, simple zero-delay baseline, and explicit abstention under distribution shift. Relevant sources: https://arxiv.org/abs/2607.00008 ; https://aclanthology.org/2025.emnlp-main.517/ ; https://link.springer.com/article/10.1007/s10618-022-00894-5 .
+### Live token A/B measurement (operator-run, not CI)
+To measure actual provider-reported usage rather than infer token savings from schema bytes, configure the intended local Ollama model and run:
+
+    AAS_PLANNER_PROVIDER=ollama AAS_PLANNER_MODEL=qwen2.5:1.5b AAS_PLANNER_PORT=11434 python -m scripts.benchmark_p1c_hypothesis_schema_pruning --output evidence/hypothesis-schema-ab.json
+
+The script makes paired full-schema/pruned-schema calls on four fixed mechanism cases, reports provider input/output token counts and validates source/channel references. It makes eight real model calls and performs no automatic retry. For OpenAI, both `AAS_PLANNER_ALLOW_CLOUD=1` and the explicit `--allow-cloud` flag are required; the normal interactive per-request consent gate is not bypassed in the application, but this benchmark flag is the operator's explicit authorization for the benchmark run. The current CI uses labelled fake Ollama responses and therefore does not qualify as a live token A/B result.
+
+R4.2 CI qualification: five synthetic robustness cases are run through the solver and actual pinned ISGN/DOR worker on Linux and Windows. The benchmark artifact is not device qualification. The separate live token A/B script is intentionally not run in CI because CI does not have an approved model endpoint.
