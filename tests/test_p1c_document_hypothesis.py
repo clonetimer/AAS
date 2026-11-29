@@ -23,7 +23,7 @@ def metadata():
 
 def document():
     unrelated = [
-        "历史背景资料段落 %02d：本段与执行机构动态响应无关。" % i
+        "历史背景资料段落 %02d：本段介绍测量校准、软件版本和文件格式。" % i
         for i in range(24)
     ]
     relevant = (
