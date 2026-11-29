@@ -42,7 +42,12 @@ def fake_ollama(monkeypatch,reply=None):
             assert self.path=="/api/chat"
             payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             calls.append(payload)
-            selected=HYPOTHESIS_REPLY if "hypotheses" in payload.get("format",{}).get("properties",{}) else response
+            schema=payload.get("format",{})
+            if "hypotheses" in schema.get("properties",{}):
+                allowed=schema["properties"]["hypotheses"]["items"]["properties"]["family"]["enum"]
+                selected={**HYPOTHESIS_REPLY,"hypotheses":[row for row in HYPOTHESIS_REPLY["hypotheses"] if row["family"] in allowed]}
+            else:
+                selected=response
             self.send_json({"model":MODEL,"done":True,"done_reason":"stop","message":{"content":json.dumps(selected,ensure_ascii=False)},"prompt_eval_count":713,"eval_count":8 if "choice" in selected else 90})
         def log_message(self,*a):pass
     srv=ThreadingHTTPServer(("127.0.0.1",0),Handler)
