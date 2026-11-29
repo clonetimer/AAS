@@ -71,6 +71,7 @@ def run(cases_path, output_path, preflight_only=False):
             "id": case["id"],
             "document_sha256": extracted["document_sha256"],
             "candidate_count": len(extracted["candidates"]),
+            "actual_candidate_signatures": sorted([list(x) for x in actual_candidates]),
             "candidate_extraction_exact": extraction_exact,
             "attempted": False,
             "selection_status": None,
