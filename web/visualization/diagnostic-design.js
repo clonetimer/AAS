@@ -252,6 +252,9 @@ $('laggedSolverRun').addEventListener('click',async()=>{
     const selected=document.createElement('p');
     selected.textContent='不同场景 ID 验证：'+validation.validation_sequences+' 组；'+validation.selection_status+'；当前预测参考延迟 '+validation.selected_delay_samples+' 个采样点。';
     out.append(selected);
+    const shift=document.createElement('p');shift.className='dd-note';
+    shift.textContent='分布变化筛查：'+(validation.distribution_shift.drift_suspected?'检测到后半段预测误差持续增长，暂不支持延迟模型选择':'未触发后半段误差增长警报')+'；中位晚/早误差比 '+validation.distribution_shift.median_late_to_early_rmse_ratio.toFixed(3)+'。该规则是保守告警，不用于断言漂移成因。';
+    out.append(shift);
     const comparison=document.createElement('table');
     const head=document.createElement('thead'),headRow=document.createElement('tr');
     for(const label of ['延迟','自由递推 RMSE','相对零延迟改善','多重比较校正区间','结论']){
