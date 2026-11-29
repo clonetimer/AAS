@@ -290,6 +290,67 @@ $('laggedSolverRun').addEventListener('click',async()=>{
   }catch(e){if(epoch===laggedSolverEpoch)setStatus('laggedSolverStatus',e.message,true);}
   finally{button.disabled=false;}
 });
+let saturationSolverEpoch=0;
+function clearSaturationSolver(){
+  saturationSolverEpoch++;$('saturationSolverResults').replaceChildren();$('saturationSolverStatus').textContent='';
+}
+for(const id of ['saturationSolverFile','saturationSolverAuthorized','file']){
+  $(id).addEventListener('change',clearSaturationSolver);
+}
+$('saturationSolverRun').addEventListener('click',async()=>{
+  clearSaturationSolver();
+  const epoch=saturationSolverEpoch,button=$('saturationSolverRun'),file=$('saturationSolverFile').files[0];
+  if(!file||!file.size||file.size>2000000||!$('saturationSolverAuthorized').checked){
+    setStatus('saturationSolverStatus','请选择 2 MB 以内、已授权且不含最终留出的仿真扫频 JSON。',true);return;
+  }
+  button.disabled=true;setStatus('saturationSolverStatus','正在拟合双侧饱和模型并生成 ISGN 仿真银行…');
+  try{
+    const result=await api('/api/v2/diagnostic-design/saturation-solver',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:file});
+    if(epoch!==saturationSolverEpoch)return;
+    const out=$('saturationSolverResults'),receipt=result.solver_receipt,validation=receipt.validation_report;
+    const active=result.active_discovery,advice=active.advisory;
+    const summary=document.createElement('p');
+    summary.textContent='模型 '+receipt.model+'；训练升程/降程 '+receipt.training_direction_counts.INCREASING+'/'+receipt.training_direction_counts.DECREASING+' 组；粒子 '+receipt.particle_count+' 个。';
+    out.append(summary);
+    const fits=document.createElement('ul');
+    for(const row of receipt.fit_models){
+      const item=document.createElement('li');
+      if(row.structure_id==='saturated_candidate'){
+        item.textContent='双侧饱和候选：下限 '+row.median_lower_limit.toPrecision(5)+'；上限 '+row.median_upper_limit.toPrecision(5)+'；训练 RMSE '+row.median_train_rmse.toPrecision(5);
+      }else{
+        item.textContent='线性基线：训练 RMSE '+row.median_train_rmse.toPrecision(5);
+      }
+      fits.append(item);
+    }
+    out.append(fits);
+    const selected=document.createElement('p');
+    selected.textContent='独立验证：'+validation.validation_sequences+' 组；'+validation.selection_status+'；选择模型：'+validation.selected_model+'。';
+    out.append(selected);
+    const gain=document.createElement('p');
+    gain.textContent='相对线性基线的验证 RMSE 改善 '+(100*validation.median_relative_rmse_gain).toFixed(2)+'%；Bootstrap 区间 ['+(100*validation.relative_gain_confidence_interval[0]).toFixed(2)+'%, '+(100*validation.relative_gain_confidence_interval[1]).toFixed(2)+'%]。';
+    out.append(gain);
+    const direction=document.createElement('p');direction.className='dd-note';
+    direction.textContent='升/降程一致性：'+(validation.directional_consistency.directional_dependence_suspected?'发现方向相关差异，可能存在滞回或工况依赖，静态模型不作结论':'未触发方向依赖预警')+'；中位输出差 '+validation.directional_consistency.median_directional_output_difference.toPrecision(4)+'，判别门槛 '+validation.directional_consistency.threshold.toPrecision(4)+'。';
+    out.append(direction);
+    const coverage=document.createElement('p');coverage.className='dd-note';
+    coverage.textContent='验证区间覆盖：'+(validation.validation_coverage.passed?'低平台、线性区和高平台均有覆盖':'覆盖不足，不能确认双侧饱和')+'。验证数据没有参与拟合或 ISGN 后验。';
+    out.append(coverage);
+    const state=document.createElement('p');
+    state.textContent='ISGN 可辨识性：'+advice.identifiability_status+'；证据稳定性：'+advice.evidence_stability_status+'。';
+    out.append(state);
+    if(advice.next_experiment){
+      const next=document.createElement('p');next.textContent='建议下一项离线证据：'+advice.next_experiment.experiment_id+'；估计成本 '+advice.next_experiment.cost+'（仅建议，不执行）。';out.append(next);
+    }else{
+      const next=document.createElement('p');next.textContent='当前没有满足正信息增益和预算门槛的下一项实验建议。';out.append(next);
+    }
+    const note=document.createElement('p');note.className='dd-note';
+    note.textContent='机理与原文证据包摘要 '+receipt.hypothesis_bundle_sha256+'；训练数据摘要 '+receipt.solver_request_sha256+'；本次模型 Token 0。仅覆盖静态双侧硬饱和与中间线性区，不构成物理机理认证。';
+    out.append(note);
+    setStatus('saturationSolverStatus','饱和求解器与 ISGN 离线计算完成；本次模型 Token 0。');
+  }catch(e){if(epoch===saturationSolverEpoch)setStatus('saturationSolverStatus',e.message,true);}
+  finally{button.disabled=false;}
+});
 let hypothesisBusy=false,hypothesisEpoch=0;
 function clearHypotheses(){
   hypothesisEpoch++;$('hypothesisResults').replaceChildren();$('hypothesisResults').hidden=true;
