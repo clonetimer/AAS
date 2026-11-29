@@ -97,8 +97,9 @@ def test_review_and_replay_binding_rejects_invalid_requests(monkeypatch,tmp_path
 
 def test_failed_adapter_does_not_rank_one_family(monkeypatch,tmp_path):
     req=replay_request()
-    monkeypatch.setattr(c.portfolio,"build_active_request",lambda _:({},{
-        "request_sha256":"a"*64,
+    monkeypatch.setattr(c.portfolio,"build_active_request",lambda q:({},{
+        "request_sha256":c.planner.digest(q),
+        "source_evidence_sha256":c.planner.digest(q["source_evidence"]),
         "adapter_statuses":{"lagged_response":{"status":"READY"},"saturation":{"status":"ABSTAINED"}}}))
     def forbidden(*args,**kwargs):raise AssertionError("partial bank reached DOR")
     monkeypatch.setattr(c.discovery,"run_offline",forbidden)
@@ -125,6 +126,11 @@ def test_real_pinned_solver_uses_both_candidates_without_model(monkeypatch,tmp_p
     assert result["ranking_score"]["expected_structure_information_gain_bits"]>0
     assert result["portfolio_receipt"]["merge_report"]["family_prior_mass"]=={"lagged_response":.5,"saturation":.5}
     assert result["binding"]["candidate_to_family"]=={"H1":"lagged_response","H2":"saturation"}
+    review=c.plan(plan_request())
+    assert result["binding"]["source_document_sha256"]==review["binding"]["document_sha256"]
+    assert result["binding"]["source_evidence_sha256"]==c.planner.digest(review["source_evidence"])
+    assert result["binding"]["solver_source_evidence_sha256"]==result["portfolio_receipt"]["source_evidence_sha256"]
+    assert result["ranked_result_sha256"]==c.planner.digest(result["active_discovery"])
     assert not result["execution_authorized"] and not result["physical_truth_verified"]
 
 
@@ -146,3 +152,13 @@ def test_plan_http_auth_and_review_only(tmp_path):
         req=replay_request();req["operator_review_confirmed"]=False
         with pytest.raises(HTTPError) as invalid:post("/api/v2/diagnostic-design/competition-evidence",req)
         assert invalid.value.code==400
+
+
+def test_solver_receipt_mismatch_blocks_provider(monkeypatch,tmp_path):
+    req=replay_request()
+    monkeypatch.setattr(c.portfolio,"build_active_request",lambda q:({},{
+        "request_sha256":c.planner.digest(q),"source_evidence_sha256":"a"*64,
+        "adapter_statuses":{f:{"status":"READY"} for f in c.FAMILIES}}))
+    def forbidden(*args,**kwargs):raise AssertionError("unbound solver receipt reached provider")
+    monkeypatch.setattr(c.discovery,"run_offline",forbidden)
+    with pytest.raises(ValueError,match="回执"):c.run(tmp_path,req)

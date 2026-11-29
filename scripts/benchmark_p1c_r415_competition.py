@@ -34,12 +34,15 @@ def run(output):
     assert result["ranking_score"]["expected_structure_information_gain_bits"]>0
     assert result["portfolio_receipt"]["merge_report"]["family_prior_mass"]=={"lagged_response":.5,"saturation":.5}
     artifact={"schema":"AAS-P1C-R415-QUALIFICATION/1","scope":"AUTHORED_SYNTHETIC_SOFTWARE_QUALIFICATION",
-              "review":review,"result":result}
+              "review":review,"result":result,"coverage_audit":audit_frozen_cohorts()}
     path=Path(output);path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(artifact,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf-8")
+    print("R415_COVERAGE",json.dumps(artifact["coverage_audit"],ensure_ascii=False),flush=True)
     print("R415_SUMMARY",json.dumps({"candidate_ids":result["competition_candidate_ids"],
           "adapters":{k:v["status"] for k,v in result["portfolio_receipt"]["adapter_statuses"].items()},
           "particles":result["portfolio_receipt"]["merge_report"]["particle_count_after_compression"],
+          "cross_family_validation":result["portfolio_receipt"]["cross_family_validation"]["selection_status"],
+          "identifiability_status":result["active_discovery"]["advisory"]["identifiability_status"],
           "family_prior_mass":result["portfolio_receipt"]["merge_report"]["family_prior_mass"],
           "excluded_calibration":result["calibration_replays_excluded"],
           "prospective_experiments":len(result["prospective_experiment_ids"]),
@@ -50,6 +53,37 @@ def run(output):
           "llm_calls":result["generation_calls"],"tokens":result["input_tokens"]+result["output_tokens"],
           "execution_authorized":result["execution_authorized"]}),flush=True)
     return artifact
+
+def audit_frozen_cohorts():
+    # Measure coverage, not a new accuracy claim. No LLM, no solver call.
+    from scripts.benchmark_p1c_r414 import COHORTS
+    from scripts.benchmark_p1c_r413 import sig,gold
+    result={}
+    for name,path,protocol in COHORTS:
+        cohort=json.loads(Path(path).read_text(encoding="utf-8"))
+        if cohort["protocol"]!=protocol:raise ValueError("wrong corpus")
+        counts={"cases":0,"all_same_pair_competitors_preserved":0,
+                "review_required":0,"joint_solver_unavailable":0,"clarification":0,
+                "generation_calls":0,"numerical_provider_calls":0,"rows":[]}
+        for case in cohort["cases"]:
+            review=c.plan({"schema":c.PLAN_SCHEMA,"authorized":True,"model_focus":False,
+                           "document":case["document"],"metadata":case["metadata"]})
+            counts["cases"]+=1
+            candidates=review["competition_candidates"]
+            if candidates:
+                driver,response=candidates[0]["driver"]["name"],candidates[0]["response"]["name"]
+                expected={x for x in gold(case["gold"]["candidates"]) if x[1:]==(driver,response)}
+                if sig(candidates)!=expected:raise AssertionError("admitted competition dropped a candidate")
+                counts["all_same_pair_competitors_preserved"]+=1
+            counts[{"REVIEW_REQUIRED":"review_required","REVIEW_REQUIRED_NO_JOINT_SOLVER":"joint_solver_unavailable",
+                    "NEEDS_CLARIFICATION":"clarification"}[review["status"]]]+=1
+            counts["generation_calls"]+=review["generation_calls"]
+            counts["numerical_provider_calls"]+=review["numerical_provider_calls"]
+            counts["rows"].append({"id":case["id"],"status":review["status"],"reason":review["reason"],
+                                   "candidate_ids":review["competition_candidate_ids"]})
+        assert counts["generation_calls"]==counts["numerical_provider_calls"]==0
+        result[name]=counts
+    return result
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--output",required=True)

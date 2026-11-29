@@ -70,6 +70,7 @@ def plan(request):
     review=hypotheses.compile_advisory_plan(options)
     binding={"schema":PLAN_RESULT,"document_sha256":local["document_sha256"],
              "source_receipt_sha256":local.get("receipt_sha256"),
+             "source_evidence_sha256":planner.digest(local["source_evidence"]),
              "scope_sha256":local.get("scope_sha256"),"goal_sha256":planner.digest(goal),
              "candidate_pool_sha256":planner.digest(local["candidates"]),
              "competitors_sha256":planner.digest(options),
@@ -156,9 +157,15 @@ def run(root,request):
         raise ValueError("离线回放已改变；请重新审核数据和预算")
     numerical_request=_portfolio_request(review,replay)
     active,receipt=portfolio.build_active_request(numerical_request)
+    projected_sha=planner.digest(numerical_request["source_evidence"])
+    if (receipt.get("request_sha256")!=planner.digest(numerical_request)
+        or receipt.get("source_evidence_sha256")!=projected_sha):
+        raise ValueError("数值求解回执与审核请求或原文证据不一致")
     bound={"schema":RUN_RESULT,"review_binding_sha256":review["binding_sha256"],
            "replay_sha256":replay_sha,"solver_request_sha256":receipt["request_sha256"],
-           "source_evidence_sha256":review["binding"]["document_sha256"],
+           "source_document_sha256":review["binding"]["document_sha256"],
+           "source_evidence_sha256":review["binding"]["source_evidence_sha256"],
+           "solver_source_evidence_sha256":projected_sha,
            "competition_candidate_ids":review["competition_candidate_ids"],
            "candidate_to_family":{c["id"]:c["family"] for c in review["competition_candidates"]}}
     ready=all(receipt["adapter_statuses"].get(f,{}).get("status")=="READY" for f in FAMILIES)
@@ -199,5 +206,6 @@ def run(root,request):
                   active_discovery=actual,recommendation=recommended,provider_calls=1,
                   prospective_experiment_ids=[x["experiment_id"] for x in active["experiments"]],
                   calibration_replays_excluded=len(calibration),ranking_score=score,
-                  ranked_request_sha256=actual["request_sha256"])
+                  ranked_request_sha256=actual["request_sha256"],
+                  ranked_result_sha256=planner.digest(actual))
     return result
