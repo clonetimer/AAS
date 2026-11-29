@@ -17,7 +17,7 @@ from scripts.server import diagnostic_document_retrieval as retrieval
 from scripts.server import diagnostic_hypothesis_expansion as hypothesis
 from scripts.server import diagnostic_mechanism_planner as planner
 
-SCHEMA = "AAS-DOCUMENT-HYPOTHESIS-EXPANSION/1"
+SCHEMA = "AAS-DOCUMENT-HYPOTHESIS-EXPANSION/2"
 MAX_WINDOWS = 3
 MAX_RETRIEVED_BYTES = 4200
 MAX_SCOPE_CLAUSES = 16
@@ -32,7 +32,7 @@ DOCUMENT_SYSTEM = hypothesis.SYSTEM + "\n注意：m只包含局部检索片段�
 
 _SCOPE_CLAUSE = re.compile(
     r"仅|只在|仅在|除[^。！？；;\n]{1,100}外|禁止|不适用|不保证|未必|尚未|"
-    r"有条件|特定工况|不得|不能|not\b|unless\b|however\b|except\b|"
+    r"有条件|特定工况|不得|不能|不成立|并非|不随|不跟随|若|如果|除非|当[^。！？；;\n]{1,100}时|not\b|unless\b|however\b|except\b|"
     r"conditional\b|only\b|does not|not valid|not applicable",
     re.I,
 )
@@ -67,6 +67,8 @@ def _blocked(reason, document_sha256=None, *, evidence=None, retrieval_info=None
         "reason": reason,
         "document_sha256": document_sha256,
         "source_evidence": list(evidence or []),
+        "candidates": [], "questions": [],
+        "advisory_plan": hypothesis.compile_advisory_plan([]),
         "retrieval": dict(retrieval_info or {}),
         "generation_calls": 0,
         "usage": _zero_usage(),
@@ -445,6 +447,7 @@ def expand_document(payload, cloud_consent=False, *, use_cache=True):
             "retrieval": prepared["retrieval"],
             "candidates": candidates,
             "questions": questions,
+            "advisory_plan": hypothesis.compile_advisory_plan(candidates),
             "allowed_families": list(prepared["allowed_families"]),
             "document_bytes": prepared["document_bytes"],
             "context_bytes": prepared["context_bytes"],
