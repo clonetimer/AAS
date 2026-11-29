@@ -96,7 +96,7 @@
 </details>
 <details id="modelPortfolio" class="dd-result-note">
 <summary>联合比较动态滞后与饱和机理，并规划区分性证据（进阶）</summary>
-<p class="dd-note">将一阶 ARX 滞后模型与静态双侧饱和模型放入同一 ISGN 粒子库，只执行一次 DOR/ISGN 联合规划。两个候选必须使用相同输入/响应通道、训练场景、验证场景和校准回放。至少 8 组升/降程正常训练场景、8 组独立验证场景、2 组独立校准回放及 2 个未观测候选仿真实验。若某一模型不满足自身数据合同，会明确弃权，另一模型仍可独立进入规划。联合结果不是物理机理认证，也不会执行实验或修改冻结方案。</p>
+<p class="dd-note">将一阶 ARX 滞后模型与静态双侧饱和模型放入同一 ISGN 粒子库，只执行一次 DOR/ISGN 联合规划。两个候选必须使用相同输入/响应通道、训练场景、验证场景和校准回放。至少 8 组升/降程正常训练场景、8 组独立验证场景、2 组独立校准回放及 至少 2 个未观测候选仿真实验；建议提供快/慢升程和降程扫频，让静态饱和与动态滞后产生可比较的预测差异。若某一模型不满足自身数据合同，会明确弃权，另一模型仍可独立进入规划。联合结果不是物理机理认证，也不会执行实验或修改冻结方案。</p>
 <p class="dd-note"><a href="model-portfolio-synthetic-example.json" download>下载联合机理合成示例 JSON</a>（仅用于软件验证，不是设备数据）。</p>
 <label>两个候选机理与共享正常仿真数据 JSON<input id="modelPortfolioFile" type="file" accept=".json,application/json"></label>
 <label class="dd-check"><input id="modelPortfolioAuthorized" type="checkbox">我确认两个候选及共享数据均已授权，不含故障标签、最终留出或隐藏真值。</label>
