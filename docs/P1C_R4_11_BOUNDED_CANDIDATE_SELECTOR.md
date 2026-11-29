@@ -35,6 +35,13 @@ The R4.10 evidence-first test module now includes:
 
 The browser acceptance additionally exercises the selector route using a labelled synthetic Ollama fixture. This validates API/UI wiring, not live model quality. A real-model selector comparison remains pending.
 
+## Frozen real-model evaluation
+
+- Added `tests/p1c_r411_selector_cases.json`: eight authored synthetic cases, each with two source-grounded candidate mechanisms. Five require selecting one or more candidates; three require clarification rather than a guess.
+- Candidate-pool gold is separate from selected-set gold. Preflight verifies the local extractor against the complete candidate pool before any model call. Gold is never passed to the selector.
+- `scripts/benchmark_p1c_r411_selector.py` reports candidate-pool exactness, selection exactness, precision/recall, correct abstention, false selections, model calls, provider-reported input/output tokens, latency and unknown-usage cases.
+- `.github/workflows/p1c-r411-selector-real-model.yml` runs the frozen cohort with local Qwen2.5-1.5B, no cloud fallback and no retries. Real-model results are pending; no selector accuracy or token-saving percentage is claimed yet.
+
 ## Limits
 
 This is candidate relevance selection, not physical causal inference. A correct selector cannot repair a bad local candidate extractor. Candidate extraction remains narrow, template-based and conservative. Human review, independent expert adjudication and real-device validation are still required.
