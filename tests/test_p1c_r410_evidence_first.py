@@ -151,6 +151,11 @@ def test_directional_english_and_role_templates(document, family, driver, respon
     c = result["candidates"][0]
     assert (c["family"], c["driver"]["name"], c["response"]["name"], c["scope"]) == (
         family, driver, response, scope)
+    if family == "hysteresis":
+        # The role/direction clause and family cue are separate source clauses;
+        # both must remain bound to the candidate evidence receipt.
+        assert len(c["evidence"]) == 2
+        assert [row["id"] for row in c["evidence"]] == ["S1", "S2"]
 
 
 def test_unordered_pair_and_same_unit_alone_do_not_create_direction():
