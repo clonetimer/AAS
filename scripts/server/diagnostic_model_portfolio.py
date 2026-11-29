@@ -38,12 +38,13 @@ def _quantile(values,q):
     if lo==hi:return float(ordered[lo])
     return float(ordered[lo]+(ordered[hi]-ordered[lo])*(pos-lo))
 
-def _bootstrap_interval(values,seed):
+def _bootstrap_interval(values,seed,alpha=.05):
+    if not values:raise ValueError("跨模型配对验证样本为空")
     rng=random.Random(seed);samples=[]
     for _ in range(BOOTSTRAP_REPLICATES):
         draw=[values[rng.randrange(len(values))] for _ in values]
         samples.append(sum(draw)/len(draw))
-    return [_quantile(samples,.025),_quantile(samples,.975)]
+    return [_quantile(samples,alpha/2),_quantile(samples,1-alpha/2)]
 
 def _validate_top(req):
     _keys(req,("schema","authorized","source","truth_quarantine","source_evidence","hypotheses",
@@ -203,50 +204,81 @@ def _cross_family_validation(adapter_receipts,adapter_statuses):
                 candidate_eligibility[name]=(report["selection_status"]=="SUPPORTED_SATURATION_PREDICTIVE_GAIN"
                     and report["validation_coverage"]["passed"]
                     and not report["directional_consistency"]["directional_dependence_suspected"])
-    baselines=[m for m in models if m.endswith("__delay_0") or m=="saturation__affine_reference"]
-    if not baselines:raise ValueError("联合验证缺少零延迟或线性参考模型")
+    if not models:raise ValueError("联合验证没有可比较的模型")
     scenario_ids=sorted(next(iter(scenario_sets.values())))
-    if any(scenario_sets[m]!=set(scenario_ids) for m in models):
+    if not scenario_ids or any(scenario_sets[m]!=set(scenario_ids) for m in models):
         raise ValueError("不同机理模型的验证场景 ID 不一致，拒绝跨模型排名")
-    baseline={sid:min(models[m][sid] for m in baselines) for sid in scenario_ids}
     candidates=[]
-    for model,eligible in candidate_eligibility.items():
-        gains=[(baseline[sid]-models[model][sid])/max(baseline[sid],1e-9) for sid in scenario_ids]
-        interval=_bootstrap_interval(gains,20261129+sum(ord(c) for c in model))
-        mean_gain=sum(gains)/len(gains)
-        status=("SUPPORTED_VS_COMMON_BASELINE" if interval[0]>MIN_PRACTICAL_GAIN
-            else ("NO_PRACTICAL_GAIN" if interval[1]<=MIN_PRACTICAL_GAIN else "INCONCLUSIVE"))
-        if not eligible:status="WITHIN_FAMILY_GATE_NOT_MET"
+    for model,eligible in sorted(candidate_eligibility.items()):
+        values=[models[model][sid] for sid in scenario_ids]
         candidates.append({"model":model,"family":families[model],
-            "median_validation_rmse":median(models[model][sid] for sid in scenario_ids),
-            "mean_relative_gain_vs_best_baseline":mean_gain,
-            "bootstrap_95_interval":interval,"within_family_gate_passed":eligible,
-            "status":status,"per_episode_rmse":[{"scenario_id":sid,"rmse":models[model][sid],
-                "best_baseline_rmse":baseline[sid],"relative_gain":gains[i]} for i,sid in enumerate(scenario_ids)]})
-    supported=[x for x in candidates if x["status"]=="SUPPORTED_VS_COMMON_BASELINE"]
-    selected=None;selection_status="NO_CANDIDATE_BEATS_COMMON_BASELINE";winner_separation=None
-    if len(supported)==1:
-        selected=supported[0]["model"];selection_status="ONE_CANDIDATE_BEATS_COMMON_BASELINE"
-    elif len(supported)>1:
-        ranked=sorted(supported,key=lambda x:x["median_validation_rmse"])
-        top,runner=ranked[0],ranked[1]
-        paired=[(runner["per_episode_rmse"][i]["rmse"]-top["per_episode_rmse"][i]["rmse"])
-            /max(runner["per_episode_rmse"][i]["rmse"],1e-9) for i in range(len(scenario_ids))]
-        winner_separation=_bootstrap_interval(paired,20261130)
-        if winner_separation[0]>MIN_PRACTICAL_GAIN:
-            selected=top["model"];selection_status="CROSS_FAMILY_WINNER_SEPARATED"
+            "median_validation_rmse":median(values),
+            "mean_validation_rmse":sum(values)/len(values),
+            "within_family_gate_passed":eligible,
+            "status":"PASSES_WITHIN_FAMILY_GATE" if eligible else "WITHIN_FAMILY_GATE_NOT_MET",
+            "per_episode_rmse":[{"scenario_id":sid,"rmse":models[model][sid]} for sid in scenario_ids]})
+    eligible_models=sorted(model for model,eligible in candidate_eligibility.items() if eligible)
+    pair_count=len(eligible_models)*(len(eligible_models)-1)//2
+    family_alpha=.05/max(1,pair_count)
+    pairwise=[];wins={model:0 for model in eligible_models}
+    for i,left in enumerate(eligible_models):
+        for right in eligible_models[i+1:]:
+            left_gain=[(models[right][sid]-models[left][sid])/max(models[right][sid],1e-9) for sid in scenario_ids]
+            right_gain=[(models[left][sid]-models[right][sid])/max(models[left][sid],1e-9) for sid in scenario_ids]
+            seed=20261130+sum(ord(c) for c in left+"|"+right)
+            left_ci=_bootstrap_interval(left_gain,seed,family_alpha)
+            right_ci=_bootstrap_interval(right_gain,seed+1,family_alpha)
+            left_wins=left_ci[0]>MIN_PRACTICAL_GAIN
+            right_wins=right_ci[0]>MIN_PRACTICAL_GAIN
+            if left_wins and right_wins:
+                raise ValueError("配对比较同时支持两个相反方向的模型优势，数值合同异常")
+            if left_wins:wins[left]+=1
+            if right_wins:wins[right]+=1
+            pairwise.append({"model_a":left,"model_b":right,
+                "mean_relative_gain_a_vs_b":sum(left_gain)/len(left_gain),
+                "a_vs_b_familywise_interval":left_ci,"a_beats_b":left_wins,
+                "mean_relative_gain_b_vs_a":sum(right_gain)/len(right_gain),
+                "b_vs_a_familywise_interval":right_ci,"b_beats_a":right_wins,
+                "scenario_count":len(scenario_ids)})
+    selected=None
+    if not eligible_models:
+        selection_status="NO_CANDIDATE_PASSES_WITHIN_FAMILY_GATES"
+    elif len(eligible_models)==1:
+        selection_status="ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES_NOT_CROSS_FAMILY_IDENTIFIED"
+    else:
+        dominant=[model for model in eligible_models if wins[model]==len(eligible_models)-1]
+        if len(dominant)==1:
+            selected=dominant[0];selection_status="CROSS_FAMILY_WINNER_SEPARATED"
         else:
             selection_status="MULTIPLE_CANDIDATES_NOT_DISCRIMINATED"
-    return {"protocol":"PAIRED_SCENARIO_CROSS_FAMILY_MODEL_COMPARISON/1",
+    for row in candidates:
+        if row["within_family_gate_passed"]:
+            row["pairwise_wins"]=wins[row["model"]]
+            row["pairwise_rivals"]=max(0,len(eligible_models)-1)
+            row["status"]="CROSS_FAMILY_WINNER" if row["model"]==selected else (
+                "PASSES_WITHIN_FAMILY_ONLY" if len(eligible_models)==1 else "NOT_SEPARATED_FROM_ALL_RIVALS")
+        else:
+            row["pairwise_wins"]=0;row["pairwise_rivals"]=max(0,len(eligible_models)-1)
+    return {"protocol":"PAIRED_SCENARIO_CROSS_FAMILY_MODEL_COMPARISON/2",
         "scenario_ids":scenario_ids,"validation_scenarios":len(scenario_ids),
         "same_scenarios_for_all_models":True,"scenario_independence_verified":False,
         "validation_used_for_fitting":False,"validation_used_as_isgn_observation":False,
-        "baseline_definition":"Per-scenario minimum RMSE of the available zero-delay ARX and affine static reference models; conservative reference envelope, not a fitted candidate model.",
+        "within_family_baseline_policy":"Each adapter applies its own pre-registered baseline and acceptance gate before cross-family comparison.",
+        "cross_family_policy":"Direct paired per-scenario RMSE comparison among candidates that pass their own family gates; no validation-selected oracle baseline.",
         "minimum_practical_relative_gain":MIN_PRACTICAL_GAIN,
         "bootstrap_replicates":BOOTSTRAP_REPLICATES,
-        "candidates":candidates,"selected_model":selected,
-        "selection_status":selection_status,"winner_separation_95_interval":winner_separation,
+        "pairwise_comparison_count":pair_count,
+        "familywise_alpha":.05,
+        "per_pair_alpha":family_alpha,
+        "multiple_comparison_method":"BONFERRONI_OVER_UNORDERED_ELIGIBLE_MODEL_PAIRS",
+        "eligible_candidate_models":eligible_models,
+        "candidate_gate_results":candidates,
+        "pairwise_comparisons":pairwise,
+        "pairwise_win_counts":wins,
+        "selected_model":selected,"selection_status":selection_status,
+        "cross_family_identified":selected is not None,
         "adapter_statuses":adapter_statuses,"physical_mechanism_certified":False}
+
 
 def build_active_request(req):
     by_family=_validate_top(req)
