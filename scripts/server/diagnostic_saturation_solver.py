@@ -112,8 +112,10 @@ def _validate(req):
     _id(h["id"])
     if h["family"]!="saturation" or h["support_status"] not in ("TEXT_SUPPORTED","HYPOTHESIS_ONLY") or h["scope"] not in ("all","conditional","unknown"):
         raise ValueError("当前求解器只接受待审核的饱和响应机理候选")
-    if "input_range" not in h["assumption_codes"] or "saturation_plateau" not in h["signal_codes"]:
-        raise ValueError("饱和候选必须声明 input_range 与 saturation_plateau")
+    if not isinstance(h["assumption_codes"],list) or len(set(h["assumption_codes"]))!=len(h["assumption_codes"]) or "input_range" not in h["assumption_codes"] or any(x not in ("input_range","normal_only","unknown") for x in h["assumption_codes"]):
+        raise ValueError("饱和候选必须以有效列表声明 input_range 假设")
+    if not isinstance(h["signal_codes"],list) or len(set(h["signal_codes"]))!=len(h["signal_codes"]) or "saturation_plateau" not in h["signal_codes"] or any(x not in ("saturation_plateau","unknown") for x in h["signal_codes"]):
+        raise ValueError("饱和候选必须以有效列表声明 saturation_plateau 信号")
     if h["contradictions"]!=[] or h.get("proposal_is_evidence",False) is not False or h.get("execution_authorized",False) is not False:
         raise ValueError("存在原文冲突的候选不能进入求解器，机理候选也不是证据或执行授权")
     if h.get("simulator_contract") is not None:
