@@ -89,6 +89,8 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#modelPortfolioResults")).to_contain_text("lagged_response")
             expect(f.locator("#modelPortfolioResults")).to_contain_text("saturation")
             expect(f.locator("#modelPortfolioResults")).to_contain_text("同一批验证场景")
+            expect(f.locator("#modelPortfolioResults")).to_contain_text("Bonferroni 校正")
+            expect(f.locator("#modelPortfolioResults")).to_contain_text("目前没有足够证据确认跨机理优胜者")
             expect(f.locator("#modelPortfolioResults")).to_contain_text("not that no globally useful experiment exists")
             expect(f.locator("#modelPortfolioStatus")).to_contain_text("模型 Token 0")
             assert len(calls)==calls_before_portfolio
