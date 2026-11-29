@@ -49,3 +49,13 @@ def test_evaluator_truth_never_enters_solver_request():
     assert "parameter_drift_in_validation" not in serialized
     assert "evaluator_truth" not in serialized
     assert evaluator["true_delay_samples"]==1
+
+
+def test_robustness_matrix_uses_two_disjoint_calibration_interventions():
+    request,_,_=report("clean_dt_0p1")
+    calibrations=[x for x in request["experiments"] if "observed_output" in x]
+    assert len(calibrations)==2
+    ids={x["scenario_id"] for x in calibrations}
+    train={x["scenario_id"] for x in request["training_sequences"]}
+    validation={x["scenario_id"] for x in request["validation_sequences"]}
+    assert len(ids)==2 and not ids&train and not ids&validation
