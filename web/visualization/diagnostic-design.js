@@ -386,24 +386,45 @@ $('modelPortfolioRun').addEventListener('click',async()=>{
     out.append(compression);
     const cross=receipt.cross_family_validation;
     const selected=document.createElement('p');
-    selected.textContent='跨机理验证结论：'+cross.selection_status+'；'+(cross.selected_model?'当前预测优胜候选 '+cross.selected_model:'暂不选择唯一机理，保留候选竞争')+'。';
+    selected.textContent='跨机理验证结论：'+cross.selection_status+'；'+(cross.selected_model?'已通过自身门槛并在所有有效竞争模型中取得统计区分优势：'+cross.selected_model:'目前没有足够证据确认跨机理优胜者，保留候选竞争')+'。';
     out.append(selected);
+    const policy=document.createElement('p');policy.className='dd-note';
+    policy.textContent='每种机理先与自身预注册基线比较；只有通过本族门槛的候选才进入跨机理配对比较。跨机理不再使用验证集逐场景挑选“最佳基线”，而是在完全相同的场景上直接比较候选 RMSE，并对全部候选模型对进行 Bonferroni 校正。';
+    out.append(policy);
     const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');
-    for(const label of ['候选模型','验证 RMSE 中位数','相对共同基线改善','95% Bootstrap 区间','结论']){
+    for(const label of ['候选模型','验证 RMSE 中位数','本族门槛','配对胜场','状态']){
       const th=document.createElement('th');th.textContent=label;hr.append(th);
     }
     thead.append(hr);table.append(thead);
     const body=document.createElement('tbody');
-    for(const row of cross.candidates){
+    for(const row of cross.candidate_gate_results){
       const tr=document.createElement('tr');
       const values=[row.model,row.median_validation_rmse.toPrecision(5),
-        (100*row.mean_relative_gain_vs_best_baseline).toFixed(2)+'%',
-        '['+(100*row.bootstrap_95_interval[0]).toFixed(2)+'%, '+(100*row.bootstrap_95_interval[1]).toFixed(2)+'%]',
-        row.status];
+        row.within_family_gate_passed?'通过':'未通过',
+        row.pairwise_wins+'/'+row.pairwise_rivals,row.status];
       for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
       body.append(tr);
     }
     table.append(body);out.append(table);
+    if(cross.pairwise_comparisons.length){
+      const pairTable=document.createElement('table'),pairHead=document.createElement('thead'),pairRow=document.createElement('tr');
+      for(const label of ['模型 A / 模型 B','A 相对 B 改善','家族校正区间','判定']){
+        const th=document.createElement('th');th.textContent=label;pairRow.append(th);
+      }
+      pairHead.append(pairRow);pairTable.append(pairHead);
+      const pairBody=document.createElement('tbody');
+      for(const pair of cross.pairwise_comparisons){
+        const tr=document.createElement('tr'),ci=pair.a_vs_b_familywise_interval;
+        const verdict=pair.a_beats_b?pair.model_a+' 胜出':(pair.b_beats_a?pair.model_b+' 胜出':'未区分');
+        const values=[pair.model_a+' / '+pair.model_b,
+          (100*pair.mean_relative_gain_a_vs_b).toFixed(2)+'%',
+          '['+(100*ci[0]).toFixed(2)+'%, '+(100*ci[1]).toFixed(2)+'%]',
+          verdict];
+        for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+        pairBody.append(tr);
+      }
+      pairTable.append(pairBody);out.append(pairTable);
+    }
     const entropy=document.createElement('p');
     entropy.textContent='联合结构熵：'+active.initial_entropy_bits.toFixed(4)+' → '+active.posterior_entropy_bits.toFixed(4)+' bits；ISGN 可辨识性：'+advice.identifiability_status+'；证据稳定性：'+advice.evidence_stability_status+'。';
     out.append(entropy);
