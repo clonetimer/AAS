@@ -139,3 +139,13 @@ def test_portfolio_receipt_is_deterministic_for_fixed_simulation_inputs():
     _,second=portfolio.build_active_request(fixture())
     assert first["cross_family_validation"]==second["cross_family_validation"]
     assert first["merge_report"]==second["merge_report"]
+
+
+def test_sweep_direction_mismatch_abstains_only_the_static_saturation_adapter():
+    request=fixture()
+    request["validation_sequences"][0]["sweep_direction"]="DECREASING"
+    active,receipt=portfolio.build_active_request(request)
+    assert receipt["adapter_statuses"]["saturation"]["status"]=="ABSTAINED"
+    assert receipt["adapter_statuses"]["lagged_response"]["status"]=="READY"
+    assert "unavailable_saturation" in active["unresolved_candidate_structures"]
+    discovery.validate_request(active)
