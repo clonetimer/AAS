@@ -106,6 +106,8 @@ def schema_for_families(allowed):
     })
 
 def _validate(raw,meta,ev,ch,allowed_families=FAMILIES):
+    allowed_assumptions={code for family in allowed_families for code in CONTRACTS[family]["assumptions"]}
+    allowed_signals={code for family in allowed_families for code in FAMILY_SIGNALS[family]}
     if not isinstance(raw,dict) or set(raw)!={"hypotheses","questions"}:raise ValueError("候选机理输出结构无效")
     rows,questions=raw["hypotheses"],raw["questions"]
     if not isinstance(rows,list) or len(rows)>3 or not isinstance(questions,list) or len(questions)>3 or any(not isinstance(x,str) or x not in QUESTIONS for x in questions) or len(set(questions))!=len(questions):
@@ -126,8 +128,8 @@ def _validate(raw,meta,ev,ch,allowed_families=FAMILIES):
         if not isinstance(contradictions,list) or len(contradictions)>4 or any(not isinstance(x,str) or x not in ev for x in contradictions) or len(set(contradictions))!=len(contradictions):raise ValueError("候选机理冲突证据引用无效")
         if support=="TEXT_SUPPORTED" and (not evidence or contradictions):raise ValueError("有原文支持的候选必须有正向证据且不能隐藏冲突")
         if support=="CONTRADICTED" and not contradictions:raise ValueError("被原文否定的候选必须引用冲突证据")
-        if not isinstance(row["assumption_codes"],list) or any(not isinstance(x,str) or x not in ASSUMPTIONS for x in row["assumption_codes"]) or len(set(row["assumption_codes"]))!=len(row["assumption_codes"]):raise ValueError("候选假设代码无效")
-        if not isinstance(row["signal_codes"],list) or any(not isinstance(x,str) or x not in SIGNALS for x in row["signal_codes"]) or len(set(row["signal_codes"]))!=len(row["signal_codes"]):raise ValueError("候选可区分信号代码无效")
+        if not isinstance(row["assumption_codes"],list) or any(not isinstance(x,str) or x not in allowed_assumptions for x in row["assumption_codes"]) or len(set(row["assumption_codes"]))!=len(row["assumption_codes"]):raise ValueError("候选假设代码无效")
+        if not isinstance(row["signal_codes"],list) or any(not isinstance(x,str) or x not in allowed_signals for x in row["signal_codes"]) or len(set(row["signal_codes"]))!=len(row["signal_codes"]):raise ValueError("候选可区分信号代码无效")
         contract=CONTRACTS[family]
         if not set(contract["assumptions"]).issubset(row["assumption_codes"]):raise ValueError("候选缺少结构族必需的物理假设")
         if family=="lagged_response" and scope!="lagged":raise ValueError("动态滞后候选必须标记 lagged")
