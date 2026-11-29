@@ -156,6 +156,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("下一步诊断任务（本机规划，新增模型 Token 0）")
             expect(f.locator("#hypothesisResults")).to_contain_text("本次输入 0 Token")
             assert len(calls)==2
+            f.locator("#documentRetrieval summary").click()
             ambiguous_doc="rw_speed 增大时 rw_temp 近似线性增加。\\n\\nrw_speed 到 rw_temp 的响应存在双侧饱和平台。"
             f.locator("#documentText").fill(ambiguous_doc)
             f.locator("#goal").fill("调查设备异常")
@@ -166,6 +167,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("选中候选：H2")
             expect(f.locator("#hypothesisResults")).to_contain_text("输出 9 Token")
             assert len(calls)==3
+            f.locator("#documentRetrieval summary").click()
             f.locator("#goal").fill(m["goal"])
             f.locator("#documentText").fill(source)
             f.locator("#mechanism").fill(m["mechanism"])
