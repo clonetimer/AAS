@@ -10,6 +10,9 @@ on:
       - 'scripts/server/diagnostic_hypothesis_expansion.py'
       - 'scripts/server/diagnostic_mechanism_planner.py'
       - 'tests/p1c_r411_selector_cases.json'
+      - 'tests/test_p1c_r410_evidence_first.py'
+      - 'tests/diagnostic_mechanism_planner_browser.py'
+      - 'docs/P1C_R4_11_BOUNDED_CANDIDATE_SELECTOR.md'
       - '.github/workflows/p1c-r411-selector-real-model.yml'
 permissions:
   contents: read
