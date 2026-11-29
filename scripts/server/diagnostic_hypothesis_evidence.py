@@ -142,7 +142,9 @@ def analyze(payload):
         contexts.append((clause, [span["id"]]))
         # If a family cue and explicit channel mapping are split by a
         # semicolon/adjacent sentence, combine only the immediate neighbor.
-        if not _families(clause) or len(_mentions(clause, channels)) < 2:
+        family_present = bool(_families(clause))
+        channel_pair_present = len(_mentions(clause, channels)) >= 2
+        if family_present != channel_pair_present:
             for neighbor_index in (index - 1, index + 1):
                 if not 0 <= neighbor_index < len(clauses):
                     continue
