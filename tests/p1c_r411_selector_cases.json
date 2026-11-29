@@ -39,7 +39,19 @@
             "response": "outlet_pressure"
           }
         ],
-        "clarify": false
+        "clarify": false,
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_cmd",
+            "response": "valve_pos"
+          }
+        ]
       }
     },
     {
@@ -79,7 +91,19 @@
             "response": "radiator_temp"
           }
         ],
-        "clarify": false
+        "clarify": false,
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "heater_power",
+            "response": "radiator_temp"
+          },
+          {
+            "family": "saturation",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          }
+        ]
       }
     },
     {
@@ -119,7 +143,19 @@
             "response": "wheel_speed"
           }
         ],
-        "clarify": false
+        "clarify": false,
+        "candidates": [
+          {
+            "family": "tracking_difference",
+            "driver": "wheel_cmd",
+            "response": "wheel_speed"
+          },
+          {
+            "family": "hysteresis",
+            "driver": "drive_current",
+            "response": "shaft_pos"
+          }
+        ]
       }
     },
     {
@@ -159,7 +195,19 @@
             "response": "shaft_pos"
           }
         ],
-        "clarify": false
+        "clarify": false,
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "drive_current",
+            "response": "shaft_pos"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_cmd",
+            "response": "valve_pos"
+          }
+        ]
       }
     },
     {
@@ -193,7 +241,19 @@
       "document": "pump_speed 增大时 outlet_pressure 近似线性增加。\n\nvalve_cmd 到 valve_pos 的响应出现双侧饱和平台。",
       "gold": {
         "selected": [],
-        "clarify": true
+        "clarify": true,
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_cmd",
+            "response": "valve_pos"
+          }
+        ]
       }
     },
     {
@@ -227,7 +287,19 @@
       "document": "heater_power 增大时 radiator_temp 近似线性增加。\n\npump_speed 增大时 outlet_pressure 近似线性增加。",
       "gold": {
         "selected": [],
-        "clarify": true
+        "clarify": true,
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "heater_power",
+            "response": "radiator_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          }
+        ]
       }
     },
     {
@@ -272,7 +344,19 @@
             "response": "outlet_pressure"
           }
         ],
-        "clarify": false
+        "clarify": false,
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "heater_power",
+            "response": "radiator_temp"
+          },
+          {
+            "family": "saturation",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          }
+        ]
       }
     },
     {
@@ -306,7 +390,19 @@
       "document": "wheel_speed 跟踪 wheel_cmd。\n\nvalve_cmd 到 valve_pos 的响应出现双侧饱和平台。",
       "gold": {
         "selected": [],
-        "clarify": true
+        "clarify": true,
+        "candidates": [
+          {
+            "family": "tracking_difference",
+            "driver": "wheel_cmd",
+            "response": "wheel_speed"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_cmd",
+            "response": "valve_pos"
+          }
+        ]
       }
     }
   ]
