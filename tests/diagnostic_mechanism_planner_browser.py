@@ -8,6 +8,13 @@ from tests.test_diagnostic_design_p1b import relation_csv
 from tests.test_diagnostic_design_p1 import require_runtime
 from tests.diagnostic_design_http_fixture import design_http_server
 
+
+def set_details_open(details, opened):
+    """Set a disclosure panel to a known state instead of blindly toggling it."""
+    if details.evaluate("(node) => node.open") != opened:
+        details.locator("summary").click()
+    assert details.evaluate("(node) => node.open") is opened
+
 @pytest.mark.parametrize('strategy',['legacy','retrieval'])
 def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
     require_runtime()
@@ -27,7 +34,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         m=metadata()
         for field in ("equipment","goal","mechanism"):f.locator("#"+field).fill(m[field])
         if strategy=="retrieval":
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), true)
             source="设备介绍。\n\nrw_temp 随 rw_speed 近似线性变化。\n\n仅在正常工况适用。"
             f.locator("#documentText").fill(source)
             f.locator("#goal").fill("rw_temp rw_speed")
@@ -39,13 +46,13 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             assert not calls
             f.locator("#goal").fill(m["goal"])
             expect(f.locator("#documentResults")).to_be_empty()
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), false)
         f.locator("#contextColumn").select_option("mode")
         f.get_by_label("选择 rw_speed",exact=True).check();f.get_by_label("rw_speed 单位",exact=True).fill("rpm")
         f.get_by_label("选择 rw_temp",exact=True).check();f.get_by_label("rw_temp 单位",exact=True).fill("°C")
         f.locator("#observable").check();f.locator("#embargo").fill("2")
         if strategy=="retrieval":
-            f.locator("#activeDiscovery summary").click()
+            set_details_open(f.locator("#activeDiscovery"), true)
             example=Path(__file__).resolve().parents[1]/"web/visualization/active-discovery-synthetic-example.json"
             f.locator("#activeDiscoveryFile").set_input_files(str(example))
             f.locator("#activeDiscoveryAuthorized").check()
@@ -54,8 +61,8 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#activeDiscoveryResults")).to_contain_text("strong")
             expect(f.locator("#activeDiscoveryStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
-            f.locator("#activeDiscovery summary").click()
-            f.locator("#laggedSolver summary").click()
+            set_details_open(f.locator("#activeDiscovery"), false)
+            set_details_open(f.locator("#laggedSolver"), true)
             lagged=Path(__file__).resolve().parents[1]/"web/visualization/lagged-solver-synthetic-example.json"
             f.locator("#laggedSolverFile").set_input_files(str(lagged))
             f.locator("#laggedSolverAuthorized").check()
@@ -67,8 +74,8 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#laggedSolverResults")).to_contain_text("PROVISIONAL_PREDICTIVE_GAIN_SMALL_N")
             expect(f.locator("#laggedSolverStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
-            f.locator("#laggedSolver summary").click()
-            f.locator("#saturationSolver summary").click()
+            set_details_open(f.locator("#laggedSolver"), false)
+            set_details_open(f.locator("#saturationSolver"), true)
             saturation=Path(__file__).resolve().parents[1]/"web/visualization/saturation-solver-synthetic-example.json"
             f.locator("#saturationSolverFile").set_input_files(str(saturation))
             f.locator("#saturationSolverAuthorized").check()
@@ -78,8 +85,8 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#saturationSolverResults")).to_contain_text("SUPPORTED_SATURATION_PREDICTIVE_GAIN")
             expect(f.locator("#saturationSolverStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
-            f.locator("#saturationSolver summary").click()
-            f.locator("#modelPortfolio summary").click()
+            set_details_open(f.locator("#saturationSolver"), false)
+            set_details_open(f.locator("#modelPortfolio"), true)
             portfolio_file=Path(__file__).resolve().parents[1]/"web/visualization/model-portfolio-synthetic-example.json"
             f.locator("#modelPortfolioFile").set_input_files(str(portfolio_file))
             f.locator("#modelPortfolioAuthorized").check()
@@ -94,9 +101,9 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#modelPortfolioResults")).to_contain_text("not that no globally useful experiment exists")
             expect(f.locator("#modelPortfolioStatus")).to_contain_text("模型 Token 0")
             assert len(calls)==calls_before_portfolio
-            f.locator("#modelPortfolio summary").click()
+            set_details_open(f.locator("#modelPortfolio"), false)
         if strategy=="retrieval":
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), true)
             f.locator("#documentText").fill("背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。")
             f.locator("#documentAuthorized").check()
             f.locator("#documentPlan").click()
@@ -118,7 +125,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
             f.locator("#mechanism").fill("")
             f.get_by_role("button",name="将此原文填入机理说明（仍需审核）").click()
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), false)
             assert not calls
         expect(f.locator("#plannerAsk")).to_be_enabled(timeout=15000)
         f.locator("#plannerAsk").click();expect(f.locator("#plannerResults")).to_be_visible(timeout=15000)
@@ -127,7 +134,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         if strategy=="retrieval":
             panel=f.locator("#plannerTaskPlan")
             expect(panel).to_be_visible()
-            panel.locator("summary").click()
+            set_details_open(panel, True)
             expect(panel).to_contain_text("rw_speed → rw_temp")
             expect(panel).to_contain_text("原文依据")
             expect(panel).to_contain_text("不会自动复测")
@@ -156,7 +163,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("下一步诊断任务（本机规划，新增模型 Token 0）")
             expect(f.locator("#hypothesisResults")).to_contain_text("本次输入 0 Token")
             assert len(calls)==2
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), true)
             ambiguous_doc="rw_speed 增大时 rw_temp 近似线性增加。\\n\\nrw_speed 到 rw_temp 的响应存在双侧饱和平台。"
             f.locator("#documentText").fill(ambiguous_doc)
             f.locator("#goal").fill("调查设备异常")
@@ -167,7 +174,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("选中候选：H2")
             expect(f.locator("#hypothesisResults")).to_contain_text("输出 9 Token")
             assert len(calls)==3
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), false)
             f.locator("#goal").fill(m["goal"])
             f.locator("#documentText").fill(source)
             f.locator("#mechanism").fill(m["mechanism"])
@@ -185,13 +192,13 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         expect(f.locator("#plannerTaskPlan")).to_have_count(0)
         f.locator("#goal").fill(m["goal"])
         if strategy=="retrieval":
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), true)
             f.locator("#documentText").fill(source)
             f.locator("#documentPlan").click()
             expect(f.locator("#documentStatus")).to_contain_text("已提取 1 条待审核关系")
             f.locator("#mechanism").fill("")
             f.get_by_role("button",name="将此原文填入机理说明（仍需审核）").click()
-            f.locator("#documentRetrieval summary").click()
+            set_details_open(f.locator("#documentRetrieval"), false)
         f.locator("#plannerAsk").click();expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
         f.get_by_role("button",name="采用此建议（仍需确认）").click()
         f.locator("#relationConfirmed").check()
