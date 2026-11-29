@@ -37,6 +37,19 @@ def _attempt(cfg, identity, messages, schema, meta, evidence, channels, allowed)
         "validation_error": error,
         "candidate_families": [row["family"] for row in candidates],
         "candidate_count": len(candidates),
+        "candidate_evidence_sha256": [
+            {
+                "evidence": [
+                    {"id": row["id"], "sha256": __import__("hashlib").sha256(evidence[row["id"]].encode("utf-8")).hexdigest()}
+                    for row in candidate["evidence"]
+                ],
+                "contradictions": [
+                    {"id": row["id"], "sha256": __import__("hashlib").sha256(evidence[row["id"]].encode("utf-8")).hexdigest()}
+                    for row in candidate["contradictions"]
+                ],
+            }
+            for candidate in candidates
+        ],
         "questions": questions,
         "usage": usage,
         "prompt_bytes": len(messages[1]["content"].encode("utf-8")),
@@ -74,7 +87,7 @@ def run(input_path, output_path, allow_cloud=False):
     for match in document_hypothesis.document_planner.CLAUSE.finditer(payload["document"]):
         clause = match.group()
         if clause.strip():
-            full_evidence["S" + str(len(full_evidence) + 1)] = clause
+            full_evidence["F" + str(len(full_evidence) + 1)] = clause
     full_payload = {
         "e": full_meta["equipment"],
         "g": full_meta["goal"],
