@@ -152,6 +152,9 @@ def test_document_expansion_uses_one_bounded_call_and_caches(monkeypatch):
     assert first["candidates"][0]["evidence"][0]["sha256"]
     assert first["candidates"][0]["contradictions"][0]["source_type"]
     assert first["receipt_sha256"]
+    assert first["advisory_plan"]["generation_calls"] == 0
+    assert first["advisory_plan"]["unresolved"][0]["reason"] == "CONFLICT_REVIEW_REQUIRED"
+    assert not any(task["kind"] == "prepare_offline_solver_inputs" for task in first["advisory_plan"]["tasks"])
     assert first["proposal_is_evidence"] is False
     assert first["semantic_truth_verified"] is False
     assert first["execution_authorized"] is False
