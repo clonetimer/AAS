@@ -271,6 +271,7 @@ def build_active_request(req):
         "hypothesis_space_coverage_complete":False,
         "execution_authorized":False,"physical_truth_verified":False,
         "diagnosis_claim_allowed":False,
+        "planning_scope_note":"DOR ranks experiments only over structures represented in this bounded particle bank; unresolved candidate structures are not simulated. No positive next experiment means no positive information gain was found within this modeled set, not that no globally useful experiment exists.",
         "llm_generation_calls":0,"llm_input_tokens":0,"llm_output_tokens":0}
     return active,receipt
 
@@ -278,6 +279,7 @@ def run_solver(root,req):
     active,receipt=build_active_request(req)
     result=discovery.run_offline(root,active)
     return {"schema":RESULT_SCHEMA,"portfolio_receipt":receipt,
-        "active_discovery":result,"generation_calls":0,"input_tokens":0,"output_tokens":0,
+        "active_discovery":result,"planning_scope_note":receipt["planning_scope_note"],
+        "generation_calls":0,"input_tokens":0,"output_tokens":0,
         "execution_authorized":False,"diagnosis_claim_allowed":False,
         "physical_truth_verified":False}
