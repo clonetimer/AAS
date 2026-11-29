@@ -50,8 +50,8 @@ def build_case(spec):
         row=_sequence(20+i,delay,dt,amp,noise,drift=spec["drift"])
         validation.append({"sequence_id":"validation_"+str(i),"scenario_id":"validation_scenario_"+str(i),
             "role":"VALIDATION_NORMAL_SIMULATION",**row})
-    calibration=_sequence(50,delay,dt,amp,noise)
-    probe=_profile(31051,amp)
+    calibrations=[_sequence(50+i,delay,dt,amp,noise) for i in range(2)]
+    probe=_profile(31052,amp)
     req={
         "schema":solver.SCHEMA,"authorized":True,"source":"OPERATOR_DECLARED_SIMULATION_REPLAY",
         "truth_quarantine":{"truth_channels_allowed":False,"held_out_truth_loaded":False,"true_structure_loaded":False},
@@ -66,11 +66,11 @@ def build_case(spec):
         "source_evidence":[{"id":"S1","text":"响应相对于输入存在可观察的时间滞后。"}],
         "training_sequences":train,"validation_sequences":validation,"max_delay_samples":3,
         "experiments":[
-            {"experiment_id":"calibration_replay","input_profile":calibration["input"],
-             "initial_input":0.0,"initial_output":0.0,"repeats":1,"unit_cost":0.2,
-             "execution_mode":"OFFLINE_REPLAY","safety_eligible":True,
-             "observed_output":calibration["output"],"observation_role":"SIMULATION_REPLAY_CALIBRATION",
-             "scenario_id":"calibration_scenario_0"},
+            *[{"experiment_id":"calibration_replay_"+str(i),"input_profile":row["input"],
+               "initial_input":0.0,"initial_output":0.0,"repeats":1,"unit_cost":0.2,
+               "execution_mode":"OFFLINE_REPLAY","safety_eligible":True,
+               "observed_output":row["output"],"observation_role":"SIMULATION_REPLAY_CALIBRATION",
+               "scenario_id":"calibration_scenario_"+str(i)} for i,row in enumerate(calibrations)],
             {"experiment_id":"probe","input_profile":probe,"initial_input":0.0,"initial_output":0.0,
              "repeats":1,"unit_cost":1.0,"execution_mode":"SIMULATION","safety_eligible":True}
         ],
@@ -94,6 +94,9 @@ def run(output):
             "isgn":{"posterior_entropy_bits":isgn["posterior_entropy_bits"],
                 "identifiability_status":isgn["advisory"]["identifiability_status"],
                 "evidence_stability_status":isgn["advisory"]["evidence_stability_status"],
+                "predictive_adequacy":isgn["advisory"].get("predictive_adequacy"),
+                "advisory_reason":isgn["advisory"]["reason"],
+                "candidate_structures":isgn["advisory"]["candidate_structures"],
                 "next_experiment":isgn["advisory"]["next_experiment"],
                 "model_tokens":isgn["input_tokens"]+isgn["output_tokens"]}})
     summary={
