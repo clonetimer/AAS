@@ -1,0 +1,926 @@
+{
+  "protocol": "AAS-P1C-R414-AUTHORED-STRESS/1",
+  "description": "16 newly authored synthetic target goals across four device groups. Frozen prior to R4.14 implementation; not blind or independently expert-adjudicated. Gold denotes relevance for investigation, not verified physical mechanism. No edits to previous cohorts.",
+  "cases": [
+    {
+      "id": "T01",
+      "group": "T1",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "姿态微调执行器",
+        "goal": "Investigate trim_angle following different curves for upward and downward input sweeps.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "trim_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "trim_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "supply_load",
+            "unit": "A"
+          },
+          {
+            "name": "supply_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "trim_cmd 到 trim_angle 的响应存在迟滞回线。\n\ntrim_cmd 到 trim_angle 的响应存在动态滞后。\n\nsupply_load 增大时 supply_voltage 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "supply_load",
+            "response": "supply_voltage"
+          }
+        ],
+        "selected": [
+          {
+            "family": "hysteresis",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T02",
+      "group": "T1",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "姿态微调执行器",
+        "goal": "Investigate trim_angle still evolving after a step in input.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "trim_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "trim_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "supply_load",
+            "unit": "A"
+          },
+          {
+            "name": "supply_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "trim_cmd 到 trim_angle 的响应存在迟滞回线。\n\ntrim_cmd 到 trim_angle 的响应存在动态滞后。\n\nsupply_load 增大时 supply_voltage 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "supply_load",
+            "response": "supply_voltage"
+          }
+        ],
+        "selected": [
+          {
+            "family": "lagged_response",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T03",
+      "group": "T1",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "姿态微调执行器",
+        "goal": "Inspect trim_angle hysteresis",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "trim_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "trim_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "supply_load",
+            "unit": "A"
+          },
+          {
+            "name": "supply_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "trim_cmd 到 trim_angle 的响应存在迟滞回线。\n\ntrim_cmd 到 trim_angle 的响应存在动态滞后。\n\nsupply_load 增大时 supply_voltage 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "supply_load",
+            "response": "supply_voltage"
+          }
+        ],
+        "selected": [
+          {
+            "family": "hysteresis",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T04",
+      "group": "T1",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "姿态微调执行器",
+        "goal": "Check abnormal trim_angle.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "trim_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "trim_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "supply_load",
+            "unit": "A"
+          },
+          {
+            "name": "supply_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "trim_cmd 到 trim_angle 的响应存在迟滞回线。\n\ntrim_cmd 到 trim_angle 的响应存在动态滞后。\n\nsupply_load 增大时 supply_voltage 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "trim_cmd",
+            "response": "trim_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "supply_load",
+            "response": "supply_voltage"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "T05",
+      "group": "T2",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "热控板组件",
+        "goal": "检查 panel_temp 在输入上下限附近形成平台的现象。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "panel_heater",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "motor_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "panel_heater 到 panel_temp 的响应存在双侧饱和平台。\n\npanel_heater 到 panel_temp 的响应近似线性变化。\n\nmotor_setting 增大时 motor_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "motor_setting",
+            "response": "motor_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "saturation",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T06",
+      "group": "T2",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "热控板组件",
+        "goal": "调查 panel_temp 在输入幅值加倍时响应增量也加倍的规律。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "panel_heater",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "motor_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "panel_heater 到 panel_temp 的响应存在双侧饱和平台。\n\npanel_heater 到 panel_temp 的响应近似线性变化。\n\nmotor_setting 增大时 motor_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "motor_setting",
+            "response": "motor_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "affine_response",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T07",
+      "group": "T2",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "热控板组件",
+        "goal": "检查 panel_temp 的线性响应",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "panel_heater",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "motor_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "panel_heater 到 panel_temp 的响应存在双侧饱和平台。\n\npanel_heater 到 panel_temp 的响应近似线性变化。\n\nmotor_setting 增大时 motor_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "motor_setting",
+            "response": "motor_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "affine_response",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T08",
+      "group": "T2",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "热控板组件",
+        "goal": "检查 panel_temp 异常，原因未说明。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "panel_heater",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "motor_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "panel_heater 到 panel_temp 的响应存在双侧饱和平台。\n\npanel_heater 到 panel_temp 的响应近似线性变化。\n\nmotor_setting 增大时 motor_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "panel_heater",
+            "response": "panel_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "motor_setting",
+            "response": "motor_speed"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "T09",
+      "group": "T3",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "母线供电组件",
+        "goal": "Investigate bus_current with different input-output curves in different operating modes.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "bus_load",
+            "unit": "A"
+          },
+          {
+            "name": "bus_current",
+            "unit": "A"
+          },
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "bus_load 到 bus_current 的响应具有工况依赖。\n\nbus_load 到 bus_current 的响应存在动态滞后。\n\nheater_setting 增大时 case_temp 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "context_dependent",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "affine_response",
+            "driver": "heater_setting",
+            "response": "case_temp"
+          }
+        ],
+        "selected": [
+          {
+            "family": "context_dependent",
+            "driver": "bus_load",
+            "response": "bus_current"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T10",
+      "group": "T3",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "母线供电组件",
+        "goal": "检查 bus_current 在输入突变后随时间逐渐变化的现象。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "bus_load",
+            "unit": "A"
+          },
+          {
+            "name": "bus_current",
+            "unit": "A"
+          },
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "bus_load 到 bus_current 的响应具有工况依赖。\n\nbus_load 到 bus_current 的响应存在动态滞后。\n\nheater_setting 增大时 case_temp 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "context_dependent",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "affine_response",
+            "driver": "heater_setting",
+            "response": "case_temp"
+          }
+        ],
+        "selected": [
+          {
+            "family": "lagged_response",
+            "driver": "bus_load",
+            "response": "bus_current"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T11",
+      "group": "T3",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "母线供电组件",
+        "goal": "检查 bus_current 的工况依赖",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "bus_load",
+            "unit": "A"
+          },
+          {
+            "name": "bus_current",
+            "unit": "A"
+          },
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "bus_load 到 bus_current 的响应具有工况依赖。\n\nbus_load 到 bus_current 的响应存在动态滞后。\n\nheater_setting 增大时 case_temp 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "context_dependent",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "affine_response",
+            "driver": "heater_setting",
+            "response": "case_temp"
+          }
+        ],
+        "selected": [
+          {
+            "family": "context_dependent",
+            "driver": "bus_load",
+            "response": "bus_current"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T12",
+      "group": "T3",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "母线供电组件",
+        "goal": "Investigate bus_current instability.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "bus_load",
+            "unit": "A"
+          },
+          {
+            "name": "bus_current",
+            "unit": "A"
+          },
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "bus_load 到 bus_current 的响应具有工况依赖。\n\nbus_load 到 bus_current 的响应存在动态滞后。\n\nheater_setting 增大时 case_temp 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "context_dependent",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "bus_load",
+            "response": "bus_current"
+          },
+          {
+            "family": "affine_response",
+            "driver": "heater_setting",
+            "response": "case_temp"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "T13",
+      "group": "T4",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "液路输送单元",
+        "goal": "Investigate delivery_flow levelling off at both the lower and upper input limits.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "air_speed",
+            "unit": "m/s"
+          }
+        ]
+      },
+      "document": "pump_voltage 到 delivery_flow 的响应存在双侧饱和平台。\n\npump_voltage 到 delivery_flow 的响应存在迟滞回线。\n\nfan_duty 增大时 air_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "hysteresis",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "air_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "saturation",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T14",
+      "group": "T4",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "液路输送单元",
+        "goal": "调查 delivery_flow 在同一输入值下升程和降程输出不一致的现象。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "air_speed",
+            "unit": "m/s"
+          }
+        ]
+      },
+      "document": "pump_voltage 到 delivery_flow 的响应存在双侧饱和平台。\n\npump_voltage 到 delivery_flow 的响应存在迟滞回线。\n\nfan_duty 增大时 air_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "hysteresis",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "air_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "hysteresis",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T15",
+      "group": "T4",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "液路输送单元",
+        "goal": "检查 delivery_flow 的饱和",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "air_speed",
+            "unit": "m/s"
+          }
+        ]
+      },
+      "document": "pump_voltage 到 delivery_flow 的响应存在双侧饱和平台。\n\npump_voltage 到 delivery_flow 的响应存在迟滞回线。\n\nfan_duty 增大时 air_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "hysteresis",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "air_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "saturation",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "T16",
+      "group": "T4",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "液路输送单元",
+        "goal": "Review delivery_flow response.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "air_speed",
+            "unit": "m/s"
+          }
+        ]
+      },
+      "document": "pump_voltage 到 delivery_flow 的响应存在双侧饱和平台。\n\npump_voltage 到 delivery_flow 的响应存在迟滞回线。\n\nfan_duty 增大时 air_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "hysteresis",
+            "driver": "pump_voltage",
+            "response": "delivery_flow"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "air_speed"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    }
+  ]
+}
