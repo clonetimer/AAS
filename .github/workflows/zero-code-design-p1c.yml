@@ -1,5 +1,6 @@
 name: Zero-code diagnostic design P1-C planner contracts and browser
 on:
+  workflow_dispatch:
   push:
     branches: ['feat/zero-code-diagnosis-p1c']
 permissions:
