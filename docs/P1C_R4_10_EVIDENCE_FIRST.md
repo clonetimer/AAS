@@ -47,6 +47,18 @@ References:
 
 DCCD's draft-then-constrain approach is not adopted in this increment: it adds a second generation stage and does not solve semantic grounding for the 1.5B model in R4.9.
 
+## CI evidence
+
+- PR: https://github.com/clonetimer/AAS/pull/8
+- Workflow run: https://github.com/clonetimer/AAS/actions/runs/46248671226
+- PR head: `099029b8bda0eddb04b79f1bc2a70c57af0b1638`; Actions tested merge revision: `86241e68cc2cbaf7c5069de4334baa94e6a1d15d`
+- Linux/Python 3.11: 281 passed.
+- Windows/Python 3.8: 281 passed.
+- Chromium browser acceptance: 6 passed in 33.05 s.
+- Artifacts: browser `15305360517`, Ubuntu `15305207032`, Windows `15304308974`.
+- Browser report identifies its model transport as `SYNTHETIC_FIXTURE`; this is UI/transport integration evidence, not a live LLM result.
+- All three jobs completed successfully. This validates the R4.10 software contracts on the CI fixtures; it does not validate scientific semantics beyond the authored cases or certify real equipment.
+
 ## Limits
 
 The parser is intentionally narrow and conservative. It does not claim arbitrary natural-language understanding. All current fixtures are synthetic; source authenticity, scenario independence, physical correctness and device-disjoint generalization remain unverified. Hysteresis and context-dependent families still have no approved forward-solver adapter. AAS owns the workbench and orchestration; autogen, DOR and torch_like remain separate providers and are not modified by this increment.
