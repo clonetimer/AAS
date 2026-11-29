@@ -158,16 +158,6 @@ def _prepare_context(payload):
             "retrieval": found,
             "scope_clause_count": len(mandatory),
         }
-    mandatory_bytes = sum(len(row["text"].encode("utf-8")) for row in mandatory)
-    if mandatory_bytes > MAX_SCOPE_BYTES:
-        return {
-            "status": "NEEDS_CLARIFICATION",
-            "reason": "scope_byte_budget",
-            "document_sha256": found["document_sha256"],
-            "retrieval": found,
-            "scope_clause_count": len(mandatory),
-        }
-
     windows = found["results"][:MAX_WINDOWS]
     if not windows:
         return {
