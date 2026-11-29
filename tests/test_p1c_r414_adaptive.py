@@ -89,3 +89,30 @@ def test_no_cloud_and_failed_model_usage_unknown(monkeypatch):
     assert out["selection_generation_calls"]==1
     assert out["selection_usage"]["input_tokens"] is None
     assert not out["selected_candidates"]
+
+
+def test_r414b_restores_exact_prior_prompt_without_changing_routing(monkeypatch):
+    from scripts.server import diagnostic_residual_selector as prior
+    calls=mock_model(monkeypatch)
+    p=payload("Investigate valve_position following a step in input.")
+    old=prior.select(p)
+    ablation=a.select(p,prompt_variant="r413")
+    forced=a.select(p,force_control=True,prompt_variant="r413")
+    assert len(calls)==3
+    assert calls[0]==calls[1]==calls[2]
+    assert old["residual_decision"]["prompt_sha256"]==ablation["adaptive_decision"]["prompt_sha256"]
+    assert ablation["adaptive_decision"]["prompt_sha256"]==forced["adaptive_decision"]["prompt_sha256"]
+    assert ablation["selection_policy"]==a.ABLATION_VERSION
+    assert ablation["adaptive_decision"]["prompt_variant"]=="r413"
+    assert ablation["selection_receipt"]["schema"]==a.ABLATION_VERSION
+    assert a.select(payload("Review valve_position response."),prompt_variant="r413")["selection_generation_calls"]==0
+    with pytest.raises(ValueError,match="unknown prompt"):
+        a.select(p,prompt_variant="unknown")
+
+def test_r414b_admits_descriptive_compound_but_not_unresolved_targets(monkeypatch):
+    calls=mock_model(monkeypatch)
+    p=payload("Investigate valve_position depending on whether the input was increasing or decreasing.")
+    out=a.select(p,prompt_variant="r413")
+    assert len(calls)==out["selection_generation_calls"]==1
+    assert p["metadata"]["goal"] in calls[0][0][1]["content"]
+    assert a.select(payload("Investigate valve_position or motor_temp."),prompt_variant="r413")["selection_generation_calls"]==0

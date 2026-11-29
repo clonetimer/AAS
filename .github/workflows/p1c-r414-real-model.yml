@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m scripts.benchmark_p1c_r414 --preflight-only --output evidence/preflight.json
+          python -m scripts.benchmark_p1c_r414 --prompt-variant r413 --preflight-only --output evidence/preflight.json
       - name: Install pinned official Ollama on CI only
         shell: bash
         run: |
@@ -82,12 +82,12 @@ jobs:
           done
           ollama pull qwen2.5:1.5b 2>&1 | tee evidence/model-pull.log
           curl -fsS http://127.0.0.1:11434/api/tags > evidence/model-tags.json
-          python -m scripts.benchmark_p1c_r414 \
-            --output evidence/r414-paired-results.json \
+          python -m scripts.benchmark_p1c_r414 --prompt-variant r413 \
+            --output evidence/r414b-paired-results.json \
             2>&1 | tee evidence/benchmark.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: p1c-r414-real-model-evidence
+          name: p1c-r414b-real-model-evidence
           path: evidence/
           retention-days: 30

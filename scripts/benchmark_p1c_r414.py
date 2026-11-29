@@ -54,7 +54,7 @@ def _summary(rows):
             "median_model_latency_ms":median(latencies) if latencies else None}
     return summary
 
-def run(output,preflight=False):
+def run(output,preflight=False,prompt_variant="r414"):
     identity=None
     if not preflight:
         cfg=e.planner.config()
@@ -76,7 +76,7 @@ def run(output,preflight=False):
                 arms["r413"]=r413.select(payload)
                 # Alternate order to avoid a systematic warm-cache ordering bias.
                 order=(("adaptive",False),("forced",True)) if len(rows)%2==0 else (("forced",True),("adaptive",False))
-                for arm,forced in order:arms[arm]=r414.select(payload,force_control=forced)
+                for arm,forced in order:arms[arm]=r414.select(payload,force_control=forced,prompt_variant=prompt_variant)
                 a=arms["adaptive"]["adaptive_decision"];f=arms["forced"]["adaptive_decision"]
                 if a["calls"] and f["calls"] and a["prompt_sha256"]!=f["prompt_sha256"]:
                     raise RuntimeError("unpaired prompt/schema")
@@ -91,7 +91,7 @@ def run(output,preflight=False):
             "pool_exact":sum(r["pool_exact"] for r in rows),"same_pair_admitted":sum(r["same_pair_admission"]=="SAME_PAIR_ADMITTED" for r in rows),
             "summary":_summary(rows),"rows":rows}
     report={"schema":"AAS-P1C-R414-PAIRED/1","scope":"AUTHORED_SYNTHETIC_NOT_INDEPENDENT_EXPERT_HOLDOUT",
-            "identity":identity,"cohorts":reports}
+            "identity":identity,"prompt_variant":prompt_variant,"cohorts":reports}
     path=Path(output);path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print("R414_SUMMARY",json.dumps({k:{n:v for n,v in r.items() if n!="rows"} for k,r in reports.items()}),flush=True)
@@ -101,6 +101,7 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--output",required=True)
     p.add_argument("--preflight-only",action="store_true")
-    args=p.parse_args();report=run(args.output,args.preflight_only)
+    p.add_argument("--prompt-variant",choices=["r414","r413"],default="r414")
+    args=p.parse_args();report=run(args.output,args.preflight_only,args.prompt_variant)
     if args.preflight_only and any(r["pool_exact"]!=r["cases"] or r["same_pair_admitted"]!=r["cases"] for r in report["cohorts"].values()):
         raise SystemExit("preflight extraction/admission mismatch; do not spend model tokens")

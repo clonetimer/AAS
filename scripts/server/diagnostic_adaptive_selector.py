@@ -13,6 +13,7 @@ from scripts.server import diagnostic_mechanism_planner as planner
 from scripts.server import diagnostic_residual_selector as prior
 
 VERSION = "AAS-P1C-R414-ADAPTIVE/1"
+ABLATION_VERSION = "AAS-P1C-R414B-ADAPTIVE/1"
 MAX_OUTPUT = 32
 MAX_INPUT_BYTES = 4200
 
@@ -107,9 +108,12 @@ def shortlist(local, goal, observations):
     return "SAME_PAIR_ADMITTED",options
 
 
-def select(payload, *, force_control=False):
+def select(payload, *, force_control=False, prompt_variant="r414"):
     """One local-model call at most. Force-control is solely a research
     ablation on authorized synthetic fixtures, never a workbench fallback."""
+    if prompt_variant not in ("r414","r413"):
+        raise ValueError("unknown prompt ablation variant")
+    version = VERSION if prompt_variant=="r414" else ABLATION_VERSION
     local = evidence.select_grounded_candidates(payload)
     goal = payload["metadata"]["goal"]
     intent = _intent(goal)
@@ -138,10 +142,19 @@ def select(payload, *, force_control=False):
         else:
             ids=[c["id"] for c in options]
             pair=[options[0][k] for k in ("driver","response")]
-            menu={"goal":goal,"pair":[[x["name"],x["unit"]] for x in pair],
-                  "options":[[c["id"],MEANINGS[c["family"]],c["scope"],
-                              [[s["id"],s["text"]] for s in c["evidence"]]] for c in options]}
-            messages=[{"role":"system","content":SYSTEM},{"role":"user","content":planner.compact(menu)}]
+            # Ablation: reuse the exact R4.13 model prompt protocol, not a
+            # newly tuned paraphrase. Only routing is changed in R4.14B.
+            if prompt_variant=="r413":
+                menu={"goal":goal,"pair":[[x["name"],x["unit"]] for x in pair],
+                      "options":[[c["id"],c["family"],prior.MEANINGS[c["family"]],c["scope"],
+                                  [[s["id"],s["text"]] for s in c["evidence"]]] for c in options]}
+                system=prior.SYSTEM
+            else:
+                menu={"goal":goal,"pair":[[x["name"],x["unit"]] for x in pair],
+                      "options":[[c["id"],MEANINGS[c["family"]],c["scope"],
+                                  [[s["id"],s["text"]] for s in c["evidence"]]] for c in options]}
+                system=SYSTEM
+            messages=[{"role":"system","content":system},{"role":"user","content":planner.compact(menu)}]
             schema={"type":"object","properties":{"choice":{"type":"string","enum":ids+["NONE"]}},
                     "required":["choice"],"additionalProperties":False}
             prompt_sha=planner.digest({"messages":messages,"schema":schema})
@@ -180,17 +193,17 @@ def select(payload, *, force_control=False):
                     selected=[];choice=None;error=type(exc).__name__
                     reason="MODEL_RESULT_REJECTED";status="NEEDS_OPERATOR_SELECTION"
     plan=hypotheses.compile_advisory_plan(selected)
-    decision={"version":VERSION,"mode":"FORCED_SYNTHETIC_CONTROL" if force_control else "ADAPTIVE",
+    decision={"version":version,"prompt_variant":prompt_variant,"mode":"FORCED_SYNTHETIC_CONTROL" if force_control else "ADAPTIVE",
               "reason":reason,"shortlist_status":eligibility,"allowed_candidate_ids":[c["id"] for c in options],
               "intent":intent,"choice":choice,"prompt_sha256":prompt_sha,"context_bytes":context_bytes,
               "model_identity":identity,"model":actual_model,"usage":usage,"calls":calls,"error":error}
-    receipt={"schema":VERSION,"local_selection_receipt_sha256":local["selection_receipt_sha256"],
+    receipt={"schema":version,"local_selection_receipt_sha256":local["selection_receipt_sha256"],
              "source_receipt_sha256":local["selection_receipt"]["source_receipt_sha256"],
              "source_plan_sha256":local["selection_receipt"]["source_plan_sha256"],
              "candidate_pool_sha256":planner.digest(local["candidates"]),
              "decision_sha256":planner.digest(decision),"selected_candidates_sha256":planner.digest(selected),
              "selected_plan_sha256":plan["plan_sha256"]}
-    return {**local,"selection_policy":VERSION,"selection_status":status,
+    return {**local,"selection_policy":version,"selection_status":status,
             "selected_candidates":selected,"selected_candidate_ids":[c["id"] for c in selected],
             "selection_provider":"ollama" if calls else None,"selection_model":actual_model,
             "selection_model_identity":identity,"selection_generation_calls":calls,
