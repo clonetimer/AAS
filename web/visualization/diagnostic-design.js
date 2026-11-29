@@ -512,7 +512,9 @@ async function expandHypotheses(fromDocument){
     if(fromDocument&&result.candidates.length>1){
       const selector=document.createElement('button');selector.type='button';
       selector.textContent='按检测目标筛选候选（优先本地，必要时 1 次模型调用）';
-      selector.disabled=plannerConfig&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked;
+      const updateSelectorConsent=()=>{selector.disabled=!!(plannerConfig&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked);};
+      updateSelectorConsent();
+      $('plannerCloudConsent').addEventListener('change',updateSelectorConsent);
       const selectorNote=document.createElement('p');selectorNote.className='dd-note';
       selectorNote.textContent='只允许从已绑定原文的候选编号中选择；不生成新机理。若目标不明确则要求澄清。';
       out.append(selector,selectorNote);
@@ -543,7 +545,8 @@ async function expandHypotheses(fromDocument){
           panel.append(ids);
           const usageNow=selection.selection_current_usage||selection.selection_usage||{};
           const usage=document.createElement('p');usage.className='dd-note';
-          usage.textContent='筛选模型调用 '+(selection.selection_generation_calls||0)+' 次；输入 '+(usageNow.input_tokens||0)+' Token；输出 '+(usageNow.output_tokens||0)+' Token；输出上限 64 Token。';
+          const fmtToken=value=>Number.isInteger(value)?String(value):'未返回';
+          usage.textContent='筛选模型调用 '+(selection.selection_generation_calls||0)+' 次；输入 '+fmtToken(usageNow.input_tokens)+' Token；输出 '+fmtToken(usageNow.output_tokens)+' Token；输出上限 64 Token。';
           panel.append(usage);
           for(const qcode of selection.selection_questions||[]){
             const q=document.createElement('p');q.className='dd-note';q.textContent='待澄清：'+qcode;panel.append(q);
@@ -568,7 +571,7 @@ async function expandHypotheses(fromDocument){
           out.append(panel);
           setStatus('plannerStatus',selection.selected_candidate_ids.length?'候选筛选完成；请审核选中机理与任务依赖。':'候选未被自动选定；请补充检测目标或人工选择。',!selection.selected_candidate_ids.length);
         }catch(e){setStatus('plannerStatus',e.message,true);}
-        finally{selector.disabled=plannerConfig&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked;}
+        finally{updateSelectorConsent();}
       });
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
