@@ -56,8 +56,8 @@ def decode(raw):
     def bad(_):raise ValueError("非有限 JSON 数值")
     return json.loads(raw.decode("utf-8"),object_pairs_hook=pairs,parse_constant=bad)
 
-def _keys(value,keys):
-    if not isinstance(value,dict) or set(value)!=set(keys):
+def _keys(value,keys,optional=()):
+    if not isinstance(value,dict) or set(value)-set(keys)-set(optional) or not set(keys).issubset(value):
         raise ValueError("离线机理发现字段不符合合同")
 
 def _id(value):
@@ -84,7 +84,8 @@ def _vector(value,dim):
 def validate_request(req):
     _keys(req,("schema","authorized","source","truth_quarantine","particles","experiments",
                "bank","observations","remaining_budget","covariance_floor",
-               "hypothesis_space_coverage_complete","unresolved_candidate_structures"))
+               "hypothesis_space_coverage_complete","unresolved_candidate_structures"),
+          ("structure_prior_weights",))
     if req["schema"]!=SCHEMA or req["authorized"] is not True or req["source"]!="OPERATOR_DECLARED_SIMULATION_REPLAY":
         raise ValueError("只接受已授权、声明为离线仿真回放的机理发现请求")
     _keys(req["truth_quarantine"],Q)
@@ -100,6 +101,15 @@ def validate_request(req):
         for k,v in params.items():_id(k);_num(v)
         particles[pid]=row;structures.add(sid)
     if len(structures)<2:raise ValueError("主动机理发现至少需要两个不同候选结构")
+    if "structure_prior_weights" in req:
+        priors=req["structure_prior_weights"]
+        if not isinstance(priors,dict) or set(priors)!=structures:
+            raise ValueError("结构先验权重必须逐一覆盖当前候选结构")
+        total=0.0
+        for sid,weight in priors.items():
+            _id(sid);total+=_num(weight,1e-9,1.0)
+        if abs(total-1.0)>1e-6:
+            raise ValueError("结构先验权重之和必须为 1")
     experiments={}
     for row in _list(req["experiments"],1,MAX_EXPERIMENTS):
         _keys(row,("experiment_id","repeats","unit_cost","execution_mode","safety_eligible"))
@@ -185,10 +195,14 @@ def compute(provider_root,req):
     isgn=_load("aas_pinned_isgn_active",raw["isgn_active_discovery.py"])
     dor=_load("aas_pinned_dor_active",raw["dor_active_discovery_bridge.py"])
     particles=[isgn.ParameterParticle(x["particle_id"],x["structure_id"],x["parameters"]) for x in req["particles"]]
-    # Equal structure priors, not equal particle counts, to avoid implicit
-    # preference for structures with more discretized parameter particles.
+    # Equal structure priors by default. A portfolio planner may provide
+    # explicit structure priors to preserve equal mass across mechanism families.
     counts={p.structure_id:sum(q.structure_id==p.structure_id for q in particles) for p in particles}
-    prior=isgn.ParameterParticleSMC(particles,weights=[1.0/counts[p.structure_id] for p in particles],seed=17)
+    structure_priors=req.get("structure_prior_weights")
+    if structure_priors is None:
+        structure_priors={sid:1.0/len(counts) for sid in counts}
+    prior=isgn.ParameterParticleSMC(particles,
+        weights=[structure_priors[p.structure_id]/counts[p.structure_id] for p in particles],seed=17)
     post=prior.copy()
     experiments=[isgn.ExperimentCandidate(**x) for x in req["experiments"]]
     bank=isgn.ParticleSimulationBank({(x["particle_id"],x["experiment_id"],x["repeats"]):np.asarray(x["samples"],dtype=float) for x in req["bank"]},covariance_floor=req["covariance_floor"])
@@ -227,6 +241,7 @@ def compute(provider_root,req):
             "provider_commit":DOR_COMMIT,"provider_blobs":{k:v[1] for k,v in SOURCES.items()},
             "source":req["source"],"numpy_version":np.__version__,"observations_used":len(history),
             "initial_entropy_bits":prior.structure_entropy(),"posterior_entropy_bits":post.structure_entropy(),
+            "structure_prior_weights":structure_priors,
             "ranked_experiments":[x.to_dict() for x in ranked],
             "identifiability_reason":ident.reason,"advisory":advisory,
             "generation_calls":0,"input_tokens":0,"output_tokens":0,
