@@ -151,13 +151,15 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("下一步诊断任务（本机规划，新增模型 Token 0）")
             assert len(calls)==2
             f.locator("#documentHypothesisExpand").click()
-            expect(f.locator("#hypothesisResults")).to_contain_text("来源 SHA-256",timeout=15000)
+            expect(f.locator("#hypothesisResults")).to_contain_text("本机证据优先抽取",timeout=15000)
+            expect(f.locator("#hypothesisResults")).to_contain_text("affine_response")
             expect(f.locator("#hypothesisResults")).to_contain_text("下一步诊断任务（本机规划，新增模型 Token 0）")
-            assert len(calls)==3
+            expect(f.locator("#hypothesisResults")).to_contain_text("本次输入 0 Token")
+            assert len(calls)==2
             f.locator("#mechanism").fill(m["mechanism"])
         f.locator("#plannerAsk").click()
         expect(f.locator("#plannerUsage")).to_contain_text("本次模型生成1次" if strategy=="retrieval" else "本次新生成0次")
-        assert len(calls)==(4 if strategy=="retrieval" else 1)
+        assert len(calls)==(3 if strategy=="retrieval" else 1)
         f.get_by_role("button",name="采用此建议（仍需确认）").click()
         expect(f.locator("#relationKind")).to_have_value("affine_response")
         expect(f.locator("#relationDriver")).to_have_value("rw_speed")
