@@ -35,7 +35,7 @@ _UNSUPPORTED = re.compile(
     re.I,
 )
 _ALL_SCOPE = re.compile(
-    r"所有(?:正常|运行)?工况|全部(?:正常|运行)?工况|全工况|"
+    r"所有(?:正常运行|正常|运行)?工况|全部(?:正常运行|正常|运行)?工况|全工况|"
     r"\ball (?:normal )?(?:operating )?(?:modes|conditions)\b",
     re.I,
 )
@@ -69,10 +69,10 @@ def _directed_pairs(clause, channels, found):
             patterns = (
                 rf"{d}\s*(?:到|->|→|to)\s*{r}",
                 rf"{r}\s*(?:随|跟踪|跟随|响应于|tracks?|follows?)\s*{d}",
-                rf"{d}.{0,100}?(?:为|是)\s*(?:输入|驱动|指令|input|driver)"
+                rf"{d}.{0,100}?(?:为|是)\s*(?:输入|驱动|指令|(?:the\\s+)?input|driver)"
                 rf".{0,100}?{r}.{0,40}?(?:为|是)\s*(?:响应|输出|测量|response|output)",
-                rf"{d}.{0,80}?(?:增大|增加|上升|变化).{0,80}?{r}"
-                rf".{0,30}?(?:线性|比例|响应)",
+                rf"{d}.{0,80}?(?:增大|增加|上升|变化|increases?|rises?|changes?).{0,80}?{r}"
+                rf".{0,30}?(?:线性|比例|响应|linear|proportional)",
                 rf"{d}.{0,80}?(?:影响|驱动|决定).{0,80}?{r}",
             )
             if any(re.search(pattern, clause, re.I | re.S) for pattern in patterns):
