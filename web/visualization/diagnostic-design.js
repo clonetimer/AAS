@@ -385,7 +385,10 @@ $('hypothesisExpand').addEventListener('click',async()=>{
       for(const e of c.evidence){const p=document.createElement('p');p.className='dd-note';p.textContent='原文依据 '+e.id+'：'+e.text;card.append(p);}
       for(const e of c.contradictions){const p=document.createElement('p');p.className='dd-note';p.textContent='冲突依据 '+e.id+'：'+e.text;card.append(p);}
       const assumptions=document.createElement('p');assumptions.className='dd-note';assumptions.textContent='假设：'+c.assumption_codes.join('、')+'；区分信号：'+c.signal_codes.join('、');card.append(assumptions);
-      const sim=document.createElement('p');sim.className='dd-note';sim.textContent='仿真需求：'+c.simulator_contract.inputs.join('、')+'；所需输出：'+c.simulator_contract.outputs.join('、')+'；'+(c.simulator_contract.adapter==='EXISTING_AAS_RELATION_FAMILY'?'现有关系族可作为起点，仍需提供仿真样本。':'需要新增求解器适配器。');card.append(sim);
+      const adapter=c.simulator_contract.adapter;
+      const adapterNote=adapter==='EXISTING_AAS_RELATION_FAMILY'?'现有关系族可作为起点，仍需提供仿真样本。':
+        (adapter==='STATIC_TWO_SIDED_SATURATION_CLIP/1'?'已有静态双侧饱和求解器；需审核升/降程扫频和平台覆盖后才能生成 ISGN 仿真银行。':'需要新增求解器适配器。');
+      const sim=document.createElement('p');sim.className='dd-note';sim.textContent='仿真需求：'+c.simulator_contract.inputs.join('、')+'；所需输出：'+c.simulator_contract.outputs.join('、')+'；'+adapterNote;card.append(sim);
       const warning=document.createElement('p');warning.className='dd-note';warning.textContent='未生成参数或仿真样本；不能直接进入 ISGN 后验计算。';card.append(warning);
       out.append(card);
     }
