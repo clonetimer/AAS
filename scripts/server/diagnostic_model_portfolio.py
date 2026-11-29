@@ -98,13 +98,23 @@ def _select_representative_particles(active,family):
         grouped.setdefault(particle["structure_id"],[]).append(particle)
     selected=[]
     for structure,rows in sorted(grouped.items()):
-        rows=sorted(rows,key=lambda x:tuple(x["parameters"][k] for k in sorted(x["parameters"])))
         if len(rows)<2:raise ValueError("每个候选结构至少需要两个参数粒子")
-        target=min(PARTICLES_PER_STRUCTURE,len(rows))
-        quantiles=[i/(target-1) for i in range(target)]
-        indices=sorted(set(round((len(rows)-1)*q) for q in quantiles))
-        for index in indices:
-            row=rows[index]
+        keys=sorted(rows[0]["parameters"])
+        if any(sorted(row["parameters"])!=keys for row in rows):
+            raise ValueError("同一候选结构的粒子参数维度不一致")
+        ordered=sorted(rows,key=lambda x:tuple(x["parameters"][k] for k in keys))
+        target=min(PARTICLES_PER_STRUCTURE,len(ordered))
+        spans={k:max(x["parameters"][k] for x in ordered)-min(x["parameters"][k] for x in ordered) for k in keys}
+        spans={k:(v if v>1e-12 else 1.0) for k,v in spans.items()}
+        def distance(left,right):
+            return math.sqrt(sum(((left["parameters"][k]-right["parameters"][k])/spans[k])**2 for k in keys))
+        representatives=[ordered[0]]
+        while len(representatives)<target:
+            remaining=[x for x in ordered if x not in representatives]
+            remaining.sort(key=lambda x:(-min(distance(x,chosen) for chosen in representatives),
+                tuple(x["parameters"][k] for k in keys)))
+            representatives.append(remaining[0])
+        for row in representatives:
             selected.append({"old_particle_id":row["particle_id"],
                 "particle_id":family+"__"+row["particle_id"],
                 "structure_id":family+"__"+structure,
