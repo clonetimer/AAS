@@ -19,7 +19,7 @@ async function upload(op,metadata){
   return api('/api/v2/diagnostic-design/'+op,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-AAS-Design-Metadata':enc(JSON.stringify({filename:f.name,...metadata}))},body:f});
 }
 function invalidate(){revision+=1;last=null;$('auditPanel').hidden=true;$('normalConfirmed').checked=false;$('freeze').disabled=true;$('step3').classList.remove('active');}
-function reset(){clearPlanner();inspected=null;invalidate();$('config').hidden=true;$('preview').hidden=true;$('step2').classList.remove('active');}
+function reset(){clearPlanner();clearHypotheses();inspected=null;invalidate();$('config').hidden=true;$('preview').hidden=true;$('step2').classList.remove('active');}
 function select(sel,items,blank){sel.replaceChildren();if(blank){const x=document.createElement('option');x.value='';x.textContent=blank;sel.append(x);}
   items.forEach(n=>{const x=document.createElement('option');x.value=n;x.textContent=n;sel.append(x);});}
 function cell(tr,v){const td=document.createElement('td');td.textContent=String(v??'—');tr.append(td);return td;}
@@ -450,25 +450,33 @@ function plannerButtons(){
   const available=!!plannerConfig&&(plannerConfig.assistant_available||plannerConfig.configured)&&!!inspected;
   const cloudBlocked=plannerConfig&&plannerConfig.provider==='openai'&&!plannerConfig.assistant_available&&!$('plannerCloudConsent').checked;
   $('plannerAsk').disabled=plannerBusy||hypothesisBusy||!available||!!cloudBlocked;
-  $('hypothesisExpand').disabled=hypothesisBusy||plannerBusy||!available||!!cloudBlocked;
+  const expansionBlocked=hypothesisBusy||plannerBusy||!inspected||!plannerConfig||!plannerConfig.configured||(plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked);
+  $('hypothesisExpand').disabled=!!expansionBlocked;
+  $('documentHypothesisExpand').disabled=!!expansionBlocked||!$('documentAuthorized').checked||!$('documentText').value.trim();
 }
-$('hypothesisExpand').addEventListener('click',async()=>{
-  if(hypothesisBusy||!plannerConfig)return;
+async function expandHypotheses(fromDocument){
+  if(hypothesisBusy||!plannerConfig||!plannerConfig.configured||plannerBusy)return;
   let meta;try{
     meta=plannerMetadata();
     if(!meta.observable_confirmed)throw new Error('请先确认所选参量为实际可观测数据');
-    if(!meta.equipment.trim()||!meta.goal.trim()||!meta.mechanism.trim()||!meta.time_column)throw new Error('请填写设备、目标、机理和真实时间列');
+    if(!meta.equipment.trim()||!meta.goal.trim()||!meta.time_column||(!fromDocument&&!meta.mechanism.trim()))throw new Error('请填写设备、目标、真实时间列及机理或已授权资料');
+    if(fromDocument&&(!$('documentAuthorized').checked||!$('documentText').value.trim()))throw new Error('请填写并确认资料处理授权');
+    if(plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked)throw new Error('请先确认资料传输授权');
   }catch(e){setStatus('plannerStatus',e.message,true);return;}
-  const epoch=++hypothesisEpoch,cloud=$('plannerCloudConsent').checked,button=$('hypothesisExpand');
+  const epoch=++hypothesisEpoch,cloud=$('plannerCloudConsent').checked;
+  const request={metadata:meta,cloud_consent:cloud};
+  if(fromDocument){delete meta.mechanism;request.document=$('documentText').value;request.authorized=true;}
   hypothesisBusy=true;plannerButtons();$('hypothesisResults').hidden=true;$('hypothesisResults').replaceChildren();
   setStatus('plannerStatus','正在生成有限候选机理；最多一次模型调用…');
   try{
-    const result=await api('/api/v2/diagnostic-design/hypothesis-expansion',{
+    const result=await api('/api/v2/diagnostic-design/'+(fromDocument?'document-hypothesis-expansion':'hypothesis-expansion'),{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({metadata:meta,cloud_consent:cloud})});
+      body:JSON.stringify(request)});
     if(epoch!==hypothesisEpoch)return;
     const out=$('hypothesisResults');out.hidden=false;
+    if(result.reason){const msg=document.createElement('p');msg.className='dd-note';msg.textContent='资料或证据预算不足，未调用模型；请缩小资料范围或补充证据。';out.append(msg);setStatus('plannerStatus','需要澄清；本次模型 Token 0。',true);return;}
     const title=document.createElement('strong');title.textContent='候选机理结构（仅供审核）';out.append(title);
+    if(fromDocument){const note=document.createElement('p');note.className='dd-note';note.textContent='原文检索：'+result.document_bytes+' → '+result.context_bytes+' 字节（不是 Token 降幅）；来源 SHA-256 '+result.document_sha256+'。仅扫描部分语义线索，全文机理覆盖未经验证。';out.append(note);}
     for(const c of result.candidates){
       const card=document.createElement('div');card.className='dd-message';
       const h=document.createElement('strong');h.textContent=c.id+' · '+c.family+' · '+c.support_status+' · '+c.scope;card.append(h);
@@ -478,10 +486,27 @@ $('hypothesisExpand').addEventListener('click',async()=>{
       const assumptions=document.createElement('p');assumptions.className='dd-note';assumptions.textContent='假设：'+c.assumption_codes.join('、')+'；区分信号：'+c.signal_codes.join('、');card.append(assumptions);
       const adapter=c.simulator_contract.adapter;
       const adapterNote=adapter==='EXISTING_AAS_RELATION_FAMILY'?'现有关系族可作为起点，仍需提供仿真样本。':
-        (adapter==='STATIC_TWO_SIDED_SATURATION_CLIP/1'?'已有静态双侧饱和求解器；需审核升/降程扫频和平台覆盖后才能生成 ISGN 仿真银行。':'需要新增求解器适配器。');
+        (adapter==='FIRST_ORDER_ARX1_INTEGER_DELAY/1'?'已有一阶稳定整数延迟 ARX 求解器；先核查采样间隔和独立场景。':adapter==='STATIC_TWO_SIDED_SATURATION_CLIP/1'?'已有静态双侧饱和求解器；需审核升/降程扫频和平台覆盖后才能生成 ISGN 仿真银行。':'需要新增求解器适配器。');
       const sim=document.createElement('p');sim.className='dd-note';sim.textContent='仿真需求：'+c.simulator_contract.inputs.join('、')+'；所需输出：'+c.simulator_contract.outputs.join('、')+'；'+adapterNote;card.append(sim);
       const warning=document.createElement('p');warning.className='dd-note';warning.textContent='未生成参数或仿真样本；不能直接进入 ISGN 后验计算。';card.append(warning);
       out.append(card);
+    }
+    if(result.advisory_plan&&result.advisory_plan.tasks.length){
+      const names={review_hypothesis:'核对机理及来源',review_conflicting_evidence:'核对冲突证据',review_shared_observations:'统一核对观测条件',prepare_relation_reference:'准备正常参照数据',prepare_offline_solver_inputs:'准备离线求解器输入',review_missing_solver:'补充审核过的求解器',review_joint_discrimination:'审核联合机理辨识方案'};
+      const checks={verify_channel_direction_and_units:'核对参量方向和单位',verify_normal_reference_and_context:'确认正常参照与适用工况',separate_train_validation_calibration:'隔离训练、校准与验证场景',exclude_labels_final_and_hidden_truth:'排除标签、最终留出和隐藏真值',review_both_solver_contracts:'审核两种求解器',identical_heldout_scenarios:'使用相同独立验证场景',family_specific_admission_before_comparison:'先通过各结构的独立准入检查',truth_free_simulation_bank_and_budget:'准备无隐藏真值的仿真样本及预算',time_aligned_command_measurement:'同步指令与测量',same_engineering_unit:'相同工程单位',normal_input_output_pairs:'正常输入输出样本',input_range:'覆盖输入范围',time_history:'完整时间序列',sampling_interval:'真实采样间隔',lagged_input_output_pairs:'滞后输入输出样本',monotonic_input_output_sweeps:'单调升/降程输入输出',lower_and_upper_plateau_coverage:'覆盖上下饱和平台',linear_interior:'覆盖线性区间',up_down_sweep_history:'升降程历史',direction_of_travel:'运动方向',context_labels:'工况标识',stratified_normal_replay:'分工况正常回放',operator_defined_observables:'人工确认可观测量'};
+      const panel=document.createElement('div');panel.className='dd-message';
+      const head=document.createElement('strong');head.textContent='下一步诊断任务（本机规划，新增模型 Token 0）';panel.append(head);
+      const list=document.createElement('ol');
+      for(const task of result.advisory_plan.tasks){
+        const item=document.createElement('li');
+        item.textContent=task.id+' '+(names[task.kind]||task.kind)+' · '+task.candidate_ids.join('、')+
+          (task.depends_on.length?'（先完成 '+task.depends_on.join('、')+'）':'')+
+          (task.adapter?' · '+task.adapter:'');
+        if(task.requirements){const p=document.createElement('p');p.className='dd-note';p.textContent=task.requirements.map(x=>checks[x]||x).join('；');item.append(p);}
+        list.append(item);
+      }
+      panel.append(list);
+      const warn=document.createElement('p');warn.className='dd-note';warn.textContent='以上是人工审核和数据准备任务，不是已执行的诊断或复测。不会自动改变冻结计划。';panel.append(warn);out.append(panel);
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
     const usageNow=result.current_usage||result.usage;
@@ -489,7 +514,10 @@ $('hypothesisExpand').addEventListener('click',async()=>{
     setStatus('plannerStatus',result.candidates.length?'候选已生成；请先核对证据与仿真适配要求。':'未生成可审核候选，请补充资料。');
   }catch(e){if(epoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
   finally{hypothesisBusy=false;plannerButtons();}
-});
+}
+$('hypothesisExpand').addEventListener('click',()=>expandHypotheses(false));
+$('documentHypothesisExpand').addEventListener('click',()=>expandHypotheses(true));
+for(const id of ['documentText','documentAuthorized'])$(id).addEventListener('input',()=>{clearHypotheses();plannerButtons();});
 
 function clearProof(){
   if(plannerProof){$('relationConfirmed').checked=false;plannerProof=null;}
