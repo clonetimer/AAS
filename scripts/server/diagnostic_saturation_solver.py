@@ -204,7 +204,7 @@ def _fit_affine(sequences):
     x,y=_flat(sequences);intercept,gain=_ols(x,y)
     pred=[intercept+gain*v for v in x]
     score=_score(y,pred,2)
-    return {"intercept":intercept,"gain":gain,"lower_limit":-1e12,"upper_limit":1e12,
+    return {"intercept":intercept,"gain":gain,"lower_limit":-1e8,"upper_limit":1e8,
             "rmse":score["rmse"],"rss":score["rss"],"bic":score["bic"],"residuals":score["residuals"]}
 
 def _coverage(x,lower,upper):
