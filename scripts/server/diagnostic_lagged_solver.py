@@ -246,7 +246,7 @@ def _validate_predictive_models(particles,validation_sequences,fit_records):
             output_scale=max(max(sequence["output"])-min(sequence["output"]),1e-6)
             floor=max(1e-9,0.02*output_scale)
             ratio=late/max(early,floor)
-            per_sequence.append({"episode":len(per_sequence)+1,"rmse":rmse,
+            per_sequence.append({"episode":len(per_sequence)+1,"scenario_id":sequence["scenario_id"],"rmse":rmse,
                 "early_rmse":early,"late_rmse":late,"late_to_early_ratio":ratio,
                 "late_error_growth":late>max(1.8*early,floor)})
         by_delay[delay]=per_sequence
