@@ -189,16 +189,18 @@ def test_bad_authorization_and_reserved_channels_are_rejected():
 
 
 def _ambiguous_selection_payload():
+    metadata = _meta([
+        ("input_a", "unit_a"), ("output_a", "unit_b"),
+        ("input_b", "unit_c"), ("output_b", "unit_d"),
+    ])
+    metadata["goal"] = "调查执行机构异常"
     return {
         "document": (
             "input_a 增大时 output_a 近似线性增加。\n\n"
             "input_b 到 output_b 的响应出现双侧饱和平台。"
         ),
         "authorized": True,
-        "metadata": _meta([
-            ("input_a", "unit_a"), ("output_a", "unit_b"),
-            ("input_b", "unit_c"), ("output_b", "unit_d"),
-        ]) | {"goal": "调查执行机构异常"},
+        "metadata": metadata,
     }
 
 
