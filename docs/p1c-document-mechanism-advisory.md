@@ -154,7 +154,7 @@ The method follows Bayesian model discrimination: model identity is treated as a
 
 ### Equal family priors and bounded particle compression
 - The joint ISGN request assigns 0.5 prior mass to each available mechanism family, then distributes that mass equally across structures within the family. Particle count therefore cannot silently give one family a larger prior merely because it has more fitted parameter particles.
-- The active-discovery particle ceiling increases from 16 to 24 to accommodate the bounded two-family portfolio. The merger retains 2–4 deterministic parameter representatives per structure, selected across the sorted parameter range; it never retains fewer than two. The bank remains bounded by the existing 2 MB request limit, 8-experiment limit and 24-particle ceiling.
+- The active-discovery particle ceiling increases from 16 to 24 to accommodate the bounded two-family portfolio. The merger retains 2–4 deterministic parameter representatives per structure using max-min (farthest-point) selection in normalized parameter space; it never retains fewer than two. This preserves multivariate parameter spread better than selecting particles by insertion order. The bank remains bounded by the existing 2 MB request limit, 8-experiment limit and 24-particle ceiling.
 - The synthetic portfolio run had 26 adapter particles before merging and 18 after representative compression (30.77% fewer). Its initial joint structure entropy was 2.29248 bits. The posterior entropy was approximately 4.94e-13 bits for this deliberately separable synthetic calibration fixture; this is not a field certainty estimate.
 
 ### R4.4 measured synthetic run
