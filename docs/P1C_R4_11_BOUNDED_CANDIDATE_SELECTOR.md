@@ -21,7 +21,7 @@ R4.9 showed that free-form hypothesis generation by Qwen2.5-1.5B Q4_K_M was not 
 - Explicit goal/family matches: zero model calls.
 - Residual ambiguity among source-grounded candidates: at most one 64-output-token call.
 - The selector does not receive the full document or telemetry.
-- No token-saving percentage is claimed until a live paired selector benchmark reports provider usage over a frozen cohort.
+- The paired local-Qwen benchmark measured 2,276 total tokens with the original three-field response and 2,092 with the ID-only response (-8.1% total; -55.2% output tokens). This is a cost reduction only; semantic quality remains inadequate (see the frozen result below).
 
 ## Tests
 
@@ -33,7 +33,7 @@ The R4.10 evidence-first test module now includes:
 - empty-array abstention and local clarification mapping;
 - cloud-consent enforcement.
 
-The browser acceptance additionally exercises the selector route using a labelled synthetic Ollama fixture. This validates API/UI wiring, not live model quality. A real-model selector comparison remains pending.
+The browser acceptance additionally exercises the selector route using a labelled synthetic Ollama fixture. This validates API/UI wiring, not live model quality. The real-model comparison is recorded below.
 
 ## Frozen real-model evaluation
 
@@ -41,6 +41,19 @@ The browser acceptance additionally exercises the selector route using a labelle
 - Candidate-pool gold is separate from selected-set gold. Preflight verifies the local extractor against the complete candidate pool before any model call. Gold is never passed to the selector.
 - `scripts/benchmark_p1c_r411_selector.py` reports candidate-pool exactness, selection exactness, precision/recall, correct abstention, false selections, model calls, provider-reported input/output tokens, latency and unknown-usage cases.
 - `.github/workflows/p1c-r411-selector-real-model.yml` runs the frozen cohort with local Qwen2.5-1.5B, no cloud fallback and no retries. Real-model results are pending; no selector accuracy or token-saving percentage is claimed yet.
+
+## Real local-model result — 2026-11-29
+
+- Frozen cohort: eight authored synthetic cases, two candidates per case; candidate extraction exactness **8/8**. Gold was not passed to the model.
+- Model: local Ollama `qwen2.5:1.5b`, GGUF Q4_K_M, digest `65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b`; no cloud fallback, no retries.
+- Original three-field schema, run [46259922493](https://github.com/clonetimer/AAS/actions/runs/46259922493): 0/8 exact selection-or-abstention cases; 2,015 input + 261 output = 2,276 tokens.
+- Compact ID-only schema, run [46261976192](https://github.com/clonetimer/AAS/actions/runs/46261976192): 1/8 exact cases (12.5%); precision 0.357, recall 0.833; correct clarification 0/3; 5 TP, 9 FP, 1 FN; 1,975 input + 117 output = 2,092 tokens; median latency 1,640.5 ms.
+- The compact schema reduced total tokens by 8.1% and output tokens by 55.2%, but did **not** establish useful semantic selection. The model selected both candidates in six cases that required one selection or abstention, and abstained incorrectly in one positive case. The only exactly correct case was the explicit two-target request.
+- Decision: keep R4.11 experimental and do not enable automatic model selection by default. All selected candidates remain advisory and require operator review. This synthetic development cohort is not independent expert evaluation or device validation.
+
+## Next iteration
+
+Prioritize a deterministic, evidence-grounded goal-to-candidate retrieval layer (reviewed channel aliases, mechanism-family cues, and explicit relevance receipts). Use it to resolve clear matches locally and abstain when there is no direct goal anchor. Reserve a model call for residual ambiguity only, and test that path on a separately frozen holdout before considering any larger model.
 
 ## Limits
 
