@@ -135,8 +135,8 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             assert len(calls)==2
             f.locator("#mechanism").fill(m["mechanism"])
         f.locator("#plannerAsk").click()
-        expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
-        assert len(calls)==(2 if strategy=="retrieval" else 1)
+        expect(f.locator("#plannerUsage")).to_contain_text("本次模型生成"+("1" if strategy=="retrieval" else "0")+"次")
+        assert len(calls)==(3 if strategy=="retrieval" else 1)
         f.get_by_role("button",name="采用此建议（仍需确认）").click()
         expect(f.locator("#relationKind")).to_have_value("affine_response")
         expect(f.locator("#relationDriver")).to_have_value("rw_speed")
@@ -171,7 +171,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         project=ctx.request.get(url+"/api/v2/diagnostic-design/project?id="+pid).json()
         report=ctx.request.get(url+"/api/v2/diagnostic-design/run?id="+pid).json()["report"]
         assert report["planner_provenance"]==project["plan"]["config"]["planner_provenance"]
-        assert report["mechanism_compiled"] and report["final_payload_sent"] is False and len(calls)==(2 if strategy=="retrieval" else 1)
+        assert report["mechanism_compiled"] and report["final_payload_sent"] is False and len(calls)==(3 if strategy=="retrieval" else 1)
         assert report["planner_provenance"]["strategy"]==("AAS-RETRIEVAL-PLANNER/1" if strategy=="retrieval" else "legacy")
         if strategy=="retrieval":
             import hashlib
