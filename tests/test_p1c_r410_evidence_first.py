@@ -243,9 +243,7 @@ def test_candidate_selector_calls_model_once_with_candidate_id_enum_and_caches(m
         assert "input_a 增大时" in messages[1]["content"]
         assert payload["document"] not in messages[1]["content"]
         return ({
-            "decision": "SELECT",
             "selected_candidate_ids": ["H2"],
-            "questions": [],
         }, {"input_tokens": 137, "output_tokens": 9,
             "cached_input_tokens": 0, "latency_ms": 18}, "qwen2.5:1.5b")
     monkeypatch.setattr(evidence_first.planner, "generate", generate)
@@ -276,7 +274,7 @@ def test_candidate_selector_rejects_fabricated_ids_and_accounts_failed_output(mo
     })
     monkeypatch.setattr(evidence_first.planner, "_model_identity", lambda cfg: "fixed")
     monkeypatch.setattr(evidence_first.planner, "generate", lambda *a, **k: (
-        {"decision": "SELECT", "selected_candidate_ids": ["H999"], "questions": []},
+        {"selected_candidate_ids": ["H999"]},
         {"input_tokens": 90, "output_tokens": 12,
          "cached_input_tokens": 0, "latency_ms": 20},
         "qwen2.5:1.5b",
@@ -299,8 +297,7 @@ def test_candidate_selector_can_abstain_and_requires_cloud_consent(monkeypatch):
     })
     monkeypatch.setattr(evidence_first.planner, "_model_identity", lambda cfg: "fixed")
     monkeypatch.setattr(evidence_first.planner, "generate", lambda *a, **k: (
-        {"decision": "CLARIFY", "selected_candidate_ids": [],
-         "questions": ["context_scope_unclear"]},
+        {"selected_candidate_ids": []},
         {"input_tokens": 100, "output_tokens": 8,
          "cached_input_tokens": 0, "latency_ms": 15},
         "qwen2.5:1.5b",
