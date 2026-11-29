@@ -156,10 +156,21 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("下一步诊断任务（本机规划，新增模型 Token 0）")
             expect(f.locator("#hypothesisResults")).to_contain_text("本次输入 0 Token")
             assert len(calls)==2
+            ambiguous_doc="rw_speed 增大时 rw_temp 近似线性增加。\\n\\nrw_speed 到 rw_temp 的响应存在双侧饱和平台。"
+            f.locator("#documentText").fill(ambiguous_doc)
+            f.locator("#goal").fill("调查设备异常")
+            f.locator("#documentHypothesisExpand").click()
+            expect(f.locator("#hypothesisResults")).to_contain_text("saturation")
+            f.get_by_role("button",name="按检测目标筛选候选（优先本地，必要时 1 次模型调用）").click()
+            expect(f.locator("#hypothesisResults")).to_contain_text("模型仅从已有候选编号中完成筛选",timeout=15000)
+            expect(f.locator("#hypothesisResults")).to_contain_text("选中候选：H2")
+            assert len(calls)==3
+            f.locator("#goal").fill(m["goal"])
+            f.locator("#documentText").fill(source)
             f.locator("#mechanism").fill(m["mechanism"])
         f.locator("#plannerAsk").click()
         expect(f.locator("#plannerUsage")).to_contain_text("本次模型生成1次" if strategy=="retrieval" else "本次新生成0次")
-        assert len(calls)==(3 if strategy=="retrieval" else 1)
+        assert len(calls)==(4 if strategy=="retrieval" else 1)
         f.get_by_role("button",name="采用此建议（仍需确认）").click()
         expect(f.locator("#relationKind")).to_have_value("affine_response")
         expect(f.locator("#relationDriver")).to_have_value("rw_speed")
