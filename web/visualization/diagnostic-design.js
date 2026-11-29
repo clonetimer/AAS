@@ -415,7 +415,7 @@ $('modelPortfolioRun').addEventListener('click',async()=>{
       const next=document.createElement('p');next.textContent='当前没有满足正信息增益与预算门槛的下一项实验建议。';out.append(next);
     }
     const note=document.createElement('p');note.className='dd-note';
-    note.textContent='本次一次联合 ISGN/DOR 调用；LLM 调用 0 次、输入/输出 Token 均为 0。验证数据未参与拟合或后验；场景来源独立性仍由操作者声明，机理空间覆盖不完整，结果不构成物理机理认证。';
+    note.textContent='本次一次联合 ISGN/DOR 调用；LLM 调用 0 次、输入/输出 Token 均为 0。验证数据未参与拟合或后验；场景来源独立性仍由操作者声明，机理空间覆盖不完整，结果不构成物理机理认证。'+(result.planning_scope_note?' '+result.planning_scope_note:'');
     out.append(note);
     setStatus('modelPortfolioStatus','联合机理规划完成；本次 1 次 ISGN/DOR，模型 Token 0。');
   }catch(e){if(epoch===modelPortfolioEpoch)setStatus('modelPortfolioStatus',e.message,true);}
