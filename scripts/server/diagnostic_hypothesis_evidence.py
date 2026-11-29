@@ -526,10 +526,10 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
     actual_model = cfg.get("model")
     model_called = False
     try:
+        model_called = True
         raw, usage, actual_model = planner.generate(
             cfg, messages, schema, SELECT_MAX_OUTPUT
         )
-        model_called = True
         if cfg["provider"] == "ollama" and planner._model_identity(cfg) != identity:
             raise ValueError("规划期间本地模型版本发生变化，未采用筛选结果")
         if not isinstance(raw, dict) or set(raw) != {
