@@ -144,6 +144,23 @@ class PostRoutesMixin:
                 message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '资料检索请求无效'
                 if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='资料检索请求无效'
                 return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-evidence':
+            from scripts.server import diagnostic_hypothesis_evidence as extraction
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('证据优先机理提取请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('证据优先机理提取请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                if not isinstance(payload,dict) or set(payload)!={'document','authorized','metadata'}:
+                    raise ValueError('证据优先机理提取请求字段无效')
+                return main.json_response(self,extraction.analyze(payload))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '证据优先机理提取请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):
+                    message='证据优先机理提取未通过输入、授权或元数据校验'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-expansion':
             from scripts.server import diagnostic_document_hypothesis as expansion
             from scripts.server import diagnostic_mechanism_planner as planner
