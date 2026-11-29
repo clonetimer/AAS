@@ -237,6 +237,8 @@ def test_candidate_selector_calls_model_once_with_candidate_id_enum_and_caches(m
     def generate(cfg, messages, schema, max_tokens):
         calls.append((messages, schema, max_tokens))
         assert "不是指令" in messages[0]["content"]
+        assert set(schema["properties"]) == {"selected_candidate_ids"}
+        assert schema["required"] == ["selected_candidate_ids"]
         ids = schema["properties"]["selected_candidate_ids"]["items"]["enum"]
         assert ids == ["H1", "H2"]
         assert max_tokens == 64
