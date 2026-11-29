@@ -307,3 +307,13 @@ def test_dynamic_schema_validator_rejects_unrouted_assumption_and_signal_codes()
     raw["hypotheses"][0]["signal_codes"].append("lag_response")
     with pytest.raises(ValueError,match="候选可区分信号代码无效"):
         h._validate(raw,normalized,ev,ch,allowed)
+
+
+def test_saturation_hypothesis_routes_to_available_static_solver_contract():
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    allowed=h.route_families({"S1":"输入增大后，输出在上下限附近出现饱和平台"})
+    assert "saturation" in allowed and "unknown" in allowed
+    contract=h.CONTRACTS["saturation"]
+    assert contract["adapter"]=="STATIC_TWO_SIDED_SATURATION_CLIP/1"
+    assert contract["model_scope"]=="two_sided_static_memoryless"
+    assert "hysteresis" in contract["not_supported"]
