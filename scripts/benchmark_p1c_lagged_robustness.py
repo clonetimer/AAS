@@ -113,7 +113,10 @@ def run(output):
         "selected_delay":x["validation"]["selected_delay_samples"],
         "selection_status":x["validation"]["selection_status"],
         "drift_suspected":x["validation"]["distribution_shift"]["drift_suspected"],
-        "isgn_identifiability":x["isgn"]["identifiability_status"]} for x in rows]},ensure_ascii=False),flush=True)
+        "isgn_identifiability":x["isgn"]["identifiability_status"],
+        "evidence_stability":x["isgn"]["evidence_stability_status"],
+        "predictive_adequacy":(x["isgn"]["predictive_adequacy"] or {}).get("status"),
+        "advisory_reason":x["isgn"]["advisory_reason"]} for x in rows]},ensure_ascii=False),flush=True)
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
