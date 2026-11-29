@@ -570,6 +570,9 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
             model_identity=identity, usage=usage, calls=1, questions=questions,
         )
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        if model_called and usage == zero:
+            usage = {"input_tokens": None, "output_tokens": None,
+                     "cached_input_tokens": None, "latency_ms": None}
         return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
                       provider=cfg["provider"], model=actual_model,
                       model_identity=identity, usage=usage,
