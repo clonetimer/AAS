@@ -206,7 +206,8 @@ def test_pairwise_ambiguity_abstains_and_bonferroni_adjusts_all_model_pairs():
         _fake_cross_family_receipts(lag_values=[.8]*8,sat_values=[.8]*8,include_second_lag=True),
         {"lagged_response":{"status":"READY"},"saturation":{"status":"READY"}})
     assert report["pairwise_comparison_count"]==3
-    assert report["per_pair_alpha"]==pytest.approx(.05/3)
+    assert report["ordered_pairwise_test_count"]==6
+    assert report["per_pair_alpha"]==pytest.approx(.05/6)
     assert report["selection_status"]=="MULTIPLE_CANDIDATES_NOT_DISCRIMINATED"
     assert report["selected_model"] is None
     assert len(report["pairwise_comparisons"])==3
