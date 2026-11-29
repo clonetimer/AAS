@@ -575,7 +575,7 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
             or any(type(x) is not str for x in selected_ids)
             or len(set(selected_ids)) != len(selected_ids)
             or any(x not in ids for x in selected_ids)):
-            raise ValueError("候选筛选编号不在允许集合中")
+            raise ValueError("候选筛选编号无效或不在允许集合中")
         selected = [c for c in eligible if c["id"] in selected_ids]
         if selected_ids:
             status = "SELECTED_BY_MODEL"
