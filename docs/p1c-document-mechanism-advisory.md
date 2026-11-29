@@ -128,3 +128,14 @@ The LLM hypothesis expander now maps a `saturation` candidate to `STATIC_TWO_SID
 - Dolanc and Strmčnik (2005), *Identification of nonlinear systems using a piecewise-linear Hammerstein model*, Systems & Control Letters 54(2), 145–158: https://doi.org/10.1016/j.sysconle.2004.08.002
 
 All R4.3 qualification cases are synthetic software tests, not real actuator qualification or physical-threshold certification. A field deployment would need independently sourced calibration data, expert-approved safe sweep bounds, and device-disjoint validation.
+### R4.3 synthetic robustness results (Linux, exact pinned ISGN/DOR worker)
+- Clean two-sided saturation: selected `saturated_candidate`; estimated lower knee -0.8211 and upper knee 1.0000; plateau/interior slope ratio 0.00131; held-out validation RMSE improvement 95.13% (scenario-bootstrap 95% interval 94.96%–95.29%); directional dependence false; ISGN predictive adequacy ADEQUATE and evidence stability STABLE.
+- Higher noise: selected `saturated_candidate`; same knees; validation RMSE improvement 83.94% (95% interval 83.47%–84.39%); directional dependence false; ISGN predictive adequacy ADEQUATE and evidence stability STABLE.
+- Linear response without plateaus: abstained before ISGN; no saturation threshold estimated.
+- Insufficient input range: abstained before ISGN; no saturation threshold estimated.
+- Direction-dependent hysteresis: returned `HYSTERESIS_OR_DIRECTION_DEPENDENCE_REVIEW_REQUIRED`, selected model `NONE_REVIEW_REQUIRED`; DOR advisory remained non-certifying and proposed only an offline decreasing-sweep simulation (`probe_decreasing`), not an executed experiment.
+- One-sided saturation: abstained before ISGN because the two-sided plateau contract was not satisfied.
+- All six cases used synthetic data. High apparent predictive gains are fixture-specific and must not be interpreted as physical threshold accuracy or field performance. Even the clean/noisy cases remain `HYPOTHESIS_CLASS_INADEQUATE` for mechanism identity because the candidate hypothesis space is deliberately incomplete.
+
+### R4.3 engineering acceptance
+On the Linux/Python 3.11 contract job, the full P1-C and P0 regression set reported 231 passed, and the six-case saturation robustness benchmark completed through the actual pinned ISGN/DOR worker for all cases that met the solver contract. Final Windows/Python 3.8 and Chromium acceptance is tracked by the current branch Actions run; do not treat this Linux result alone as the final cross-platform release gate.
