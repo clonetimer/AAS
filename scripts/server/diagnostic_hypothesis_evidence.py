@@ -134,7 +134,7 @@ def analyze(payload):
         clause = span["text"]
         # Scope-only clauses are attached to a candidate below; they must not
         # create a second family merely because a condition mentions "mode".
-        if _SCOPE.search(clause):
+        if _SCOPE.search(clause) and not _NEGATIVE.search(clause):
             continue
         contexts.append((clause, [span["id"]]))
         # If a family cue and explicit channel mapping are split by a
@@ -144,7 +144,7 @@ def analyze(payload):
                 if not 0 <= neighbor_index < len(clauses):
                     continue
                 neighbor = clauses[neighbor_index]
-                if _SCOPE.search(neighbor["text"]):
+                if _SCOPE.search(neighbor["text"]) and not _NEGATIVE.search(neighbor["text"]):
                     continue
                 combined = neighbor["text"] + " " + clause
                 if _families(combined) and len(_mentions(combined, channels)) >= 2:
