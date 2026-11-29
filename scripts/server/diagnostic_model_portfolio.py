@@ -17,7 +17,7 @@ from scripts.server import diagnostic_saturation_solver as saturation
 SCHEMA="AAS-MECHANISM-PORTFOLIO-REQUEST/1"
 RESULT_SCHEMA="AAS-MECHANISM-PORTFOLIO-RESULT/1"
 MAX_BYTES=2_000_000
-PARTICLES_PER_STRUCTURE=2
+PARTICLES_PER_STRUCTURE=4
 BOOTSTRAP_REPLICATES=2000
 MIN_PRACTICAL_GAIN=.05
 
@@ -98,11 +98,12 @@ def _select_representative_particles(active,family):
         grouped.setdefault(particle["structure_id"],[]).append(particle)
     selected=[]
     for structure,rows in sorted(grouped.items()):
-        rows=sorted(rows,key=lambda x:x["particle_id"])
-        if len(rows)<2:raise ValueError("每个候选结构至少需要两个参数粒子")
-        indices=sorted(set((round((len(rows)-1)*.25),round((len(rows)-1)*.75))))
-        if len(indices)<2:
-            indices=[0,len(rows)-1]
+        rows=sorted(rows,key=lambda x:tuple(x["parameters"][k] for k in sorted(x["parameters"])))
+        if len(rows)<PARTICLES_PER_STRUCTURE:
+            raise ValueError("每个候选结构的参数粒子不足，不能进行四分位代表抽样")
+        indices=sorted(set(round((len(rows)-1)*q) for q in (0.0,1/3,2/3,1.0)))
+        if len(indices)<PARTICLES_PER_STRUCTURE:
+            indices=list(range(len(rows)))
         for index in indices[:PARTICLES_PER_STRUCTURE]:
             row=rows[index]
             selected.append({"old_particle_id":row["particle_id"],
