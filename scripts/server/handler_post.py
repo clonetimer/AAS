@@ -154,11 +154,17 @@ class PostRoutesMixin:
                 if len(raw)!=length:raise ValueError('候选筛选请求不完整')
                 payload=planner._strict_json(raw.decode('utf-8'))
                 if (not isinstance(payload,dict)
-                    or set(payload)!={'document','authorized','metadata','cloud_consent'}
+                    or set(payload)-{'document','authorized','metadata','cloud_consent','selection_policy'}
+                    or not {'document','authorized','metadata','cloud_consent'}.issubset(payload)
                     or type(payload['cloud_consent']) is not bool):
                     raise ValueError('候选筛选请求字段无效')
                 cloud=payload.pop('cloud_consent')
-                return main.json_response(self,extraction.select_candidates(payload,cloud))
+                policy=payload.pop('selection_policy','grounded')
+                if policy=='grounded':
+                    return main.json_response(self,extraction.select_grounded_candidates(payload))
+                if policy=='r411_experimental':
+                    return main.json_response(self,extraction.select_candidates(payload,cloud))
+                raise ValueError('未知候选筛选策略')
             except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
                 return main.json_response(self,{'error':'候选筛选未通过授权、证据或模型结构校验；未采用建议'},400)
         if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-evidence':

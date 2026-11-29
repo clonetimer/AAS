@@ -169,7 +169,12 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             f.locator("#goal").fill("调查设备异常")
             f.locator("#documentHypothesisExpand").click()
             expect(f.locator("#hypothesisResults")).to_contain_text("saturation")
-            f.get_by_role("button",name="按检测目标筛选候选（优先本地，必要时 1 次模型调用）").click()
+            f.get_by_role("button",name="按检测目标筛选候选（本机 0 Token）").click()
+            expect(f.locator("#hypothesisResults")).to_contain_text("证据不足，需要澄清",timeout=15000)
+            expect(f.locator("#hypothesisResults")).to_contain_text("筛选模型调用 0 次；输入 0 Token；输出 0 Token")
+            expect(f.locator("#hypothesisResults")).to_contain_text("请明确检测哪个响应参量或哪种机理")
+            assert len(calls)==2
+            f.get_by_role("button",name="实验：模型筛选（最多 1 次调用）").click()
             expect(f.locator("#hypothesisResults")).to_contain_text("模型仅从已有候选编号中完成筛选",timeout=15000)
             expect(f.locator("#hypothesisResults")).to_contain_text("选中候选：H2")
             expect(f.locator("#hypothesisResults")).to_contain_text("输出 9 Token")

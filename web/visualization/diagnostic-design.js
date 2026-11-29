@@ -511,26 +511,32 @@ async function expandHypotheses(fromDocument){
     }
     if(fromDocument&&result.candidates.length>1){
       const selector=document.createElement('button');selector.type='button';
-      selector.textContent='按检测目标筛选候选（优先本地，必要时 1 次模型调用）';
+      selector.textContent='按检测目标筛选候选（本机 0 Token）';
+      const experimental=document.createElement('button');experimental.type='button';
+      experimental.textContent='实验：模型筛选（最多 1 次调用）';
       const selectorNote=document.createElement('p');selectorNote.className='dd-note';
-      selectorNote.textContent='只允许从已绑定原文的候选编号中选择；不生成新机理。若目标不明确则要求澄清。';
-      out.append(selector,selectorNote);
-      selector.addEventListener('click',async()=>{
-        if(selector.disabled)return;
-        selector.disabled=true;setStatus('plannerStatus','正在按检测目标筛选已验证候选…');
+      selectorNote.textContent='本机依据目标参量、领域词汇和机理词筛选；歧义时澄清。实验模型尚未通过语义验收，不会自动调用。';
+      out.append(selector,experimental,selectorNote);
+      async function runSelection(policy){
+        if(selector.disabled||experimental.disabled||!$('documentAuthorized').checked)return;
+        selector.disabled=true;experimental.disabled=true;
+        const selectionEpoch=hypothesisEpoch;
+        setStatus('plannerStatus','正在按检测目标筛选已验证候选…');
         try{
           const selectionMeta=plannerMetadata();delete selectionMeta.mechanism;
           const selection=await api('/api/v2/diagnostic-design/document-hypothesis-select',{
             method:'POST',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({
               document:$('documentText').value,authorized:true,
-              metadata:selectionMeta,cloud_consent:$('plannerCloudConsent').checked
+              metadata:selectionMeta,cloud_consent:$('plannerCloudConsent').checked,
+              selection_policy:policy
             })
           });
+          if(selectionEpoch!==hypothesisEpoch)return;
           const panel=document.createElement('div');panel.className='dd-message';
           const head=document.createElement('strong');
           const states={
-            SELECTED_LOCALLY:'本机根据明确的目标机理词完成筛选（0 Token）',
+            SELECTED_LOCALLY:'本机根据目标与机理证据完成筛选（0 Token）',
             SELECTED_BY_MODEL:'模型仅从已有候选编号中完成筛选',
             CLARIFICATION_REQUIRED:'证据不足，需要澄清',
             NEEDS_OPERATOR_SELECTION:'无法自动筛选，请人工选择'
@@ -543,10 +549,30 @@ async function expandHypotheses(fromDocument){
           const usageNow=selection.selection_current_usage||selection.selection_usage||{};
           const usage=document.createElement('p');usage.className='dd-note';
           const fmtToken=value=>Number.isInteger(value)?String(value):'未返回';
-          usage.textContent='筛选模型调用 '+(selection.selection_generation_calls||0)+' 次；输入 '+fmtToken(usageNow.input_tokens)+' Token；输出 '+fmtToken(usageNow.output_tokens)+' Token；输出上限 64 Token。';
+          usage.textContent='筛选模型调用 '+(selection.selection_generation_calls||0)+' 次；输入 '+fmtToken(usageNow.input_tokens)+' Token；输出 '+fmtToken(usageNow.output_tokens)+' Token；输出上限 '+selection.selection_max_output_tokens+' Token。';
           panel.append(usage);
           for(const qcode of selection.selection_questions||[]){
             const q=document.createElement('p');q.className='dd-note';q.textContent='待澄清：'+qcode;panel.append(q);
+          }
+          if(selection.goal_grounding){
+            const local=selection.goal_grounding;
+            const note=document.createElement('p');note.className='dd-note';
+            note.textContent=local.reason==='GROUNDED'?'目标依据（仅供审核）：':'请明确检测哪个响应参量或哪种机理：';
+            panel.append(note);
+            for(const segment of local.segments){
+              const line=document.createElement('p');line.className='dd-note';
+              const hits=segment.channel_hits.map(h=>h.text+' → '+(h.channel_names.join('、')||'未找到可观测参量'))
+                .concat(segment.family_hits.map(h=>h.text+' → '+h.family));
+              line.textContent=(hits.join('；')||'没有明确目标词')+'；匹配候选 '+(segment.matched_candidate_ids.join('、')||'无');
+              panel.append(line);
+            }
+            if(!selection.selected_candidate_ids.length){
+              for(const candidate of local.alternatives){
+                const line=document.createElement('p');line.className='dd-note';
+                line.textContent=candidate.id+' · '+candidate.driver+' → '+candidate.response+' · '+candidate.family+' · '+candidate.support_status;
+                panel.append(line);
+              }
+            }
           }
           if(selection.selection_error){const err=document.createElement('p');err.className='dd-note';err.textContent=selection.selection_error;panel.append(err);}
           for(const candidate of selection.selected_candidates||[]){
@@ -567,9 +593,11 @@ async function expandHypotheses(fromDocument){
           warning.textContent='筛选结果仍需人工审核，不会自动执行诊断、复测或遥控操作。';panel.append(warning);
           out.append(panel);
           setStatus('plannerStatus',selection.selected_candidate_ids.length?'候选筛选完成；请审核选中机理与任务依赖。':'候选未被自动选定；请补充检测目标或人工选择。',!selection.selected_candidate_ids.length);
-        }catch(e){setStatus('plannerStatus',e.message,true);}
-        finally{selector.disabled=false;}
-      });
+        }catch(e){if(selectionEpoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
+        finally{selector.disabled=false;experimental.disabled=false;}
+      }
+      selector.addEventListener('click',()=>runSelection('grounded'));
+      experimental.addEventListener('click',()=>runSelection('r411_experimental'));
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
     const usageNow=result.current_usage||result.usage||{input_tokens:0,output_tokens:0,cached_input_tokens:0};

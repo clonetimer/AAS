@@ -608,3 +608,64 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
                       selection_error=str(exc)[:180])
     finally:
         planner._IN_FLIGHT.release()
+
+
+def select_grounded_candidates(payload):
+    """R4.12 user-facing conservative route. No model configuration or call.
+
+    Keep the R4.11 experimental selector intact for paired research. The
+    separate selection receipt binds the original full-candidate plan and the
+    new subset plan; the extraction receipt is not a subset-plan certificate.
+    """
+    from scripts.server import diagnostic_goal_grounding as grounding
+    from scripts.server import diagnostic_planner_retrieval as catalog_provider
+
+    result = analyze(payload)
+    catalog = catalog_provider.load_catalog()
+    metadata = payload["metadata"]
+    local = grounding.resolve(metadata["goal"], metadata["observations"],
+                              result["candidates"], catalog)
+    chosen = set(local["selected_candidate_ids"])
+    selected = [c for c in result["candidates"] if c["id"] in chosen]
+    plan = hypothesis.compile_advisory_plan(selected)
+    zero = {"input_tokens": 0, "output_tokens": 0, "cached_input_tokens": 0,
+            "latency_ms": 0}
+    receipt = {
+        "schema": grounding.VERSION,
+        "source_receipt_sha256": result.get("receipt_sha256"),
+        "source_plan_sha256": result["advisory_plan"]["plan_sha256"],
+        "source_document_sha256": result["document_sha256"],
+        "goal_sha256": retrieval._sha(metadata["goal"]),
+        "vocabulary_sha256": planner.digest(grounding.vocabulary(catalog)),
+        "candidate_pool_sha256": planner.digest(result["candidates"]),
+        "grounding_sha256": planner.digest(local),
+        "selected_candidates_sha256": planner.digest(selected),
+        "selected_plan_sha256": plan["plan_sha256"],
+    }
+    return {
+        **result,
+        "selection_schema": "AAS-CANDIDATE-SELECTION/1",
+        "selection_policy": grounding.VERSION,
+        "selection_status": "SELECTED_LOCALLY" if selected else "CLARIFICATION_REQUIRED",
+        "selected_candidate_ids": [c["id"] for c in selected],
+        "selected_candidates": selected,
+        "selection_provider": None,
+        "selection_model": None,
+        "selection_model_identity": None,
+        "selection_usage": zero,
+        "selection_current_usage": zero,
+        "selection_generation_calls": 0,
+        "selection_cache_hit": False,
+        "selection_max_output_tokens": 0,
+        "selection_questions": result["questions"] if selected else
+                               list(dict.fromkeys(result["questions"] + ["context_scope_unclear"])),
+        "selection_error": None,
+        "goal_grounding": local,
+        "selection_receipt": receipt,
+        "selection_receipt_sha256": planner.digest(receipt),
+        "advisory_plan": plan,
+        "selection_is_diagnosis": False,
+        "execution_authorized": False,
+        "semantic_truth_verified": False,
+        "requires_operator_review": True,
+    }
