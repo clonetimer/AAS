@@ -167,6 +167,9 @@ class PostRoutesMixin:
                 if policy=='r413_experimental':
                     from scripts.server import diagnostic_residual_selector as residual
                     return main.json_response(self,residual.select(payload))
+                if policy=='r414_experimental':
+                    from scripts.server import diagnostic_adaptive_selector as adaptive
+                    return main.json_response(self,adaptive.select(payload))
                 raise ValueError('未知候选筛选策略')
             except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
                 return main.json_response(self,{'error':'候选筛选未通过授权、证据或模型结构校验；未采用建议'},400)
