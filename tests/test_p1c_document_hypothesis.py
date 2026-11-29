@@ -95,7 +95,7 @@ def test_document_expansion_uses_one_bounded_call_and_caches(monkeypatch):
     source_ids = [row["id"] for row in prepared["evidence"]]
     scope_ids = [row["id"] for row in prepared["scope_clause_refs"]]
     positive_id = next(x for x in source_ids if x not in scope_ids)
-    negative_id = next(x for x in scope_ids if x not in ())
+    negative_id = scope_ids[0]
 
     monkeypatch.setattr(
         document_hypothesis.planner,
