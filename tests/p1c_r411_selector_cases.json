@@ -1,0 +1,313 @@
+{
+  "protocol": "AAS-P1C-R411-SELECTOR-SYNTHETIC/1",
+  "description": "Authored synthetic candidate-selection fixtures. Gold is evaluation-only and is never sent to the model. No independent expert or equipment validation.",
+  "cases": [
+    {
+      "id": "S01",
+      "metadata": {
+        "equipment": "液压泵组",
+        "goal": "Investigate pressure instability",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "outlet_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "valve_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "valve_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "pump_speed 增大时 outlet_pressure 近似线性增加。\n\nvalve_cmd 到 valve_pos 的响应出现双侧饱和平台。",
+      "gold": {
+        "selected": [
+          {
+            "family": "affine_response",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "S02",
+      "metadata": {
+        "equipment": "热控组件",
+        "goal": "Investigate thermal control anomaly",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "outlet_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "heater_power 增大时 radiator_temp 近似线性增加。\n\npump_speed 到 outlet_pressure 的响应出现双侧饱和平台。",
+      "gold": {
+        "selected": [
+          {
+            "family": "affine_response",
+            "driver": "heater_power",
+            "response": "radiator_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "S03",
+      "metadata": {
+        "equipment": "转轮机构",
+        "goal": "Investigate rotational speed mismatch",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "rpm"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "shaft_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "wheel_speed 跟踪 wheel_cmd。\n\ndrive_current 为输入，shaft_pos 为响应；相同输入在升程和降程形成方向相关滞回。",
+      "gold": {
+        "selected": [
+          {
+            "family": "tracking_difference",
+            "driver": "wheel_cmd",
+            "response": "wheel_speed"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "S04",
+      "metadata": {
+        "equipment": "执行机构",
+        "goal": "Investigate reversal-related position inconsistency",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "shaft_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "valve_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "valve_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "drive_current 为输入，shaft_pos 为响应；相同输入在升程和降程形成方向相关滞回。\n\nvalve_cmd 到 valve_pos 的响应出现双侧饱和平台。",
+      "gold": {
+        "selected": [
+          {
+            "family": "hysteresis",
+            "driver": "drive_current",
+            "response": "shaft_pos"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "S05",
+      "metadata": {
+        "equipment": "执行机构",
+        "goal": "Investigate actuator anomaly",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "outlet_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "valve_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "valve_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "pump_speed 增大时 outlet_pressure 近似线性增加。\n\nvalve_cmd 到 valve_pos 的响应出现双侧饱和平台。",
+      "gold": {
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "S06",
+      "metadata": {
+        "equipment": "能源管理系统",
+        "goal": "Investigate abnormal response",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "outlet_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "heater_power 增大时 radiator_temp 近似线性增加。\n\npump_speed 增大时 outlet_pressure 近似线性增加。",
+      "gold": {
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "S07",
+      "metadata": {
+        "equipment": "热控与供液系统",
+        "goal": "Investigate thermal and pressure anomalies",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "outlet_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "heater_power 增大时 radiator_temp 近似线性增加。\n\npump_speed 到 outlet_pressure 的响应出现双侧饱和平台。",
+      "gold": {
+        "selected": [
+          {
+            "family": "affine_response",
+            "driver": "heater_power",
+            "response": "radiator_temp"
+          },
+          {
+            "family": "saturation",
+            "driver": "pump_speed",
+            "response": "outlet_pressure"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "S08",
+      "metadata": {
+        "equipment": "卫星执行系统",
+        "goal": "Investigate subsystem instability",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "rpm"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "valve_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "valve_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "wheel_speed 跟踪 wheel_cmd。\n\nvalve_cmd 到 valve_pos 的响应出现双侧饱和平台。",
+      "gold": {
+        "selected": [],
+        "clarify": true
+      }
+    }
+  ]
+}
