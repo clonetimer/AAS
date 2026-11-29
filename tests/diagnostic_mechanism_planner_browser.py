@@ -118,6 +118,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("lagged_response")
             expect(f.locator("#hypothesisResults")).to_contain_text("需要新增求解器适配器")
             expect(f.locator("#hypothesisResults")).to_contain_text("输入 713 Token")
+            expect(f.locator("#hypothesisResults")).to_contain_text("Schema 字节裁剪")
             assert len(calls)==2
             f.locator("#mechanism").fill(m["mechanism"])
         f.locator("#plannerAsk").click()
