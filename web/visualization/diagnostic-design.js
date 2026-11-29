@@ -512,9 +512,6 @@ async function expandHypotheses(fromDocument){
     if(fromDocument&&result.candidates.length>1){
       const selector=document.createElement('button');selector.type='button';
       selector.textContent='按检测目标筛选候选（优先本地，必要时 1 次模型调用）';
-      const updateSelectorConsent=()=>{selector.disabled=!!(plannerConfig&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked);};
-      updateSelectorConsent();
-      $('plannerCloudConsent').addEventListener('change',updateSelectorConsent);
       const selectorNote=document.createElement('p');selectorNote.className='dd-note';
       selectorNote.textContent='只允许从已绑定原文的候选编号中选择；不生成新机理。若目标不明确则要求澄清。';
       out.append(selector,selectorNote);
@@ -571,7 +568,7 @@ async function expandHypotheses(fromDocument){
           out.append(panel);
           setStatus('plannerStatus',selection.selected_candidate_ids.length?'候选筛选完成；请审核选中机理与任务依赖。':'候选未被自动选定；请补充检测目标或人工选择。',!selection.selected_candidate_ids.length);
         }catch(e){setStatus('plannerStatus',e.message,true);}
-        finally{updateSelectorConsent();}
+        finally{selector.disabled=false;}
       });
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
