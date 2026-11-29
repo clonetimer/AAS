@@ -346,4 +346,6 @@ def test_r411_selector_frozen_corpus_preflight_is_exact_and_zero_model(tmp_path,
     assert report["completed_cases"] == report["cohort_cases"] == 8
     assert report["summary"] is None
     assert all(row["candidate_extraction_exact"] for row in report["rows"])
+    assert all(row["actual_candidate_signatures"] == row["expected_candidate_signatures"]
+               for row in report["rows"])
     assert all(not row["attempted"] for row in report["rows"])
