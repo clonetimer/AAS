@@ -315,3 +315,15 @@ def test_candidate_selector_can_abstain_and_requires_cloud_consent(monkeypatch):
     assert "授权" in cloud["selection_error"]
     with evidence_first.SELECT_LOCK:
         evidence_first.SELECT_CACHE.clear()
+
+
+def test_candidate_selector_resolves_explicit_channel_name_locally(monkeypatch):
+    payload = _ambiguous_selection_payload()
+    payload["metadata"]["goal"] = "调查 output_b 的响应异常"
+    def forbidden(*args, **kwargs):
+        raise AssertionError("an exact channel mention should not require an LLM call")
+    monkeypatch.setattr(evidence_first.planner, "config", forbidden)
+    result = evidence_first.select_candidates(payload)
+    assert result["selection_status"] == "SELECTED_LOCALLY"
+    assert result["selected_candidate_ids"] == ["H2"]
+    assert result["selection_generation_calls"] == 0
