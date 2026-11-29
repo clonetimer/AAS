@@ -99,12 +99,11 @@ def _select_representative_particles(active,family):
     selected=[]
     for structure,rows in sorted(grouped.items()):
         rows=sorted(rows,key=lambda x:tuple(x["parameters"][k] for k in sorted(x["parameters"])))
-        if len(rows)<PARTICLES_PER_STRUCTURE:
-            raise ValueError("每个候选结构的参数粒子不足，不能进行四分位代表抽样")
-        indices=sorted(set(round((len(rows)-1)*q) for q in (0.0,1/3,2/3,1.0)))
-        if len(indices)<PARTICLES_PER_STRUCTURE:
-            indices=list(range(len(rows)))
-        for index in indices[:PARTICLES_PER_STRUCTURE]:
+        if len(rows)<2:raise ValueError("每个候选结构至少需要两个参数粒子")
+        target=min(PARTICLES_PER_STRUCTURE,len(rows))
+        quantiles=[i/(target-1) for i in range(target)]
+        indices=sorted(set(round((len(rows)-1)*q) for q in quantiles))
+        for index in indices:
             row=rows[index]
             selected.append({"old_particle_id":row["particle_id"],
                 "particle_id":family+"__"+row["particle_id"],
@@ -159,7 +158,10 @@ def _merge_active(adapter_results,failed_families,remaining_budget):
         "structure_prior_weights":priors
     }
     discovery.validate_request(active)
+    selected_counts={}
+    for row in merged_particles:selected_counts[row["structure_id"]]=selected_counts.get(row["structure_id"],0)+1
     return active,{"family_structure_counts":{k:len(v) for k,v in family_structures.items()},
+        "selected_particles_per_structure":selected_counts,
         "structure_prior_weights":priors,"family_prior_mass":{k:family_mass for k,_ in adapter_results},
         "particle_count_before_compression":sum(len(a["particles"]) for _,a in adapter_results),
         "particle_count_after_compression":len(merged_particles),
