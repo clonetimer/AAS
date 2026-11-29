@@ -69,6 +69,7 @@ jobs:
           python -m scripts.benchmark_p1c_lagged_robustness --output evidence/lagged-robustness.json
           python -m scripts.benchmark_p1c_saturation_robustness --output evidence/saturation-robustness.json
           python -m scripts.benchmark_p1c_model_portfolio --output evidence/model-portfolio.json
+          python -m scripts.benchmark_p1c_prior_predictive_portfolio --output evidence/prior-predictive-portfolio.json
           python - <<'PY'
           import shutil
           shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
