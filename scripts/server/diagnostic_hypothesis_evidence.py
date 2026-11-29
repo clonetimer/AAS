@@ -177,9 +177,17 @@ def analyze(payload):
                 complementary = neighbor_has_pair if family_present else neighbor_has_family
                 if not complementary:
                     continue
-                combined = neighbor["text"] + " " + clause
+                # Preserve document order. The previous implementation always
+                # put the neighbor first, reversing a role clause followed by
+                # its family clause (e.g. "X is input; Y is response; ...hysteresis").
+                if neighbor_index < index:
+                    combined = neighbor["text"] + " " + clause
+                    combined_ids = [neighbor["id"], span["id"]]
+                else:
+                    combined = clause + " " + neighbor["text"]
+                    combined_ids = [span["id"], neighbor["id"]]
                 if _families(combined) and len(_mentions(combined, channels)) >= 2:
-                    contexts.append((combined, [neighbor["id"], span["id"]]))
+                    contexts.append((combined, combined_ids))
                     break
 
     for clause, source_ids in contexts:
