@@ -166,8 +166,9 @@ The method follows Bayesian model discrimination: model identity is treated as a
 
 ### R4.4 engineering acceptance
 - Linux/Python 3.11: 243 passed; joint portfolio benchmark completed through the exact pinned ISGN/DOR runtime.
+- Windows/Python 3.8: 243 passed; the same joint portfolio benchmark completed through the exact pinned ISGN/DOR runtime.
 - Chromium: 6 passed, including the browser flow that uploads the shared portfolio example, invokes the joint endpoint and confirms that the LLM call counter does not increase.
-- Windows/Python 3.8 final-head acceptance is tracked by the current branch Actions run; the Linux and browser results alone are not the final cross-platform release gate.
+- Final-head run: https://github.com/clonetimer/AAS/actions/runs/46235763267 .
 
 ### Token and cost accounting
 - The joint portfolio does not add a hypothesis-generation LLM call. The optional hypothesis expander remains at most one bounded 512-output-token call; routing, solver fitting, cross-family validation and joint DOR/ISGN planning are deterministic numerical stages with zero LLM tokens.
