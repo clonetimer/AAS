@@ -47,5 +47,5 @@ def test_evaluator_truth_never_enters_solver_request():
     serialized=repr(request)
     assert "true_delay_samples" not in serialized
     assert "parameter_drift_in_validation" not in serialized
-    assert "true_structure" not in serialized
+    assert "evaluator_truth" not in serialized
     assert evaluator["true_delay_samples"]==1
