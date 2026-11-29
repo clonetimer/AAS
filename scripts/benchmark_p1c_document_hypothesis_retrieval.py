@@ -66,10 +66,15 @@ def run(input_path, output_path, allow_cloud=False):
         raise RuntimeError("cloud provider requires explicit --allow-cloud and AAS_PLANNER_ALLOW_CLOUD=1")
     identity = planner._model_identity(cfg)
 
-    full_meta, full_evidence, full_channels, _ = planner.build_input({
+    full_meta, _, full_channels, _ = planner.build_input({
         **payload["metadata"],
-        "mechanism": payload["document"],
+        "mechanism": "full-document A/B baseline",
     })
+    full_evidence = {}
+    for match in document_hypothesis.document_planner.CLAUSE.finditer(payload["document"]):
+        clause = match.group()
+        if clause.strip():
+            full_evidence["S" + str(len(full_evidence) + 1)] = clause
     full_payload = {
         "e": full_meta["equipment"],
         "g": full_meta["goal"],
@@ -92,7 +97,7 @@ def run(input_path, output_path, allow_cloud=False):
     allowed = tuple(f for f in hypothesis.FAMILIES if f in union)
     schema = hypothesis.schema_for_families(allowed)
     retrieved_messages = [
-        {"role": "system", "content": hypothesis.SYSTEM},
+        {"role": "system", "content": document_hypothesis.DOCUMENT_SYSTEM},
         {"role": "user", "content": retrieved["content"]},
     ]
 
