@@ -74,7 +74,7 @@ FAMILY_CUES={
  "lagged_response":("lag","delay","time constant","dynamic response","phase lag","滞后","时延","延迟","时间常数","动态响应","相位滞后"),
  "saturation":("saturat","clipping","plateau","限幅","限位","饱和","平台"),
  "hysteresis":("hysteresis","up-down sweep","滞回","迟滞","回线","升降程"),
- "context_dependent":("context","operating mode","regime","工况","模式","温度","负载","条件分段","工况依赖")
+ "context_dependent":("context-dependent","depends on context","operating mode changes","changes with mode","depends on mode","mode-dependent","regime-dependent","随运行模式变化","随工况变化","随模式变化","工况模式","工况依赖","工况相关","不同工况下不同","按工况分段","条件分段")
 }
 FAMILY_SIGNALS={
  "tracking_difference":["tracking_error"],"affine_response":["linear_residual"],
