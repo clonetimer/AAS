@@ -28,6 +28,7 @@ CACHE_TTL = 600
 CACHE_SIZE = 32
 CACHE = OrderedDict()
 LOCK = threading.RLock()
+DOCUMENT_SYSTEM = hypothesis.SYSTEM + "\\n注意：m只包含局部检索片段与全篇扫描到的范围条款，不是全文；不得把未检索到的内容视为不存在。证据覆盖不完整时必须保留不确定性并提出核查问题。"
 
 _SCOPE_CLAUSE = re.compile(
     r"仅|只在|仅在|除[^。！？；;\n]{1,100}外|禁止|不适用|不保证|未必|尚未|"
@@ -286,7 +287,7 @@ def _prepare_context(payload):
         "document_sha256": found["document_sha256"],
     })
     messages = [
-        {"role": "system", "content": hypothesis.SYSTEM},
+        {"role": "system", "content": DOCUMENT_SYSTEM},
         {"role": "user", "content": content},
     ]
     return {
@@ -310,12 +311,14 @@ def _prepare_context(payload):
             "omitted_windows": omitted_windows,
             "oversize_windows_skipped": found["oversize_windows_skipped"],
             "query_channels_omitted": omitted_query_channels,
+            "matching_paragraphs_not_returned": max(0, found["matched_paragraphs"] - len(found["results"])),
         },
         "document_bytes": len(document.encode("utf-8")),
         "context_bytes": context_bytes,
         "prompt_bytes": prompt_bytes,
         "scope_clause_count": len(mandatory),
-        "scope_review_required": bool(mandatory) or omitted_windows > 0,
+        "retrieval_incomplete": (omitted_windows > 0 or omitted_query_channels > 0 or found["matched_paragraphs"] > len(found["results"])),
+        "scope_review_required": bool(mandatory) or omitted_windows > 0 or omitted_query_channels > 0 or found["matched_paragraphs"] > len(found["results"]),
         "all_scope_clauses_included": True,
         "complete_document_coverage": False,
     }
