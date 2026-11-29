@@ -207,3 +207,17 @@ R4.4's first cross-family selector compared each candidate against a per-scenari
 
 R4.5 intentionally prefers 'not identified' over an unsupported winner. A posterior concentrated within the represented particle bank is not a certificate of physical mechanism identity while `hypothesis_space_coverage_complete` remains false.
 R4.5 statistical correction refinement: because each unordered model pair is examined in both directions (A better than B and B better than A), the familywise Bonferroni denominator is the number of ordered directional tests, `2 × n_pairs`, not merely the number of unordered pairs. The reported `per_pair_alpha` is therefore `0.05 / (2 × n_pairs)`. This is deliberately conservative and prevents the two directional superiority claims from escaping multiplicity control.
+## R4.6 — prior-predictive experiment design for unresolved lag-vs-saturation ambiguity
+
+### Experimental design change
+The shared portfolio fixture now includes four unobserved candidate interventions: fast increasing, fast decreasing, slow increasing and slow decreasing input sweeps. The slow sweeps use monotonic step-and-hold profiles across the same input range. A memoryless static saturation model should respond to the instantaneous input level, while a dynamic lag model predicts rate/history-dependent transients. The matched range and opposite directions make this a controlled model-discrimination design rather than simply adding more unrelated experiments.
+
+### Prior-predictive planning test
+Added `scripts/benchmark_p1c_prior_predictive_portfolio.py`. It first fits both adapters and constructs the shared particle bank, then deliberately clears calibration observations before the DOR/ISGN call. This tests whether the planner can propose a positive-information-gain experiment from the model prior alone, without relying on a calibration observation that has already collapsed the posterior. The benchmark requires at least one positive utility-per-cost design and a non-null advisory recommendation. It records initial structure entropy, ranked experiments, expected structure information gain, cost and the chosen profile. No LLM calls or experiment execution occur.
+
+### Method basis
+- Hainy et al. (2022), *Optimal Bayesian design for model discrimination via classification*, Statistics and Computing 32:25. The expected information gain is explicitly targeted at reducing uncertainty over the model indicator, rather than merely reducing parameter uncertainty: https://doi.org/10.1007/s11222-022-10078-2 .
+- Rainforth et al. (2024), *Modern Bayesian Experimental Design*, Statistical Science 39(1), 100–114. Practical Bayesian design must account for nested computation and can use efficient Monte Carlo approximations: https://doi.org/10.1214/23-STS915 .
+- *Making models disagree to learn how brains compute* (2026), Nature Reviews Neuroscience. Predicted-distribution disagreement can guide experiment design, but disagreement maximization, expected information gain and model-recovery accuracy are distinct objectives; this implementation therefore uses disagreement-inducing sweep profiles as candidates but lets pinned ISGN/DOR rank them by expected structure information gain: https://doi.org/10.1038/s41583-026-01070-0 .
+
+R4.6 remains synthetic software qualification. A positive prior-predictive recommendation is a proposed simulation design only; it is not an actuator command, not evidence that the selected mechanism is true, and not a real-device experiment.
