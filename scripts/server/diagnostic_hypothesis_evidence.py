@@ -132,14 +132,20 @@ def analyze(payload):
     contexts = []
     for index, span in enumerate(clauses):
         clause = span["text"]
+        # Scope-only clauses are attached to a candidate below; they must not
+        # create a second family merely because a condition mentions "mode".
+        if _SCOPE.search(clause):
+            continue
         contexts.append((clause, [span["id"]]))
-        # If a family cue and the explicit channel mapping are split by a
+        # If a family cue and explicit channel mapping are split by a
         # semicolon/adjacent sentence, combine only the immediate neighbor.
         if not _families(clause) or len(_mentions(clause, channels)) < 2:
             for neighbor_index in (index - 1, index + 1):
                 if not 0 <= neighbor_index < len(clauses):
                     continue
                 neighbor = clauses[neighbor_index]
+                if _SCOPE.search(neighbor["text"]):
+                    continue
                 combined = neighbor["text"] + " " + clause
                 if _families(combined) and len(_mentions(combined, channels)) >= 2:
                     contexts.append((combined, [neighbor["id"], span["id"]]))
@@ -193,7 +199,7 @@ def analyze(payload):
             ):
                 contradiction.extend(item["ids"])
         for item in restrictions:
-            if item["id"] == row["span_id"]:
+            if item["id"] in row["span_ids"]:
                 continue
             if pair in item["pairs"] or (
                 not item["pairs"] and item["mentions"] == {driver, response}
@@ -207,7 +213,7 @@ def analyze(payload):
         else:
             support_status = "TEXT_SUPPORTED"
         scoped = any(
-            item["id"] in support and item["id"] != row["span_id"]
+            item["id"] in support and item["id"] not in row["span_ids"]
             for item in restrictions
         )
         base_span = " ".join(spans[sid]["text"] for sid in row["span_ids"])
