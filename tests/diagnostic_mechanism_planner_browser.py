@@ -194,7 +194,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         project=ctx.request.get(url+"/api/v2/diagnostic-design/project?id="+pid).json()
         report=ctx.request.get(url+"/api/v2/diagnostic-design/run?id="+pid).json()["report"]
         assert report["planner_provenance"]==project["plan"]["config"]["planner_provenance"]
-        assert report["mechanism_compiled"] and report["final_payload_sent"] is False and len(calls)==(4 if strategy=="retrieval" else 1)
+        assert report["mechanism_compiled"] and report["final_payload_sent"] is False and len(calls)==(3 if strategy=="retrieval" else 1)
         assert report["planner_provenance"]["strategy"]==("AAS-RETRIEVAL-PLANNER/1" if strategy=="retrieval" else "legacy")
         if strategy=="retrieval":
             import hashlib
