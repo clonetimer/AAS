@@ -222,3 +222,7 @@ Added `scripts/benchmark_p1c_prior_predictive_portfolio.py`. It first fits both 
 
 R4.6 remains synthetic software qualification. A positive prior-predictive recommendation is a proposed simulation design only; it is not an actuator command, not evidence that the selected mechanism is true, and not a real-device experiment.
 R4.6 benchmark hardening: calibration replays are now removed from the prospective candidate experiment list and their particle-bank entries are filtered out before the prior-predictive DOR call. The benchmark fails if any already-consumed calibration replay appears in the ranked candidates or is recommended. Only unobserved `probe_*` fast/slow sweep profiles can be recommended.
+### R4.6 observed prior-predictive result (Linux/Python 3.11, exact pinned ISGN/DOR)
+- With zero observations supplied to the joint posterior, initial structure entropy remained 2.292481 bits. The planner ranked exactly four unobserved probe profiles; both consumed calibration replays were excluded from the candidate set and their bank rows removed.
+- Recommended profile: `probe_slow_decreasing`, expected structure information gain 2.163681 bits, utility per cost 2.163681, with no LLM calls or tokens. Other ranked profiles remained available as alternatives.
+- This is an expected information gain under the declared synthetic particle prior, not observed information gain from a performed experiment. The recommendation is advisory only; no sweep was executed and no actuator command was generated.
