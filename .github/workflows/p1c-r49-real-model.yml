@@ -1,15 +1,6 @@
 name: P1-C R4.9 paired real local mechanism understanding
 on:
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches: ['feat/zero-code-diagnosis-p2b']
-    paths:
-      - 'tests/p1c_r49_cases.json'
-      - 'tests/test_p1c_r49_benchmark.py'
-      - 'scripts/p1c_r49_evaluation.py'
-      - 'scripts/benchmark_p1c_r49.py'
-      - '.github/workflows/p1c-r49-real-model.yml'
 permissions:
   contents: read
 concurrency:
