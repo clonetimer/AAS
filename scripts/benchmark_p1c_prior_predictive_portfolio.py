@@ -28,6 +28,7 @@ def run(request_path,output):
     next_experiment=result["advisory"]["next_experiment"]
     if not positive or not next_experiment:
         raise AssertionError("joint model portfolio failed to propose a positive-EIG prior-predictive experiment")
+    selected_score=next(x for x in ranked if x["experiment_id"]==next_experiment["experiment_id"])
     artifact={
         "protocol":"AAS-PRIOR-PREDICTIVE-MODEL-DISCRIMINATION/1",
         "scope":"SYNTHETIC_SOFTWARE_QUALIFICATION_NOT_DEVICE_EXPERIMENT",
@@ -39,6 +40,8 @@ def run(request_path,output):
         "posterior_structure_entropy_bits":result["posterior_entropy_bits"],
         "ranked_experiments":ranked,
         "recommended_experiment":next_experiment,
+        "recommended_utility_per_cost":selected_score["utility_per_cost"],
+        "expected_structure_information_gain_bits":selected_score["expected_structure_information_gain_bits"],
         "recommendation_is_advisory_only":True,
         "execution_authorized":False,
         "physical_mechanism_certified":False,
@@ -48,7 +51,7 @@ def run(request_path,output):
     print(json.dumps({"observations_used":0,"llm_calls":0,
         "initial_entropy_bits":result["initial_entropy_bits"],
         "recommended_experiment":next_experiment["experiment_id"],
-        "utility_per_cost":next_experiment["utility_per_cost"],
+        "utility_per_cost":selected_score["utility_per_cost"],
         "ranked_count":len(ranked)},ensure_ascii=False),flush=True)
 
 if __name__=="__main__":
