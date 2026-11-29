@@ -107,8 +107,17 @@ def _validate(req):
         raise ValueError("机理候选不能作为证据或执行授权")
     contract=h.get("simulator_contract")
     if contract is not None:
-        if not isinstance(contract,dict) or contract.get("adapter")!="NEW_SOLVER_ADAPTER_REQUIRED" or contract.get("ready_for_isgn") is not False:
+        if not isinstance(contract,dict) or contract.get("adapter") not in ("NEW_SOLVER_ADAPTER_REQUIRED",MODEL_ID) or contract.get("ready_for_isgn") is not False:
             raise ValueError("候选求解器合同与当前适配器不匹配")
+        if contract.get("adapter")==MODEL_ID:
+            # Current evidence-first producer explicitly declares this narrow
+            # ARX1 scope; do not reinterpret a conditional/higher-order model.
+            from scripts.server.diagnostic_hypothesis_expansion import CONTRACTS
+            expected=CONTRACTS["lagged_response"]
+            if (any(contract.get(k)!=v for k,v in expected.items())
+                or contract.get("requires_operator_model_review") is not True
+                or contract.get("requires_simulation_bank") is not True):
+                raise ValueError("当前滞后适配器只接受已声明的一阶整数时延模型范围")
     if h["contradictions"]!=[]:
         raise ValueError("存在原文冲突的机理假设不能进入求解器")
     for side in ("driver","response"):

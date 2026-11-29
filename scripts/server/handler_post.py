@@ -76,6 +76,21 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/competition-plan','/api/v2/diagnostic-design/competition-evidence'):
+            from scripts.server import diagnostic_competition_planner as competition
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('竞争机理规划请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('竞争机理规划请求不完整')
+                payload=discovery.decode(raw)
+                result=competition.plan(payload) if parsed.path.endswith('/competition-plan') else competition.run(main.ROOT,payload)
+                return main.json_response(self,result)
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '竞争机理规划请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='竞争机理规划或计算回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path == '/api/v2/diagnostic-design/model-portfolio':
             from scripts.server import diagnostic_model_portfolio as portfolio
             from scripts.server import diagnostic_active_discovery as discovery

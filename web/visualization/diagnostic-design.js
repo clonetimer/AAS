@@ -516,10 +516,49 @@ async function expandHypotheses(fromDocument){
       experimental.textContent='实验：模型筛选（最多 1 次调用）';
       const selectorNote=document.createElement('p');selectorNote.className='dd-note';
       selectorNote.textContent='本机依据目标参量、领域词汇和机理词筛选；歧义时澄清。实验模型尚未通过语义验收，不会自动调用。';
-      out.append(selector,experimental,selectorNote);
+      const competition=document.createElement('button');competition.type='button';
+      competition.textContent='规划竞争机理辨识（本机，不执行）';
+      out.append(selector,experimental,competition,selectorNote);
+      competition.addEventListener('click',async()=>{
+        if(selector.disabled||experimental.disabled||competition.disabled||!$('documentAuthorized').checked)return;
+        selector.disabled=true;experimental.disabled=true;competition.disabled=true;
+        const selectionEpoch=hypothesisEpoch;
+        setStatus('plannerStatus','正在核对竞争机理及辨识条件…');
+        try{
+          const meta=plannerMetadata();delete meta.mechanism;
+          const result=await api('/api/v2/diagnostic-design/competition-plan',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({schema:'AAS-COMPETITION-PLAN-REQUEST/1',document:$('documentText').value,
+              authorized:true,metadata:meta,model_focus:false})
+          });
+          if(selectionEpoch!==hypothesisEpoch)return;
+          const panel=document.createElement('div');panel.className='dd-message';
+          const title=document.createElement('strong');
+          title.textContent=result.competition_candidate_ids.length?'保留竞争机理：'+result.competition_candidate_ids.join('、'):'请明确同一响应参量及原文证据';
+          panel.append(title);
+          for(const c of result.competition_candidates){
+            const p=document.createElement('p');p.textContent=c.id+' · '+c.family+' · '+c.driver.name+' → '+c.response.name;panel.append(p);
+          }
+          const note=document.createElement('p');note.className='dd-note';
+          note.textContent=result.numerical_adapter_available?'数值辨识需人工审核：准备同一参量对的独立训练、验证、校准回放及候选仿真预算。':'当前缺少明确目标或完整联合求解器；不会删除候选来强行求解。';
+          panel.append(note);
+          const taskNames={review_hypothesis:'核对机理及来源',review_shared_observations:'统一核对观测条件',prepare_relation_reference:'准备正常参照数据',prepare_offline_solver_inputs:'准备离线求解器输入',review_missing_solver:'补充审核过的求解器',review_joint_discrimination:'审核联合机理辨识方案'};
+          const list=document.createElement('ol');
+          for(const t of result.review_plan.tasks){
+            const li=document.createElement('li');li.textContent=(taskNames[t.kind]||t.kind)+' · '+t.candidate_ids.join('、')+
+              (t.depends_on.length?'（先完成 '+t.depends_on.join('、')+'）':'');list.append(li);
+          }
+          if(list.childElementCount)panel.append(list);
+          const cost=document.createElement('p');cost.className='dd-note';
+          cost.textContent='本次模型调用 '+result.generation_calls+' 次，新增 Token '+(result.input_tokens+result.output_tokens)+'；未执行实验。';panel.append(cost);
+          out.append(panel);
+          setStatus('plannerStatus',result.competition_candidate_ids.length?'竞争机理规划完成；请审核候选与数据要求。':'暂不能形成竞争机理规划；请补充目标或原文。',!result.competition_candidate_ids.length);
+        }catch(e){if(selectionEpoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
+        finally{selector.disabled=false;experimental.disabled=false;competition.disabled=false;}
+      });
       async function runSelection(policy){
-        if(selector.disabled||experimental.disabled||!$('documentAuthorized').checked)return;
-        selector.disabled=true;experimental.disabled=true;
+        if(selector.disabled||experimental.disabled||competition.disabled||!$('documentAuthorized').checked)return;
+        selector.disabled=true;experimental.disabled=true;competition.disabled=true;
         const selectionEpoch=hypothesisEpoch;
         setStatus('plannerStatus','正在按检测目标筛选已验证候选…');
         try{
@@ -594,7 +633,7 @@ async function expandHypotheses(fromDocument){
           out.append(panel);
           setStatus('plannerStatus',selection.selected_candidate_ids.length?'候选筛选完成；请审核选中机理与任务依赖。':'候选未被自动选定；请补充检测目标或人工选择。',!selection.selected_candidate_ids.length);
         }catch(e){if(selectionEpoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
-        finally{selector.disabled=false;experimental.disabled=false;}
+        finally{selector.disabled=false;experimental.disabled=false;competition.disabled=false;}
       }
       selector.addEventListener('click',()=>runSelection('grounded'));
       experimental.addEventListener('click',()=>runSelection('r411_experimental'));

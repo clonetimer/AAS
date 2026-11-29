@@ -179,6 +179,15 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("选中候选：H2")
             expect(f.locator("#hypothesisResults")).to_contain_text("输出 9 Token")
             assert len(calls)==3
+            f.locator("#documentText").fill("rw_speed 到 rw_temp 的响应存在动态滞后。\n\nrw_speed 到 rw_temp 的响应存在双侧饱和平台。")
+            f.locator("#goal").fill("调查 rw_temp 异常")
+            f.locator("#documentHypothesisExpand").click()
+            expect(f.locator("#hypothesisResults")).to_contain_text("lagged_response")
+            f.get_by_role("button",name="规划竞争机理辨识（本机，不执行）").click()
+            expect(f.locator("#hypothesisResults")).to_contain_text("保留竞争机理：H1、H2",timeout=15000)
+            expect(f.locator("#hypothesisResults")).to_contain_text("数值辨识需人工审核")
+            expect(f.locator("#hypothesisResults")).to_contain_text("本次模型调用 0 次，新增 Token 0；未执行实验。")
+            assert len(calls)==3
             # Keep the disclosure open: the following planner comparison
             # replaces the document text again before the final close.
             f.locator("#goal").fill(m["goal"])
