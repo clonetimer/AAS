@@ -8,6 +8,9 @@ certificate. No model/provider call is made by this module.
 from __future__ import annotations
 
 import re
+import threading
+import time
+from collections import OrderedDict
 from scripts.server import diagnostic_document_retrieval as retrieval
 from scripts.server import diagnostic_document_planner as document_planner
 from scripts.server import diagnostic_mechanism_planner as planner
@@ -16,6 +19,21 @@ from scripts.server import diagnostic_hypothesis_expansion as hypothesis
 SCHEMA = "AAS-EVIDENCE-FIRST-HYPOTHESIS/1"
 MAX_CLAUSES = 512
 MAX_CANDIDATES = 6
+SELECT_MAX_OUTPUT = 64
+SELECT_MAX_INPUT_BYTES = 4200
+SELECT_CACHE_TTL = 600
+SELECT_CACHE_SIZE = 32
+SELECT_CACHE = OrderedDict()
+SELECT_LOCK = threading.RLock()
+GOAL_CUES = {
+    "tracking_difference": ("跟踪", "跟踪误差", "指令", "测量", "tracking", "track error"),
+    "affine_response": ("线性", "比例", "linear", "affine", "proportional"),
+    "lagged_response": ("滞后", "延迟", "时延", "动态响应", "lag", "delay", "time constant"),
+    "saturation": ("饱和", "限幅", "限位", "平台", "saturation", "clipping"),
+    "hysteresis": ("滞回", "迟滞", "回线", "hysteresis"),
+    "context_dependent": ("工况依赖", "工况相关", "模式变化", "按工况分段",
+                          "context-dependent", "depends on mode", "mode-dependent"),
+}
 
 _SCOPE = re.compile(
     r"仅在|只在|只有|仅适用|仅限|除[^。！？；;\n]{1,100}外|除非|"
@@ -348,3 +366,204 @@ def _blocked(reason, document_sha256=None):
         "semantic_truth_verified": False, "execution_authorized": False,
         "requires_operator_review": True, "model_required": False,
     }
+
+
+def _goal_selected(goal, candidates):
+    text = goal.casefold()
+    matched = [
+        candidate for candidate in candidates
+        if any(cue.casefold() in text
+               for cue in GOAL_CUES.get(candidate["family"], ()))
+    ]
+    return matched
+
+
+def _selector_cache_purge():
+    now = time.monotonic()
+    for key in list(SELECT_CACHE):
+        if now - SELECT_CACHE[key]["created"] > SELECT_CACHE_TTL:
+            SELECT_CACHE.pop(key, None)
+    while len(SELECT_CACHE) > SELECT_CACHE_SIZE:
+        SELECT_CACHE.popitem(last=False)
+
+
+def select_candidates(payload, cloud_consent=False, *, use_cache=True):
+    """Select only among locally extracted, source-bound candidates.
+
+    A unique goal-to-family match is resolved locally. Otherwise one bounded
+    model call may select prevalidated IDs or ask for clarification. The model
+    cannot add, edit, reorder or reclassify candidate mechanisms.
+    """
+    result = analyze(payload)
+    candidates = result["candidates"]
+    eligible = [c for c in candidates if c["support_status"] != "CONTRADICTED"]
+    zero = {"input_tokens": 0, "output_tokens": 0,
+            "cached_input_tokens": 0, "latency_ms": 0}
+
+    def finish(status, selected, *, provider=None, model=None,
+               model_identity=None, usage=None, calls=0, cache_hit=False,
+               questions=None, selection_error=None):
+        selected_ids = [c["id"] for c in selected]
+        return {
+            **result,
+            "selection_schema": "AAS-CANDIDATE-SELECTION/1",
+            "selection_status": status,
+            "selected_candidate_ids": selected_ids,
+            "selected_candidates": selected,
+            "selection_provider": provider,
+            "selection_model": model,
+            "selection_model_identity": model_identity,
+            "selection_usage": usage or zero,
+            "selection_current_usage": zero if cache_hit else (usage or zero),
+            "selection_generation_calls": calls,
+            "selection_cache_hit": cache_hit,
+            "selection_max_output_tokens": SELECT_MAX_OUTPUT,
+            "selection_questions": list(questions or []),
+            "selection_error": selection_error,
+            "advisory_plan": hypothesis.compile_advisory_plan(selected),
+            "selection_is_diagnosis": False,
+            "execution_authorized": False,
+            "semantic_truth_verified": False,
+            "requires_operator_review": True,
+        }
+
+    if not candidates:
+        return finish("CLARIFICATION_REQUIRED", [], questions=result["questions"])
+    if len(eligible) == 0:
+        return finish("CLARIFICATION_REQUIRED", [], questions=["missing_evidence"])
+    if len(eligible) == 1:
+        selected = eligible
+        return finish("SELECTED_LOCALLY", selected, questions=result["questions"])
+
+    matched = _goal_selected(payload["metadata"]["goal"], eligible)
+    if matched:
+        return finish("SELECTED_LOCALLY", matched, questions=result["questions"])
+
+    cfg = planner.config()
+    if not cfg["configured"]:
+        return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
+                      selection_error="本机模型未配置；请人工选择候选或补充检测目标")
+    if cfg["provider"] == "openai" and cloud_consent is not True:
+        return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
+                      selection_error="云端模型传输未获本次明确授权")
+
+    identity = planner._model_identity(cfg)
+    ids = [c["id"] for c in eligible]
+    schema = {
+        "type": "object",
+        "properties": {
+            "decision": {"type": "string", "enum": ["SELECT", "CLARIFY"]},
+            "selected_candidate_ids": {
+                "type": "array", "items": {"type": "string", "enum": ids},
+                "maxItems": len(ids), "uniqueItems": True,
+            },
+            "questions": {
+                "type": "array", "items": {"type": "string", "enum": hypothesis.QUESTIONS},
+                "maxItems": 3, "uniqueItems": True,
+            },
+        },
+        "required": ["decision", "selected_candidate_ids", "questions"],
+        "additionalProperties": False,
+    }
+    compact_candidates = []
+    for candidate in eligible:
+        compact_candidates.append([
+            candidate["id"], candidate["family"],
+            candidate["driver"]["id"], candidate["driver"]["name"], candidate["driver"]["unit"],
+            candidate["response"]["id"], candidate["response"]["name"], candidate["response"]["unit"],
+            candidate["scope"], candidate["support_status"],
+            [[e["id"], e["text"][:180]] for e in candidate["evidence"][:2]],
+        ])
+    user_payload = planner.compact({
+        "goal": payload["metadata"]["goal"],
+        "candidates": compact_candidates,
+    })
+    if len(user_payload.encode("utf-8")) > SELECT_MAX_INPUT_BYTES:
+        return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
+                      selection_error="候选上下文超过 4200 字节预算；请缩小候选集合")
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "你是保守的候选筛选器。只能根据检测目标，从给定候选编号中选择。"
+                "不得创建、修改或补充机理、参量方向、范围、证据或求解器。"
+                "若目标明确要求多个候选，可全部选择；若目标含糊、证据冲突或没有候选匹配，"
+                "必须 decision=CLARIFY、selected_candidate_ids=[]，并提出枚举问题。"
+                "只返回符合 JSON Schema 的结果，不输出解释或思维过程。"
+            ),
+        },
+        {"role": "user", "content": user_payload},
+    ]
+    schema_hash = planner.digest(schema)
+    cache_key = planner.digest({
+        "schema": schema_hash, "model": identity,
+        "document": result["document_sha256"],
+        "scope": result["scope_sha256"],
+        "goal": payload["metadata"]["goal"],
+        "candidates": planner.digest(eligible),
+    })
+    if use_cache:
+        with SELECT_LOCK:
+            _selector_cache_purge()
+            cached = SELECT_CACHE.get(cache_key)
+            if cached:
+                SELECT_CACHE.move_to_end(cache_key)
+                return finish(
+                    cached["status"], cached["selected"], provider=cfg["provider"],
+                    model=cached["model"], model_identity=identity,
+                    usage=cached["usage"], calls=0, cache_hit=True,
+                    questions=cached["questions"],
+                    selection_error=cached.get("selection_error"),
+                )
+    if not planner._IN_FLIGHT.acquire(blocking=False):
+        return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
+                      selection_error="已有机理规划请求运行，请稍后重试")
+    try:
+        raw, usage, actual_model = planner.generate(
+            cfg, messages, schema, SELECT_MAX_OUTPUT
+        )
+        if cfg["provider"] == "ollama" and planner._model_identity(cfg) != identity:
+            raise ValueError("规划期间本地模型版本发生变化，未采用筛选结果")
+        if not isinstance(raw, dict) or set(raw) != {
+            "decision", "selected_candidate_ids", "questions"
+        }:
+            raise ValueError("候选筛选结构无效")
+        decision = raw["decision"]
+        selected_ids = raw["selected_candidate_ids"]
+        questions = raw["questions"]
+        if (decision not in ("SELECT", "CLARIFY")
+            or not isinstance(selected_ids, list)
+            or len(selected_ids) > len(ids)
+            or len(set(selected_ids)) != len(selected_ids)
+            or any(x not in ids for x in selected_ids)
+            or not isinstance(questions, list)
+            or len(questions) > 3
+            or len(set(questions)) != len(questions)
+            or any(x not in hypothesis.QUESTIONS for x in questions)):
+            raise ValueError("候选筛选编号或追问无效")
+        if decision == "SELECT" and (not selected_ids or questions):
+            raise ValueError("选择结果必须有候选编号且不能同时要求澄清")
+        if decision == "CLARIFY" and (selected_ids or not questions):
+            raise ValueError("澄清结果必须放弃选择并提出问题")
+        selected = [c for c in eligible if c["id"] in selected_ids]
+        status = "SELECTED_BY_MODEL" if decision == "SELECT" else "CLARIFICATION_REQUIRED"
+        entry = {
+            "created": time.monotonic(), "status": status,
+            "selected": selected, "model": actual_model,
+            "usage": usage, "questions": questions,
+        }
+        if use_cache:
+            with SELECT_LOCK:
+                SELECT_CACHE[cache_key] = entry
+                SELECT_CACHE.move_to_end(cache_key)
+                _selector_cache_purge()
+        return finish(
+            status, selected, provider=cfg["provider"], model=actual_model,
+            model_identity=identity, usage=usage, calls=1, questions=questions,
+        )
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
+                      provider=cfg["provider"], model=cfg.get("model"),
+                      model_identity=identity, selection_error=str(exc)[:180])
+    finally:
+        planner._IN_FLIGHT.release()
