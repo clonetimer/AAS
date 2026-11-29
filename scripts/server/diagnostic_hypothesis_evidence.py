@@ -190,6 +190,28 @@ def analyze(payload):
                     contexts.append((combined, combined_ids))
                     break
 
+    # Some manuals state the input role, response role and mechanism cue
+    # in separate adjacent clauses (for example, "X is the input; Y is the
+    # response. The response exhibits hysteresis"). Examine only bounded
+    # two/three-clause windows inside one paragraph; never bridge blank-line
+    # paragraph boundaries or infer direction from unordered co-occurrence.
+    for start_index in range(len(clauses)):
+        for width in (2, 3):
+            group = clauses[start_index:start_index + width]
+            if len(group) != width:
+                continue
+            if any(
+                re.search(r"\\n\\s*\\n", document[group[i]["end"]:group[i + 1]["start"]])
+                for i in range(width - 1)
+            ):
+                continue
+            combined = " ".join(item["text"] for item in group)
+            if not _families(combined):
+                continue
+            combined_found = _mentions(combined, channels)
+            if len(_directed_pairs(combined, channels, combined_found)) == 1:
+                contexts.append((combined, [item["id"] for item in group]))
+
     for clause, source_ids in contexts:
         source_ids = list(dict.fromkeys(source_ids))
         found = _mentions(clause, channels)
