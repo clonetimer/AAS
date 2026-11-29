@@ -44,7 +44,7 @@ def _str():
 SCHEMA=_obj({
     "hypotheses":_arr(_obj({
         "family":{"type":"string","enum":list(FAMILIES)},
-        "driver":channel_schema,"response":channel_schema,
+        "driver":_str(),"response":_str(),
         "support_status":{"type":"string","enum":list(SUPPORT)},
         "scope":{"type":"string","enum":list(SCOPES)},
         "evidence":_arr(_str(),4,True),"contradictions":_arr(_str(),4,True),
@@ -100,7 +100,7 @@ def schema_for_families(allowed, channel_ids=None, evidence_ids=None):
     return _obj({
       "hypotheses":_arr(_obj({
         "family":{"type":"string","enum":list(allowed)},
-        "driver":_str(),"response":_str(),
+        "driver":channel_schema,"response":channel_schema,
         "support_status":{"type":"string","enum":list(SUPPORT)},
         "scope":{"type":"string","enum":list(SCOPES)},
         "evidence":_arr(evidence_schema,4,True),"contradictions":_arr(evidence_schema,4,True),
