@@ -116,7 +116,7 @@ def run(input_path, output_path, allow_cloud=False):
 
     if full_result is None:
         full_messages = [
-            {"role": "system", "content": hypothesis.SYSTEM},
+            {"role": "system", "content": document_hypothesis.DOCUMENT_SYSTEM},
             {"role": "user", "content": full_content},
         ]
         full_result = {
