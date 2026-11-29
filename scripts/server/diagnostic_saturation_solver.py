@@ -223,16 +223,30 @@ def _fit_saturation(sequences):
             coverage=_coverage(x,lower,upper)
             if coverage["lower_plateau_fraction"]<MIN_PLATEAU_FRACTION or coverage["upper_plateau_fraction"]<MIN_PLATEAU_FRACTION or coverage["linear_region_fraction"]<MIN_LINEAR_FRACTION:
                 continue
+            low_x=[x[i] for i in range(len(x)) if x[i]<=lower]
+            low_y=[y[i] for i in range(len(x)) if x[i]<=lower]
+            mid_x=[x[i] for i in range(len(x)) if lower<x[i]<upper]
+            mid_y=[y[i] for i in range(len(x)) if lower<x[i]<upper]
+            high_x=[x[i] for i in range(len(x)) if x[i]>=upper]
+            high_y=[y[i] for i in range(len(x)) if x[i]>=upper]
+            try:
+                low_slope=abs(_ols(low_x,low_y)[1]);mid_slope=abs(_ols(mid_x,mid_y)[1]);high_slope=abs(_ols(high_x,high_y)[1])
+            except ValueError:
+                continue
+            plateau_slope_ratio=max(low_slope,high_slope)/max(mid_slope,1e-9)
+            if plateau_slope_ratio>0.35:
+                continue
             z=[min(max(v,lower),upper) for v in x]
             intercept,gain=_ols(z,y)
             pred=[intercept+gain*v for v in z]
             score=_score(y,pred,4)
             candidate={"intercept":intercept,"gain":gain,"lower_limit":lower,"upper_limit":upper,
                 "rmse":score["rmse"],"rss":score["rss"],"bic":score["bic"],
-                "residuals":score["residuals"],"coverage":coverage}
+                "residuals":score["residuals"],"coverage":coverage,
+                "plateau_slope_ratio":plateau_slope_ratio}
             if best is None or candidate["bic"]<best["bic"]:best=candidate
     if best is None:
-        raise ValueError("正常训练扫频未覆盖低平台、线性区和高平台；拒绝估计饱和阈值")
+        raise ValueError("训练扫频未同时证明两侧平坦平台与中间线性区；拒绝估计双侧饱和阈值")
     return best
 
 def _predict(params,u,structure):
@@ -370,6 +384,7 @@ def build_active_request(req):
         if structure=="saturated_candidate":
             record.update({"median_lower_limit":median(x["lower_limit"] for x in rows),
                 "median_upper_limit":median(x["upper_limit"] for x in rows),
+                "median_plateau_slope_ratio":median(x["plateau_slope_ratio"] for x in rows),
                 "lower_limit_range":[min(x["lower_limit"] for x in rows),max(x["lower_limit"] for x in rows)],
                 "upper_limit_range":[min(x["upper_limit"] for x in rows),max(x["upper_limit"] for x in rows)],
                 "training_region_coverage":_coverage([v for row in train for v in row["input"]],record["median_lower_limit"],record["median_upper_limit"])})
@@ -407,7 +422,8 @@ def build_active_request(req):
         "feature_definition":"8 evenly spaced response samples normalized by input excursion",
         "bic_delta_saturation_minus_affine":sat_full["bic"]-affine_full["bic"],
         "full_data_fit":{"affine_rmse":affine_full["rmse"],"saturation_rmse":sat_full["rmse"],
-            "lower_limit":sat_full["lower_limit"],"upper_limit":sat_full["upper_limit"]},
+            "lower_limit":sat_full["lower_limit"],"upper_limit":sat_full["upper_limit"],
+            "plateau_slope_ratio":sat_full["plateau_slope_ratio"]},
         "hypothesis_space_coverage_complete":False,
         "unresolved_candidate_structures":active["unresolved_candidate_structures"],
         "model_assumptions":["scalar input/output","static memoryless response","monotonic input sweeps","two-sided hard saturation with one linear interior","normal simulation sweeps only"],
