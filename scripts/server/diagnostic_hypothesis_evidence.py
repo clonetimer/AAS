@@ -132,9 +132,12 @@ def analyze(payload):
     contexts = []
     for index, span in enumerate(clauses):
         clause = span["text"]
-        # Scope-only clauses are attached to a candidate below; they must not
-        # create a second family merely because a condition mentions "mode".
-        if _SCOPE.search(clause) and not _NEGATIVE.search(clause):
+        # Scope-only clauses are attached to a candidate below; a clause
+        # with its own explicit directed relation and family cue remains usable.
+        clause_families = _families(clause)
+        clause_pairs = _directed_pairs(clause, channels, _mentions(clause, channels))
+        if (_SCOPE.search(clause) and not _NEGATIVE.search(clause)
+            and not (clause_families and len(clause_pairs) == 1)):
             continue
         contexts.append((clause, [span["id"]]))
         # If a family cue and explicit channel mapping are split by a
@@ -212,9 +215,12 @@ def analyze(payload):
             support_status = "CONTRADICTED"
         else:
             support_status = "TEXT_SUPPORTED"
-        scoped = any(
-            item["id"] in support and item["id"] not in row["span_ids"]
-            for item in restrictions
+        scoped = (
+            any(_SCOPE.search(spans[sid]["text"]) for sid in row["span_ids"])
+            or any(
+                item["id"] in support and item["id"] not in row["span_ids"]
+                for item in restrictions
+            )
         )
         base_span = " ".join(spans[sid]["text"] for sid in row["span_ids"])
         if scoped:
