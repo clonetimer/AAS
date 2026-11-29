@@ -25,10 +25,10 @@ def _signature(candidate):
     )
 
 
-def _gold_signatures(case):
+def _gold_signatures(case, field="selected"):
     return {
         (row["family"], row["driver"], row["response"])
-        for row in case["gold"]["selected"]
+        for row in case["gold"][field]
     }
 
 
@@ -63,9 +63,10 @@ def run(cases_path, output_path, preflight_only=False):
             "metadata": case["metadata"],
         }
         extracted = evidence_first.analyze(payload)
-        gold_candidates = _gold_signatures(case)
+        gold_candidates = _gold_signatures(case, "candidates")
+        gold_selected = _gold_signatures(case, "selected")
         actual_candidates = _candidate_signatures(extracted["candidates"])
-        extraction_exact = actual_candidates == gold_candidates if not case["gold"]["clarify"] else bool(actual_candidates)
+        extraction_exact = actual_candidates == gold_candidates
         row = {
             "id": case["id"],
             "document_sha256": extracted["document_sha256"],
@@ -75,7 +76,8 @@ def run(cases_path, output_path, preflight_only=False):
             "selection_status": None,
             "selected_candidate_ids": [],
             "selected_signatures": [],
-            "expected_signatures": sorted([list(x) for x in gold_candidates]),
+            "expected_candidate_signatures": sorted([list(x) for x in gold_candidates]),
+            "expected_selected_signatures": sorted([list(x) for x in gold_selected]),
             "clarification_gold": bool(case["gold"]["clarify"]),
             "usage": None,
             "wall_ms": None,
@@ -111,7 +113,7 @@ def run(cases_path, output_path, preflight_only=False):
         else:
             row["correct"] = (
                 selected["selection_status"] in ("SELECTED_LOCALLY", "SELECTED_BY_MODEL")
-                and _candidate_signatures(selected["selected_candidates"]) == gold_candidates
+                and _candidate_signatures(selected["selected_candidates"]) == gold_selected
             )
         rows.append(row)
         report = _report(corpus, raw, rows, cfg, identity, preflight_only)
