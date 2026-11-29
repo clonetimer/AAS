@@ -99,9 +99,12 @@ def run(cases_path, output_path, preflight_only=False):
         row["wall_ms"] = round(1000 * (time.perf_counter() - start))
         row["selection_status"] = selected["selection_status"]
         row["selected_candidate_ids"] = selected["selected_candidate_ids"]
-        row["selected_signatures"] = sorted([
-            list(_signature(c)) for c in selected["selected_candidates"]
-        ])
+        selected_signatures = _candidate_signatures(selected["selected_candidates"])
+        row["selected_signatures"] = sorted([list(x) for x in selected_signatures])
+        tp = len(selected_signatures & gold_selected)
+        fp = len(selected_signatures - gold_selected)
+        fn = len(gold_selected - selected_signatures)
+        row.update(tp=tp, fp=fp, fn=fn)
         row["usage"] = selected["selection_usage"]
         row["selection_generation_calls"] = selected["selection_generation_calls"]
         row["selection_error"] = selected["selection_error"]
@@ -154,6 +157,17 @@ def _report(corpus, raw, rows, cfg, identity, preflight_only):
             "accuracy": correct / len(rows) if rows else None,
             "clarification_cases": len(clarifications),
             "correct_clarifications": sum(r["correct"] for r in clarifications),
+            "selected_tp": sum(r.get("tp", 0) for r in rows),
+            "selected_fp": sum(r.get("fp", 0) for r in rows),
+            "selected_fn": sum(r.get("fn", 0) for r in rows),
+            "selection_precision": (
+                sum(r.get("tp", 0) for r in rows)
+                / max(1, sum(r.get("tp", 0) + r.get("fp", 0) for r in rows))
+            ),
+            "selection_recall": (
+                sum(r.get("tp", 0) for r in rows)
+                / max(1, sum(r.get("tp", 0) + r.get("fn", 0) for r in rows))
+            ),
             "model_calls": calls,
             "attempted_cases": len(attempted),
             "measured_usage_cases": len(known),
