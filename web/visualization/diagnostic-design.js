@@ -509,6 +509,68 @@ async function expandHypotheses(fromDocument){
       panel.append(list);
       const warn=document.createElement('p');warn.className='dd-note';warn.textContent='以上是人工审核和数据准备任务，不是已执行的诊断或复测。不会自动改变冻结计划。';panel.append(warn);out.append(panel);
     }
+    if(fromDocument&&result.candidates.length>1){
+      const selector=document.createElement('button');selector.type='button';
+      selector.textContent='按检测目标筛选候选（优先本地，必要时 1 次模型调用）';
+      selector.disabled=plannerConfig&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked;
+      const selectorNote=document.createElement('p');selectorNote.className='dd-note';
+      selectorNote.textContent='只允许从已绑定原文的候选编号中选择；不生成新机理。若目标不明确则要求澄清。';
+      out.append(selector,selectorNote);
+      selector.addEventListener('click',async()=>{
+        if(selector.disabled)return;
+        selector.disabled=true;setStatus('plannerStatus','正在按检测目标筛选已验证候选…');
+        try{
+          const selectionMeta=plannerMetadata();delete selectionMeta.mechanism;
+          const selection=await api('/api/v2/diagnostic-design/document-hypothesis-select',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              document:$('documentText').value,authorized:true,
+              metadata:selectionMeta,cloud_consent:$('plannerCloudConsent').checked
+            })
+          });
+          const panel=document.createElement('div');panel.className='dd-message';
+          const head=document.createElement('strong');
+          const states={
+            SELECTED_LOCALLY:'本机根据明确的目标机理词完成筛选（0 Token）',
+            SELECTED_BY_MODEL:'模型仅从已有候选编号中完成筛选',
+            CLARIFICATION_REQUIRED:'证据不足，需要澄清',
+            NEEDS_OPERATOR_SELECTION:'无法自动筛选，请人工选择'
+          };
+          head.textContent=states[selection.selection_status]||selection.selection_status;
+          panel.append(head);
+          const ids=document.createElement('p');
+          ids.textContent='选中候选：'+(selection.selected_candidate_ids.length?selection.selected_candidate_ids.join('、'):'无');
+          panel.append(ids);
+          const usageNow=selection.selection_current_usage||selection.selection_usage||{};
+          const usage=document.createElement('p');usage.className='dd-note';
+          usage.textContent='筛选模型调用 '+(selection.selection_generation_calls||0)+' 次；输入 '+(usageNow.input_tokens||0)+' Token；输出 '+(usageNow.output_tokens||0)+' Token；输出上限 64 Token。';
+          panel.append(usage);
+          for(const qcode of selection.selection_questions||[]){
+            const q=document.createElement('p');q.className='dd-note';q.textContent='待澄清：'+qcode;panel.append(q);
+          }
+          if(selection.selection_error){const err=document.createElement('p');err.className='dd-note';err.textContent=selection.selection_error;panel.append(err);}
+          for(const candidate of selection.selected_candidates||[]){
+            const item=document.createElement('p');item.textContent=candidate.id+' · '+candidate.family+' · '+candidate.driver.name+' → '+candidate.response.name+' · '+candidate.scope;panel.append(item);
+          }
+          const tasks=selection.advisory_plan&&selection.advisory_plan.tasks||[];
+          if(tasks.length){
+            const list=document.createElement('ol');
+            for(const task of tasks){
+              const item=document.createElement('li');
+              item.textContent=task.id+' '+task.kind+' · '+task.candidate_ids.join('、')+
+                (task.depends_on.length?'（先完成 '+task.depends_on.join('、')+'）':'');
+              list.append(item);
+            }
+            panel.append(list);
+          }
+          const warning=document.createElement('p');warning.className='dd-note';
+          warning.textContent='筛选结果仍需人工审核，不会自动执行诊断、复测或遥控操作。';panel.append(warning);
+          out.append(panel);
+          setStatus('plannerStatus',selection.selected_candidate_ids.length?'候选筛选完成；请审核选中机理与任务依赖。':'候选未被自动选定；请补充检测目标或人工选择。',!selection.selected_candidate_ids.length);
+        }catch(e){setStatus('plannerStatus',e.message,true);}
+        finally{selector.disabled=plannerConfig&&plannerConfig.provider==='openai'&&!$('plannerCloudConsent').checked;}
+      });
+    }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
     const usageNow=result.current_usage||result.usage||{input_tokens:0,output_tokens:0,cached_input_tokens:0};
     const usage=document.createElement('p');usage.className='dd-note';
