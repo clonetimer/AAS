@@ -252,7 +252,7 @@ def _prepare_context(payload):
 
     ev = {row["id"]: row["text"] for row in evidence}
     allowed = hypothesis.route_families(ev)
-    schema = hypothesis.schema_for_families(allowed)
+    schema = hypothesis.schema_for_families(allowed, channels, ev)
     content_payload = {
         "e": normalized["equipment"],
         "g": normalized["goal"],
