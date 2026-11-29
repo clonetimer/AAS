@@ -92,8 +92,6 @@ def test_saturation_solver_detects_two_sided_plateau_and_beats_affine():
     assert report["median_relative_rmse_gain"]>.05
 
 def test_linear_response_does_not_force_a_saturation_claim():
-    _,receipt=solver.build_active_request(fixture(mode="linear"))
-    report=receipt["validation_report"]
     with pytest.raises(ValueError,match="平坦平台"):
         solver.build_active_request(fixture(mode="linear"))
 
