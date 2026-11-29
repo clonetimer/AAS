@@ -351,6 +351,76 @@ $('saturationSolverRun').addEventListener('click',async()=>{
   }catch(e){if(epoch===saturationSolverEpoch)setStatus('saturationSolverStatus',e.message,true);}
   finally{button.disabled=false;}
 });
+let modelPortfolioEpoch=0;
+function clearModelPortfolio(){
+  modelPortfolioEpoch++;$('modelPortfolioResults').replaceChildren();$('modelPortfolioStatus').textContent='';
+}
+for(const id of ['modelPortfolioFile','modelPortfolioAuthorized','file']){
+  $(id).addEventListener('change',clearModelPortfolio);
+}
+$('modelPortfolioRun').addEventListener('click',async()=>{
+  clearModelPortfolio();
+  const epoch=modelPortfolioEpoch,button=$('modelPortfolioRun'),file=$('modelPortfolioFile').files[0];
+  if(!file||!file.size||file.size>2000000||!$('modelPortfolioAuthorized').checked){
+    setStatus('modelPortfolioStatus','请选择 2 MB 以内、已授权且不含最终留出的联合仿真 JSON。',true);return;
+  }
+  button.disabled=true;setStatus('modelPortfolioStatus','正在拟合两个候选模型，并执行一次联合 ISGN/DOR 规划…');
+  try{
+    const result=await api('/api/v2/diagnostic-design/model-portfolio',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:file});
+    if(epoch!==modelPortfolioEpoch)return;
+    const out=$('modelPortfolioResults'),receipt=result.portfolio_receipt;
+    const active=result.active_discovery,advice=active.advisory;
+    const summary=document.createElement('p');
+    summary.textContent='共享训练场景 '+receipt.training_sequences+' 组；共享验证场景 '+receipt.validation_sequences+' 组；校准回放 '+receipt.merge_report.calibration_observation_count+' 组。两个模型共用同一批验证场景。';
+    out.append(summary);
+    const adapters=document.createElement('ul');
+    for(const family of ['lagged_response','saturation']){
+      const row=receipt.adapter_statuses[family],item=document.createElement('li');
+      item.textContent=family+'：'+row.status+(row.model?'；'+row.model:'')+(row.validation_status?'；'+row.validation_status:'')+(row.reason?'；'+row.reason:'');
+      adapters.append(item);
+    }
+    out.append(adapters);
+    const compression=document.createElement('p');compression.className='dd-note';
+    compression.textContent='联合粒子库：'+receipt.merge_report.particle_count_before_compression+' → '+receipt.merge_report.particle_count_after_compression+' 个；压缩 '+(100*receipt.merge_report.particle_compression_ratio).toFixed(1)+'%；各有效机理族先验质量相等。';
+    out.append(compression);
+    const cross=receipt.cross_family_validation;
+    const selected=document.createElement('p');
+    selected.textContent='跨机理验证结论：'+cross.selection_status+'；'+(cross.selected_model?'当前预测优胜候选 '+cross.selected_model:'暂不选择唯一机理，保留候选竞争')+'。';
+    out.append(selected);
+    const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');
+    for(const label of ['候选模型','验证 RMSE 中位数','相对共同基线改善','95% Bootstrap 区间','结论']){
+      const th=document.createElement('th');th.textContent=label;hr.append(th);
+    }
+    thead.append(hr);table.append(thead);
+    const body=document.createElement('tbody');
+    for(const row of cross.candidates){
+      const tr=document.createElement('tr');
+      const values=[row.model,row.median_validation_rmse.toPrecision(5),
+        (100*row.mean_relative_gain_vs_best_baseline).toFixed(2)+'%',
+        '['+(100*row.bootstrap_95_interval[0]).toFixed(2)+'%, '+(100*row.bootstrap_95_interval[1]).toFixed(2)+'%]',
+        row.status];
+      for(const value of values){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+      body.append(tr);
+    }
+    table.append(body);out.append(table);
+    const entropy=document.createElement('p');
+    entropy.textContent='联合结构熵：'+active.initial_entropy_bits.toFixed(4)+' → '+active.posterior_entropy_bits.toFixed(4)+' bits；ISGN 可辨识性：'+advice.identifiability_status+'；证据稳定性：'+advice.evidence_stability_status+'。';
+    out.append(entropy);
+    if(advice.next_experiment){
+      const next=document.createElement('p');
+      next.textContent='DOR 建议下一项离线证据：'+advice.next_experiment.experiment_id+'；估计成本 '+advice.next_experiment.cost+'（仅建议，不执行）。';
+      out.append(next);
+    }else{
+      const next=document.createElement('p');next.textContent='当前没有满足正信息增益与预算门槛的下一项实验建议。';out.append(next);
+    }
+    const note=document.createElement('p');note.className='dd-note';
+    note.textContent='本次一次联合 ISGN/DOR 调用；LLM 调用 0 次、输入/输出 Token 均为 0。验证数据未参与拟合或后验；场景来源独立性仍由操作者声明，机理空间覆盖不完整，结果不构成物理机理认证。';
+    out.append(note);
+    setStatus('modelPortfolioStatus','联合机理规划完成；本次 1 次 ISGN/DOR，模型 Token 0。');
+  }catch(e){if(epoch===modelPortfolioEpoch)setStatus('modelPortfolioStatus',e.message,true);}
+  finally{button.disabled=false;}
+});
 let hypothesisBusy=false,hypothesisEpoch=0;
 function clearHypotheses(){
   hypothesisEpoch++;$('hypothesisResults').replaceChildren();$('hypothesisResults').hidden=true;
