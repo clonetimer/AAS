@@ -94,6 +94,16 @@
 <p id="saturationSolverStatus" role="status" aria-live="polite"></p>
 <div id="saturationSolverResults"></div>
 </details>
+<details id="modelPortfolio" class="dd-result-note">
+<summary>联合比较动态滞后与饱和机理，并规划区分性证据（进阶）</summary>
+<p class="dd-note">将一阶 ARX 滞后模型与静态双侧饱和模型放入同一 ISGN 粒子库，只执行一次 DOR/ISGN 联合规划。两个候选必须使用相同输入/响应通道、训练场景、验证场景和校准回放。至少 8 组升/降程正常训练场景、8 组独立验证场景、2 组独立校准回放及 2 个未观测候选仿真实验。若某一模型不满足自身数据合同，会明确弃权，另一模型仍可独立进入规划。联合结果不是物理机理认证，也不会执行实验或修改冻结方案。</p>
+<p class="dd-note"><a href="model-portfolio-synthetic-example.json" download>下载联合机理合成示例 JSON</a>（仅用于软件验证，不是设备数据）。</p>
+<label>两个候选机理与共享正常仿真数据 JSON<input id="modelPortfolioFile" type="file" accept=".json,application/json"></label>
+<label class="dd-check"><input id="modelPortfolioAuthorized" type="checkbox">我确认两个候选及共享数据均已授权，不含故障标签、最终留出或隐藏真值。</label>
+<button type="button" id="modelPortfolioRun">联合比较机理并规划下一项证据</button>
+<p id="modelPortfolioStatus" role="status" aria-live="polite"></p>
+<div id="modelPortfolioResults"></div>
+</details>
 <h3>让设备机理参与检测（可选）</h3>
 <p class="dd-note">可采用助手建议，或手动从已选参量中确认一条同时刻关系。暂不支持只适用部分工况或有动态滞后的关系。若不能确认，请保留仅数据驱动检测。</p>
 <label>关系类型<select id="relationKind"><option value="">不使用机理候选</option><option value="tracking_difference">指令与测量应该接近（同单位）</option><option value="affine_response">响应随输入变化（从正常数据学习）</option></select></label>
