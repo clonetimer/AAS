@@ -20,7 +20,12 @@ def run(request_path,output):
     # Keep the calibration interventions and their simulation banks as
     # candidate designs, but do not pretend their synthetic outputs have been
     # observed. This isolates prior-predictive model discrimination.
+    calibration_ids={row["experiment_id"] for row in request["experiments"] if "observed_output" in row}
     active["observations"]=[]
+    active["experiments"]=[row for row in active["experiments"] if row["experiment_id"] not in calibration_ids]
+    active["bank"]=[row for row in active["bank"] if row["experiment_id"] not in calibration_ids]
+    if not active["experiments"] or any(row["experiment_id"] in calibration_ids for row in active["experiments"]):
+        raise AssertionError("calibration replay leaked into the prospective experiment candidate set")
     discovery.validate_request(active)
     result=discovery.run_offline(Path.cwd(),active)
     ranked=result["ranked_experiments"]
@@ -28,11 +33,15 @@ def run(request_path,output):
     next_experiment=result["advisory"]["next_experiment"]
     if not positive or not next_experiment:
         raise AssertionError("joint model portfolio failed to propose a positive-EIG prior-predictive experiment")
+    if next_experiment["experiment_id"] in calibration_ids or any(
+        x["experiment_id"] in calibration_ids for x in ranked):
+        raise AssertionError("planner recommended or ranked an already-consumed calibration replay")
     selected_score=next(x for x in ranked if x["experiment_id"]==next_experiment["experiment_id"])
     artifact={
         "protocol":"AAS-PRIOR-PREDICTIVE-MODEL-DISCRIMINATION/1",
         "scope":"SYNTHETIC_SOFTWARE_QUALIFICATION_NOT_DEVICE_EXPERIMENT",
-        "observations_used":0,"llm_calls":0,"llm_input_tokens":0,"llm_output_tokens":0,
+        "observations_used":0,"calibration_replays_excluded_from_candidates":len(calibration_ids),
+        "candidate_experiment_ids":[x["experiment_id"] for x in active["experiments"]],"llm_calls":0,"llm_input_tokens":0,"llm_output_tokens":0,
         "active_discovery_calls":1,
         "family_prior_mass":receipt["merge_report"]["family_prior_mass"],
         "particle_count":len(active["particles"]),
