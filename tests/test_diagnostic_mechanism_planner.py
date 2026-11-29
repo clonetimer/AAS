@@ -288,3 +288,17 @@ def test_dynamic_schema_rejects_family_not_supported_by_retrieved_evidence():
     allowed=h.route_families(ev)
     with pytest.raises(ValueError,match="候选机理引用"):
         h._validate(HYPOTHESIS_REPLY,normalized,ev,ch,allowed)
+
+
+def test_dynamic_schema_validator_rejects_unrouted_assumption_and_signal_codes():
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    meta=metadata();normalized,ev,ch,_=h.p.build_input(meta);allowed=h.route_families(ev)
+    raw=copy.deepcopy(HYPOTHESIS_REPLY)
+    raw["hypotheses"]=raw["hypotheses"][:1]
+    raw["hypotheses"][0]["assumption_codes"].append("time_history")
+    with pytest.raises(ValueError,match="候选假设代码无效"):
+        h._validate(raw,normalized,ev,ch,allowed)
+    raw=copy.deepcopy(HYPOTHESIS_REPLY);raw["hypotheses"]=raw["hypotheses"][:1]
+    raw["hypotheses"][0]["signal_codes"].append("lag_response")
+    with pytest.raises(ValueError,match="候选可区分信号代码无效"):
+        h._validate(raw,normalized,ev,ch,allowed)
