@@ -120,8 +120,10 @@ def _validate(req):
         raise ValueError("存在原文冲突的候选不能进入求解器，机理候选也不是证据或执行授权")
     if h.get("simulator_contract") is not None:
         contract=h["simulator_contract"]
-        if not isinstance(contract,dict) or contract.get("adapter")!="NEW_SOLVER_ADAPTER_REQUIRED" or contract.get("ready_for_isgn") is not False:
+        if not isinstance(contract,dict) or contract.get("adapter") not in ("NEW_SOLVER_ADAPTER_REQUIRED",MODEL_ID) or contract.get("ready_for_isgn") is not False:
             raise ValueError("候选求解器合同与当前饱和适配器不匹配")
+        if contract.get("adapter")==MODEL_ID and contract.get("model_scope") not in (None,"two_sided_static_memoryless"):
+            raise ValueError("饱和候选的模型范围与当前静态求解器不匹配")
     for side in ("driver","response"):
         row=h[side];_keys(row,("id","name","unit"));_id(row["id"])
         if not all(isinstance(row[k],str) and row[k].strip() for k in ("name","unit")):
