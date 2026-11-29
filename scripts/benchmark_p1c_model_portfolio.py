@@ -19,6 +19,7 @@ def run(request_path,output):
         "llm_calls":0,"llm_input_tokens":0,"llm_output_tokens":0,
         "active_discovery_calls":1,
         "portfolio_receipt":receipt,
+        "planning_scope_note":receipt["planning_scope_note"],
         "active_discovery":{
             "initial_entropy_bits":result["initial_entropy_bits"],
             "posterior_entropy_bits":result["posterior_entropy_bits"],
@@ -38,6 +39,9 @@ def run(request_path,output):
         "adapter_statuses":{k:v["status"] for k,v in receipt["adapter_statuses"].items()},
         "particle_count_before":receipt["merge_report"]["particle_count_before_compression"],
         "particle_count_after":receipt["merge_report"]["particle_count_after_compression"],
+        "cross_family_selection":receipt["cross_family_validation"]["selection_status"],
+        "selected_model":receipt["cross_family_validation"]["selected_model"],
+        "candidate_statuses":{x["model"]:x["status"] for x in receipt["cross_family_validation"]["candidates"]},
         "prior_entropy_bits":result["initial_entropy_bits"],
         "posterior_entropy_bits":result["posterior_entropy_bits"],
         "identifiability":result["advisory"]["identifiability_status"],
