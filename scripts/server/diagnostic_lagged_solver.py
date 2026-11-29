@@ -240,10 +240,31 @@ def _validate_predictive_models(particles,validation_sequences,fit_records):
             ensemble=[median([forecast[t] for forecast in forecasts]) for t in range(len(sequence["output"]))]
             errors=[ensemble[t]-sequence["output"][t] for t in range(1,len(ensemble))]
             rmse=math.sqrt(sum(x*x for x in errors)/len(errors))
-            per_sequence.append({"episode":len(per_sequence)+1,"rmse":rmse})
+            split=max(1,len(errors)//2)
+            early=math.sqrt(sum(x*x for x in errors[:split])/len(errors[:split]))
+            late=math.sqrt(sum(x*x for x in errors[split:])/len(errors[split:]))
+            output_scale=max(max(sequence["output"])-min(sequence["output"]),1e-6)
+            floor=max(1e-9,0.02*output_scale)
+            ratio=late/max(early,floor)
+            per_sequence.append({"episode":len(per_sequence)+1,"rmse":rmse,
+                "early_rmse":early,"late_rmse":late,"late_to_early_ratio":ratio,
+                "late_error_growth":late>max(1.8*early,floor)})
         by_delay[delay]=per_sequence
     baseline=by_delay[0]
     baseline_map={row["episode"]:row["rmse"] for row in baseline}
+    # Detect a systematic increase in free-run error over each validation
+    # episode. This is a conservative shift warning, not a causal diagnosis.
+    provisional_best=min(by_delay,key=lambda d:median(row["rmse"] for row in by_delay[d]))
+    drift_rows=by_delay[provisional_best]
+    ratios=[row["late_to_early_ratio"] for row in drift_rows]
+    growth=sum(1 for row in drift_rows if row["late_error_growth"])
+    drift_suspected=(median(ratios)>=1.8 and growth>=math.ceil(0.75*len(drift_rows)))
+    drift_report={"checked_delay_samples":provisional_best,
+        "median_late_to_early_rmse_ratio":median(ratios),
+        "episodes_with_late_error_growth":growth,
+        "required_growth_episodes":math.ceil(0.75*len(drift_rows)),
+        "ratio_threshold":1.8,"drift_suspected":drift_suspected,
+        "interpretation":"HEURISTIC_DISTRIBUTION_SHIFT_WARNING_NOT_CAUSAL"}
     comparisons=[];supported=[]
     candidate_delays=sorted(d for d in by_delay if d>0)
     family_alpha=0.05/max(1,len(candidate_delays))
@@ -268,10 +289,20 @@ def _validate_predictive_models(particles,validation_sequences,fit_records):
         mean_gain=sum(gains)/len(gains)
         status=("SUPPORTED_PREDICTIVE_GAIN" if len(validation_sequences)>=MIN_FULL_VALIDATION_SEQUENCES else "PROVISIONAL_PREDICTIVE_GAIN_SMALL_N") if lower>0.05 else ("NO_PRACTICAL_GAIN" if upper<=0.05 else "INCONCLUSIVE")
         if status in ("SUPPORTED_PREDICTIVE_GAIN","PROVISIONAL_PREDICTIVE_GAIN_SMALL_N"):supported.append((median(rmse_values),delay))
+        if drift_suspected:
+            status_before_shift=status
+            status="DISTRIBUTION_SHIFT_SUSPECTED"
+        else:
+            status_before_shift=status
         comparisons.append({"delay_samples":delay,"median_free_run_rmse":median(rmse_values),
             "mean_free_run_rmse":sum(rmse_values)/len(rmse_values),"relative_gain_vs_zero_delay":mean_gain,
-            "familywise_confidence_interval":[lower,upper],"status":status,"per_episode_rmse":rows})
-    if supported:
+            "familywise_confidence_interval":[lower,upper],"statistical_status":status_before_shift,
+            "status":status,"per_episode_rmse":rows})
+    if drift_suspected:
+        selected=0
+        selection_status="DISTRIBUTION_SHIFT_SUSPECTED_REVIEW_REQUIRED"
+        supported=[]
+    elif supported:
         selected=min(supported)[1]
         selection_status=("DELAYED_MODEL_SUPPORTED_ON_HELD_OUT_SIMULATIONS" if len(validation_sequences)>=MIN_FULL_VALIDATION_SEQUENCES else "PROVISIONAL_BEST_ON_SMALL_VALIDATION_SET")
     else:
@@ -285,6 +316,7 @@ def _validate_predictive_models(particles,validation_sequences,fit_records):
         "baseline_delay_samples":0,"minimum_practical_relative_gain":0.05,
         "bootstrap_replicates":2000,"familywise_alpha":0.05,
         "multiple_comparison_method":"BONFERRONI_OVER_NONZERO_DELAY_CANDIDATES",
+        "distribution_shift":drift_report,
         "comparisons":comparisons,"selected_delay_samples":selected,"selection_status":selection_status,
         "physical_mechanism_certified":False,"independent_simulation_source_verified":False}
 
