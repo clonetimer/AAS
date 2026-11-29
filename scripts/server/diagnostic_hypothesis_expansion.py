@@ -139,7 +139,7 @@ def _validate(raw,meta,ev,ch,allowed_families=FAMILIES):
         contract=CONTRACTS[family]
         if set(contract["assumptions"])!=set(row["assumption_codes"]):raise ValueError("候选假设代码无效或与结构族不匹配")
         if family=="lagged_response" and scope not in ("lagged","conditional","unknown"):raise ValueError("动态滞后候选必须标记 lagged 或明确限制范围")
-        if family in ("saturation","hysteresis") and scope not in ("conditional","unknown"):raise ValueError("饱和或滞回候选必须明确为条件范围或未知范围")
+        if family in ("saturation","hysteresis") and scope not in ("conditional","unknown"):raise ValueError("饱和或滞回候选不能标记全工况，必须明确为条件范围或未知范围")
         if family=="context_dependent" and scope not in ("conditional","unknown"):raise ValueError("工况依赖候选不能标记全工况")
         if family=="unknown" and scope!="unknown":raise ValueError("未知机理必须标记 unknown")
         candidates.append({
