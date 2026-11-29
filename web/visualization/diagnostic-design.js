@@ -330,7 +330,7 @@ $('hypothesisExpand').addEventListener('click',async()=>{
     }
     if(result.questions.length){const q=document.createElement('p');q.textContent='待澄清：'+result.questions.join('、');out.append(q);}
     const usageNow=result.current_usage||result.usage;
-    const usage=document.createElement('p');usage.className='dd-note';usage.textContent='本次模型调用 '+result.generation_calls+' 次；本次输入 '+usageNow.input_tokens+' Token；本次输出 '+usageNow.output_tokens+' Token；输出上限 '+result.max_output_tokens+'。缓存命中 '+(result.cache_hit?'是（本次新增 Token 0）':'否')+'。';out.append(usage);
+    const usage=document.createElement('p');usage.className='dd-note';usage.textContent='本次模型调用 '+result.generation_calls+' 次；本次输入 '+usageNow.input_tokens+' Token；本次输出 '+usageNow.output_tokens+' Token；输出上限 '+result.max_output_tokens+'。Schema 字节裁剪 '+result.schema_reduction_percent+'%；候选结构族 '+result.allowed_families.join('、')+'。缓存命中 '+(result.cache_hit?'是（本次新增 Token 0）':'否')+'。';out.append(usage);
     setStatus('plannerStatus',result.candidates.length?'候选已生成；请先核对证据与仿真适配要求。':'未生成可审核候选，请补充资料。');
   }catch(e){if(epoch===hypothesisEpoch)setStatus('plannerStatus',e.message,true);}
   finally{hypothesisBusy=false;plannerButtons();}
