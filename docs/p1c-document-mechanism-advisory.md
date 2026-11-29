@@ -139,3 +139,44 @@ All R4.3 qualification cases are synthetic software tests, not real actuator qua
 
 ### R4.3 engineering acceptance
 On the Linux/Python 3.11 contract job, the full P1-C and P0 regression set reported 231 passed, and the six-case saturation robustness benchmark completed through the actual pinned ISGN/DOR worker for all cases that met the solver contract. Final Windows/Python 3.8 and Chromium acceptance is tracked by the current branch Actions run; do not treat this Linux result alone as the final cross-platform release gate.
+## R4.4 — joint lagged/saturation model portfolio and cross-family experiment planning
+
+### Motivation and method
+R4.3 provided separate ARX(1) lagged and static two-sided saturation adapters. Running both independently would duplicate Active Discovery and would not guarantee a common model prior or a paired cross-family validation. R4.4 introduces one portfolio orchestrator that accepts one reviewed candidate per family, fits both adapters against the same operator-declared normal simulation training episodes, compares them on exactly the same scenario-ID-disjoint validation episodes, and merges their simulation banks before one pinned ISGN/DOR call.
+
+The method follows Bayesian model discrimination: model identity is treated as a random variable, candidate-family priors are explicit, and experiment planning uses expected information gain over the joint model posterior. Hainy et al. (2022) discuss model-indicator posteriors, mutual-information design criteria and simulation-based model discrimination. R4.4 uses the existing ISGN/DOR particle likelihood and information-gain ranking; it does not implement the paper's supervised-classifier approximation. Source: https://doi.org/10.1007/s11222-022-10078-2 .
+
+### Shared evidence and adapter routing
+- One request carries both reviewed hypotheses, their source-clause citations, common driver/response channel IDs and units, the same 8+ normal training and validation scenarios, two independent increasing/decreasing calibration replays, and two unobserved candidate simulation profiles.
+- The portfolio validates channel identity and splits, then projects the shared request into each adapter's strict schema. If one family fails its physical/data contract, it is marked ABSTAINED and the other adapter may continue. If both fail, the portfolio refuses the run.
+- Both adapters must return identical normalized experiment contracts and identical calibration observation vectors before their banks can be merged. Validation scenarios are never fitted or sent to the ISGN posterior.
+- Cross-family predictive comparison aligns per-episode RMSE by scenario ID. It uses the per-scenario minimum of the available zero-delay ARX and affine-static reference models as a conservative reference envelope, 2,000 scenario-bootstrap replicates, and a 5% practical gain threshold. A candidate is selected only if it beats that common baseline; if multiple candidates pass but are not separated by the paired interval, the portfolio abstains from a unique selection.
+
+### Equal family priors and bounded particle compression
+- The joint ISGN request assigns 0.5 prior mass to each available mechanism family, then distributes that mass equally across structures within the family. Particle count therefore cannot silently give one family a larger prior merely because it has more fitted parameter particles.
+- The active-discovery particle ceiling increases from 16 to 24 to accommodate the bounded two-family portfolio. The merger retains 2–4 deterministic parameter representatives per structure, selected across the sorted parameter range; it never retains fewer than two. The bank remains bounded by the existing 2 MB request limit, 8-experiment limit and 24-particle ceiling.
+- The synthetic portfolio run had 26 adapter particles before merging and 18 after representative compression (30.77% fewer). Its initial joint structure entropy was 2.29248 bits. The posterior entropy was approximately 4.94e-13 bits for this deliberately separable synthetic calibration fixture; this is not a field certainty estimate.
+
+### R4.4 measured synthetic run
+- Both adapters were READY. The ARX family had 3 fitted delay structures; the saturation family had affine and saturated structures. The family prior mass was 0.5 / 0.5.
+- Cross-family paired validation selected `saturation__saturated_candidate` as the only candidate passing its within-family gate and common-baseline comparison. Its median validation RMSE was 0.009056; mean relative gain over the conservative per-scenario baseline envelope was 95.92% (scenario-bootstrap 95% interval 95.73%–96.13%).
+- The lagged delay candidates did not pass their within-family gate because the free-run distribution-shift screen was triggered on the static saturation sweeps. They were not allowed to win by exploiting an incompatible data regime.
+- One joint ISGN/DOR computation was executed for both adapters; the portfolio made zero LLM calls and consumed zero LLM input/output tokens. No next experiment was returned because the current synthetic posterior had no positive-utility candidate under the declared budget. This is explicitly scoped to the modeled particle bank; it does not imply that no globally useful experiment exists.
+- ISGN returned `HYPOTHESIS_CLASS_INADEQUATE`. The posterior is a planning distribution over an incomplete candidate set, not mechanism certification. The combined lagged+saturation model, hysteresis, one-sided saturation, higher-order dynamics and context-dependent responses remain unresolved.
+
+### R4.4 engineering acceptance
+- Linux/Python 3.11: 243 passed; joint portfolio benchmark completed through the exact pinned ISGN/DOR runtime.
+- Chromium: 6 passed, including the browser flow that uploads the shared portfolio example, invokes the joint endpoint and confirms that the LLM call counter does not increase.
+- Windows/Python 3.8 final-head acceptance is tracked by the current branch Actions run; the Linux and browser results alone are not the final cross-platform release gate.
+
+### Token and cost accounting
+- The joint portfolio does not add a hypothesis-generation LLM call. The optional hypothesis expander remains at most one bounded 512-output-token call; routing, solver fitting, cross-family validation and joint DOR/ISGN planning are deterministic numerical stages with zero LLM tokens.
+- For a case where both adapters are active, two independent adapter-specific Active Discovery calls are replaced by one merged call. This is a 2-to-1 reduction in numerical planning invocations, not a claim of 50% fewer LLM tokens.
+- The separate live Qwen full-schema/pruned-schema A/B remains unrun against an approved live endpoint. Actual schema-pruning Token savings remain unquantified.
+
+### Research basis
+- Hainy, M. et al. (2022), *Optimal Bayesian design for model discrimination via classification*, Statistics and Computing 32:25. https://doi.org/10.1007/s11222-022-10078-2 .
+- Khan et al. (2026), *A Survey of Dynamic Token Computation in Transformers: Taxonomy, Stability, and Budget-Aware Evaluation*, IEEE Access 14, 119498–119537. https://doi.org/10.1109/ACCESS.2026.3720106 .
+- Javalath et al. (2025), *PRISM: Efficient Long-Range Reasoning With Short-Context LLMs*, EMNLP 2025. https://aclanthology.org/2025.emnlp-main.517/ .
+
+All R4.4 metrics are synthetic software qualification. Source independence is operator-declared, not independently verified; no real actuator data, human domain-expert review, device-disjoint validation or physical mechanism certification has been completed.
