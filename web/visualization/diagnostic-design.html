@@ -56,10 +56,11 @@
 <div id="plannerPanel" class="dd-result-note">
 <p id="plannerAvailability" role="status">正在检查机理助手配置…</p>
 <p class="dd-note">仅使用上方机理与需求、已选参量名称和单位、工况列名称。不发送原始遥测行、标签或留出数据。建议必须经你确认，不能自动执行或控制卫星。</p>
-<label id="plannerCloudWrap" class="dd-check" hidden><input id="plannerCloudConsent" type="checkbox">本次允许向配置的云端模型发送上述文本及参量元数据；我已获得资料传输授权。</label>
+<label id="plannerCloudWrap" class="dd-check" hidden><input id="plannerCloudConsent" type="checkbox">本次允许向配置的云端模型发送机理文本或检索到的原文片段及参量元数据；我已获得资料传输授权。</label>
 <button id="plannerAsk" type="button" disabled>理解机理并建议方案</button>
 <button id="hypothesisExpand" type="button" disabled>扩展候选机理（最多 1 次模型调用）</button>
-<p class="dd-note">仅在现有关系不足时使用。模型只提出带原文引用的候选结构，不生成参数或仿真结果；新结构需要领域专家和仿真适配器审核。</p>
+<button id="documentHypothesisExpand" type="button" disabled>从已授权资料扩展候选机理</button>
+<p class="dd-note">现有关系不足时使用。资料扩展优先本机检索，只发送有限原文片段及检测到的限制条款。模型只提出候选结构；下一步证据与求解器需求由本机生成，仍需人工审核。</p>
 <div id="hypothesisResults" hidden></div>
 <p id="plannerStatus" role="status" aria-live="polite"></p>
 <div id="plannerResults" hidden><div id="plannerCandidates"></div><div id="plannerQuestions"></div><p id="plannerUsage" class="dd-note"></p></div>
