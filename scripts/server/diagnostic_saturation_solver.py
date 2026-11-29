@@ -283,7 +283,7 @@ def _directional_consistency(sequences,lower,upper,noise_sigma):
         if len(inc)>=2 and len(dec)>=2:
             differences.append(abs(sum(inc)/len(inc)-sum(dec)/len(dec)))
     output_span=max(all_y)-min(all_y)
-    threshold=max(.05*max(output_span,1e-6),3*noise_sigma)
+    threshold=max(.05*max(output_span,1e-6),1e-6)
     difference=median(differences) if differences else 0.0
     return {"comparable_input_bins":len(differences),"median_directional_output_difference":difference,
         "threshold":threshold,"directional_dependence_suspected":len(differences)<4 or difference>threshold,
