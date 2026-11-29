@@ -15,7 +15,7 @@ from scripts.server import diagnostic_hypothesis_expansion as hypothesis
 from scripts.server import diagnostic_mechanism_planner as planner
 
 
-def _attempt(cfg, identity, messages, schema, meta, evidence, channels, allowed):
+def _attempt(cfg, identity, messages, schema, meta, evidence, channels, validation_allowed):
     raw, usage, model = planner.generate(
         cfg, messages, schema, hypothesis.MAX_OUTPUT
     )
@@ -23,7 +23,7 @@ def _attempt(cfg, identity, messages, schema, meta, evidence, channels, allowed)
         raise ValueError("model identity changed during paired benchmark")
     try:
         candidates, questions = hypothesis._validate(
-            raw, meta, evidence, channels, allowed
+            raw, meta, evidence, channels, validation_allowed
         )
         valid = True
         error = None
@@ -123,7 +123,7 @@ def run(input_path, output_path, allow_cloud=False):
             "status": "COMPLETED",
             **_attempt(
                 cfg, identity, full_messages, schema, full_meta,
-                full_evidence, full_channels, allowed,
+                full_evidence, full_channels, full_allowed,
             ),
         }
 
@@ -132,7 +132,7 @@ def run(input_path, output_path, allow_cloud=False):
         **_attempt(
             cfg, identity, retrieved_messages, schema,
             retrieved["normalized"], retrieved["evidence_map"],
-            retrieved["channels"], allowed,
+            retrieved["channels"], retrieved["allowed_families"],
         ),
     }
 
