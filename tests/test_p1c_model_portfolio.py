@@ -106,8 +106,11 @@ def test_cross_family_report_uses_same_episode_ids_and_never_claims_certificatio
     assert report["validation_used_for_fitting"] is False
     assert report["validation_used_as_isgn_observation"] is False
     assert report["physical_mechanism_certified"] is False
-    assert report["baseline_definition"].startswith("Per-scenario minimum RMSE")
-    assert all(len(x["per_episode_rmse"])==8 for x in report["candidates"])
+    assert report["cross_family_policy"].startswith("Direct paired per-scenario RMSE")
+    assert report["selection_status"]=="ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES_NOT_CROSS_FAMILY_IDENTIFIED"
+    assert report["selected_model"] is None and report["cross_family_identified"] is False
+    assert report["pairwise_comparison_count"]==0
+    assert all(len(x["per_episode_rmse"])==8 for x in report["candidate_gate_results"])
 
 def test_linear_data_abstains_saturation_adapter_but_keeps_valid_lagged_portfolio():
     active,receipt=portfolio.build_active_request(fixture(mode="linear"))
@@ -151,3 +154,59 @@ def test_sweep_direction_mismatch_abstains_only_the_static_saturation_adapter():
     assert receipt["adapter_statuses"]["lagged_response"]["status"]=="READY"
     assert "unavailable_saturation" in active["unresolved_candidate_structures"]
     discovery.validate_request(active)
+
+
+def _fake_cross_family_receipts(lag_values=(.7,.7),sat_values=(1.0,1.0),
+                                lag_eligible=True,sat_eligible=True,include_second_lag=False):
+    ids=["scenario_"+str(i) for i in range(8)]
+    def rows(values):
+        return [{"scenario_id":sid,"rmse":values[i%len(values)]} for i,sid in enumerate(ids)]
+    lag_comparisons=[
+        {"delay_samples":0,"status":"REFERENCE_BASELINE","per_episode_rmse":rows([1.2])},
+        {"delay_samples":1,"status":"SUPPORTED_PREDICTIVE_GAIN" if lag_eligible else "INCONCLUSIVE",
+         "statistical_status":"SUPPORTED_PREDICTIVE_GAIN" if lag_eligible else "INCONCLUSIVE",
+         "per_episode_rmse":rows(lag_values)}
+    ]
+    if include_second_lag:
+        lag_comparisons.append({"delay_samples":2,
+            "status":"SUPPORTED_PREDICTIVE_GAIN" if lag_eligible else "INCONCLUSIVE",
+            "statistical_status":"SUPPORTED_PREDICTIVE_GAIN" if lag_eligible else "INCONCLUSIVE",
+            "per_episode_rmse":rows([.8]*8)})
+    lag={"validation_report":{"comparisons":lag_comparisons,
+        "distribution_shift":{"drift_suspected":False}}}
+    sat={"validation_report":{"per_model_per_episode_rmse":{
+        "affine_reference":rows([1.2]),"saturated_candidate":rows(sat_values)},
+        "selection_status":"SUPPORTED_SATURATION_PREDICTIVE_GAIN" if sat_eligible else "INCONCLUSIVE",
+        "validation_coverage":{"passed":True},
+        "directional_consistency":{"directional_dependence_suspected":False}}}
+    return {"lagged_response":lag,"saturation":sat}
+
+def test_one_candidate_passing_its_own_gate_is_not_called_cross_family_winner():
+    report=portfolio._cross_family_validation(
+        _fake_cross_family_receipts(lag_eligible=False,sat_eligible=True),
+        {"lagged_response":{"status":"READY"},"saturation":{"status":"READY"}})
+    assert report["eligible_candidate_models"]==["saturation__saturated_candidate"]
+    assert report["selected_model"] is None
+    assert report["cross_family_identified"] is False
+    assert report["selection_status"]=="ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES"
+
+def test_cross_family_winner_requires_direct_paired_separation_from_every_eligible_rival():
+    report=portfolio._cross_family_validation(
+        _fake_cross_family_receipts(lag_values=[.6]*8,sat_values=[1.0]*8),
+        {"lagged_response":{"status":"READY"},"saturation":{"status":"READY"}})
+    assert report["selection_status"]=="CROSS_FAMILY_WINNER_SEPARATED"
+    assert report["selected_model"]=="lagged_response__delay_1"
+    assert report["pairwise_comparison_count"]==1
+    pair=report["pairwise_comparisons"][0]
+    assert pair["a_beats_b"] is True
+    assert pair["a_vs_b_familywise_interval"][0]>.05
+
+def test_pairwise_ambiguity_abstains_and_bonferroni_adjusts_all_model_pairs():
+    report=portfolio._cross_family_validation(
+        _fake_cross_family_receipts(lag_values=[.8]*8,sat_values=[.8]*8,include_second_lag=True),
+        {"lagged_response":{"status":"READY"},"saturation":{"status":"READY"}})
+    assert report["pairwise_comparison_count"]==3
+    assert report["per_pair_alpha"]==pytest.approx(.05/3)
+    assert report["selection_status"]=="MULTIPLE_CANDIDATES_NOT_DISCRIMINATED"
+    assert report["selected_model"] is None
+    assert len(report["pairwise_comparisons"])==3
