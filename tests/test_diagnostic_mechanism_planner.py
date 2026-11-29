@@ -230,7 +230,7 @@ def test_hypothesis_expansion_one_call_and_deterministic_solver_contract(monkeyp
         assert "label" not in calls[0]["messages"][1]["content"]
         assert len(result["candidates"])==2
         assert result["candidates"][0]["simulator_contract"]["adapter"]=="EXISTING_AAS_RELATION_FAMILY"
-        assert result["candidates"][1]["simulator_contract"]["adapter"]=="NEW_SOLVER_ADAPTER_REQUIRED"
+        assert result["candidates"][1]["simulator_contract"]["adapter"]=="FIRST_ORDER_ARX1_INTEGER_DELAY/1"
         assert result["candidates"][1]["simulator_contract"]["ready_for_isgn"] is False
         assert result["proposal_is_evidence"] is False and result["execution_authorized"] is False
         assert "lagged_response" in result["allowed_families"]
@@ -319,3 +319,90 @@ def test_saturation_hypothesis_routes_to_available_static_solver_contract():
     assert contract["adapter"]=="STATIC_TWO_SIDED_SATURATION_CLIP/1"
     assert contract["model_scope"]=="two_sided_static_memoryless"
     assert "hysteresis" in contract["not_supported"]
+
+
+def test_advisory_plan_deduplicates_shared_observations_and_routes_joint_solver(monkeypatch):
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    meta=metadata()
+    meta["mechanism"] += "；动态滞后和饱和平台需要分别核查。"
+    normalized,ev,ch,_=h.p.build_input(meta)
+    candidates,_=h._validate(copy.deepcopy(HYPOTHESIS_REPLY),normalized,ev,ch,h.FAMILIES)
+    def forbidden(*args,**kwargs):
+        raise AssertionError("deterministic advisory compilation must not invoke a model")
+    monkeypatch.setattr(h.p,"generate",forbidden)
+    plan=h.compile_advisory_plan(candidates)
+    assert plan["generation_calls"]==plan["input_tokens"]==plan["output_tokens"]==0
+    assert plan["provider_invocations"]==0 and not plan["execution_authorized"]
+    assert plan["hypothesis_space_coverage_complete"] is False
+    shared=[task for task in plan["tasks"] if task["kind"]=="review_shared_observations"]
+    assert len(shared)==1 and shared[0]["candidate_ids"]==["H1","H2","H3"]
+    joint=[task for task in plan["tasks"] if task["kind"]=="review_joint_discrimination"]
+    assert len(joint)==1 and joint[0]["candidate_ids"]==["H2","H3"]
+    assert joint[0]["provider"]=="DOR_ISGN" and joint[0]["outcome"]=="ADVISORY_ONLY"
+    seen=set()
+    for task in plan["tasks"]:
+        assert set(task["depends_on"]).issubset(seen)
+        assert task["requires_operator_review"] and not task["execution_authorized"]
+        seen.add(task["id"])
+    assert plan==h.compile_advisory_plan(candidates)
+    assert plan["plan_sha256"]==p.digest({k:v for k,v in plan.items() if k!="plan_sha256"})
+
+
+def test_advisory_plan_retains_conflicts_and_unknown_without_solver_claim():
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    normalized,ev,ch,_=h.p.build_input(metadata())
+    raw=copy.deepcopy(HYPOTHESIS_REPLY)
+    raw["hypotheses"][1]["support_status"]="CONTRADICTED"
+    raw["hypotheses"][1]["contradictions"]=["S1"]
+    raw["hypotheses"][2].update(family="unknown",scope="unknown",
+                               assumption_codes=["unknown"],signal_codes=["unknown"])
+    candidates,_=h._validate(raw,normalized,ev,ch,h.FAMILIES)
+    plan=h.compile_advisory_plan(candidates)
+    assert {r["candidate_id"] for r in plan["unresolved"]}=={"H2","H3"}
+    assert any(t["kind"]=="review_conflicting_evidence" and t["candidate_ids"]==["H2"] for t in plan["tasks"])
+    assert any(t["kind"]=="review_missing_solver" and t["candidate_ids"]==["H3"] for t in plan["tasks"])
+    assert not any(t["kind"]=="review_joint_discrimination" for t in plan["tasks"])
+
+
+def test_signal_code_must_match_candidate_family_even_if_both_routed():
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    normalized,ev,ch,_=h.p.build_input(metadata())
+    raw={"hypotheses":[copy.deepcopy(HYPOTHESIS_REPLY["hypotheses"][0])],"questions":[]}
+    raw["hypotheses"][0]["signal_codes"]=["lag_response"]
+    with pytest.raises(ValueError,match="结构族匹配"):
+        h._validate(raw,normalized,ev,ch,("affine_response","lagged_response","unknown"))
+
+
+def test_document_hypothesis_authenticated_route_and_zero_token_plan(tmp_path,monkeypatch):
+    from scripts.server import diagnostic_document_hypothesis as dh
+    with dh.LOCK:dh.CACHE.clear()
+    with fake_ollama(monkeypatch) as calls,design_http_server(tmp_path) as (url,_):
+        client=build_opener(HTTPCookieProcessor())
+        endpoint="/api/v2/diagnostic-design/document-hypothesis-expansion"
+        def call(path,body,headers=None):
+            h={"Content-Type":"application/json"}
+            h.update(headers or {})
+            with client.open(Request(url+path,data=json.dumps(body,ensure_ascii=False).encode(),headers=h),timeout=15) as r:
+                return json.load(r)
+        meta=metadata();source=meta.pop("mechanism")
+        document=("设备文档编号及软件版本说明。\n\n"*20)+source+"\n\n附录：仅在已确认的正常工况使用。"
+        body={"document":document,"authorized":True,"metadata":meta,"cloud_consent":False}
+        with pytest.raises(HTTPError) as e:call(endpoint,body)
+        assert e.value.code==401
+        for op in ("setup","login"):call("/api/auth/"+op,{"username":"fixture-admin","password":"Fixture-password-123"})
+        with pytest.raises(HTTPError) as e:call(endpoint,body,{"Origin":"https://untrusted.invalid"})
+        assert e.value.code==403
+        with pytest.raises(HTTPError):call(endpoint,{**body,"authorized":False})
+        with pytest.raises(HTTPError):call(endpoint,{**body,"metadata":{**meta,"rows":[1]}})
+        assert not calls
+        result=call(endpoint,body)
+        assert result["schema"]=="AAS-DOCUMENT-HYPOTHESIS-EXPANSION/2"
+        assert result["generation_calls"]==1 and len(calls)==1
+        assert result["candidates"]
+        assert result["advisory_plan"]["generation_calls"]==0
+        assert not result["execution_authorized"]
+        cached=call(endpoint,body)
+        assert cached["cache_hit"] and cached["generation_calls"]==0 and len(calls)==1
+        changed={**body,"document":document+"\n\n版本修订说明。"}
+        assert call(endpoint,changed)["generation_calls"]==1 and len(calls)==2
+    with dh.LOCK:dh.CACHE.clear()
