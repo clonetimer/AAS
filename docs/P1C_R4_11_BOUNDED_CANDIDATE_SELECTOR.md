@@ -10,7 +10,7 @@ R4.9 showed that free-form hypothesis generation by Qwen2.5-1.5B Q4_K_M was not 
 
 - Input is recomputed from the authorized document and operator-confirmed channel metadata using the R4.10 evidence-first parser.
 - The model sees only the detection goal and a compact candidate menu: candidate ID, reviewed family, exact driver/response channel IDs and names, units, scope, support status, and at most two short source-bound evidence excerpts.
-- JSON Schema enumerates the only selectable candidate IDs. The model can return SELECT with one or more existing IDs, or CLARIFY with no IDs and a bounded question code.
+- JSON Schema exposes only one field: `selected_candidate_ids`, enumerated from the validated candidate pool. A non-empty array selects existing IDs; an empty array is abstention. AAS maps abstention to a local bounded clarification code, so the model does not spend output tokens generating questions.
 - The model cannot add candidates, change channel direction, alter scope, fabricate evidence, or nominate a solver.
 - Output budget is 64 tokens; one generation call maximum; no retry. Provider usage is retained. If generation fails before usage is returned, token counts are null, not zero.
 - A deterministic goal-family match bypasses the model. A unique candidate is selected locally only when the goal also names its family or channel. If there is no model configuration or cloud consent, the result remains NEEDS_OPERATOR_SELECTION.
@@ -30,7 +30,7 @@ The R4.10 evidence-first test module now includes:
 - one-call selection constrained to enumerated candidate IDs;
 - result cache and zero current usage on a cache hit;
 - rejection of fabricated IDs with attempted-call accounting;
-- explicit CLARIFY behavior;
+- empty-array abstention and local clarification mapping;
 - cloud-consent enforcement.
 
 The browser acceptance additionally exercises the selector route using a labelled synthetic Ollama fixture. This validates API/UI wiring, not live model quality. A real-model selector comparison remains pending.
