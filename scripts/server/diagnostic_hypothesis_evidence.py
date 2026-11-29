@@ -163,15 +163,24 @@ def analyze(payload):
         family_present = bool(_families(clause))
         channel_pair_present = len(_mentions(clause, channels)) >= 2
         if family_present != channel_pair_present:
+            # Join only the nearest complementary clause. Prefer the preceding
+            # mapping for a trailing family statement, and the following
+            # family statement for a leading channel-role clause.
             for neighbor_index in (index - 1, index + 1):
                 if not 0 <= neighbor_index < len(clauses):
                     continue
                 neighbor = clauses[neighbor_index]
                 if _SCOPE.search(neighbor["text"]) and not _NEGATIVE.search(neighbor["text"]):
                     continue
+                neighbor_has_family = bool(_families(neighbor["text"]))
+                neighbor_has_pair = len(_mentions(neighbor["text"], channels)) >= 2
+                complementary = neighbor_has_pair if family_present else neighbor_has_family
+                if not complementary:
+                    continue
                 combined = neighbor["text"] + " " + clause
                 if _families(combined) and len(_mentions(combined, channels)) >= 2:
                     contexts.append((combined, [neighbor["id"], span["id"]]))
+                    break
 
     for clause, source_ids in contexts:
         source_ids = list(dict.fromkeys(source_ids))
