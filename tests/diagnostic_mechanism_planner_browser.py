@@ -123,13 +123,17 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#plannerTaskPlan")).to_have_count(0)
         f.locator("#plannerPanel").scroll_into_view_if_needed();page.screenshot(path=str(evidence/"01-proposed-relation-fixture.png"))
         if strategy=="retrieval":
+            f.locator("#mechanism").fill(m["mechanism"]+"；输入增大后，输出在上下限附近呈现饱和平台")
             f.locator("#hypothesisExpand").click()
             expect(f.locator("#hypothesisResults")).to_be_visible(timeout=15000)
             expect(f.locator("#hypothesisResults")).to_contain_text("affine_response")
+            expect(f.locator("#hypothesisResults")).to_contain_text("saturation")
             expect(f.locator("#hypothesisResults")).to_contain_text("现有关系族可作为起点")
+            expect(f.locator("#hypothesisResults")).to_contain_text("已有静态双侧饱和求解器")
             expect(f.locator("#hypothesisResults")).to_contain_text("输入 713 Token")
             expect(f.locator("#hypothesisResults")).to_contain_text("Schema 字节裁剪")
             assert len(calls)==2
+            f.locator("#mechanism").fill(m["mechanism"])
         f.locator("#plannerAsk").click()
         expect(f.locator("#plannerUsage")).to_contain_text("本次新生成0次")
         assert len(calls)==(2 if strategy=="retrieval" else 1)
