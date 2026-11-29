@@ -20,6 +20,9 @@ on:
     branches: ['feat/zero-code-diagnosis-p1c']
 permissions:
   contents: read
+concurrency:
+  group: zero-code-p1c-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   contracts:
     strategy:
