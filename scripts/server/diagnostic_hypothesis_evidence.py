@@ -431,13 +431,17 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
         return finish("CLARIFICATION_REQUIRED", [], questions=result["questions"])
     if len(eligible) == 0:
         return finish("CLARIFICATION_REQUIRED", [], questions=["missing_evidence"])
-    if len(eligible) == 1:
-        selected = eligible
-        return finish("SELECTED_LOCALLY", selected, questions=result["questions"])
-
     matched = _goal_selected(payload["metadata"]["goal"], eligible)
+    goal_text = payload["metadata"]["goal"].casefold()
+    channel_mentioned = any(
+        channel["name"].casefold() in goal_text
+        for candidate in eligible
+        for channel in (candidate["driver"], candidate["response"])
+    )
     if matched:
         return finish("SELECTED_LOCALLY", matched, questions=result["questions"])
+    if len(eligible) == 1 and channel_mentioned:
+        return finish("SELECTED_LOCALLY", eligible, questions=result["questions"])
 
     cfg = planner.config()
     if not cfg["configured"]:
@@ -518,10 +522,14 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
     if not planner._IN_FLIGHT.acquire(blocking=False):
         return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
                       selection_error="已有机理规划请求运行，请稍后重试")
+    usage = zero
+    actual_model = cfg.get("model")
+    model_called = False
     try:
         raw, usage, actual_model = planner.generate(
             cfg, messages, schema, SELECT_MAX_OUTPUT
         )
+        model_called = True
         if cfg["provider"] == "ollama" and planner._model_identity(cfg) != identity:
             raise ValueError("规划期间本地模型版本发生变化，未采用筛选结果")
         if not isinstance(raw, dict) or set(raw) != {
@@ -563,7 +571,9 @@ def select_candidates(payload, cloud_consent=False, *, use_cache=True):
         )
     except (ValueError, TypeError, KeyError, AttributeError) as exc:
         return finish("NEEDS_OPERATOR_SELECTION", [], questions=["context_scope_unclear"],
-                      provider=cfg["provider"], model=cfg.get("model"),
-                      model_identity=identity, selection_error=str(exc)[:180])
+                      provider=cfg["provider"], model=actual_model,
+                      model_identity=identity, usage=usage,
+                      calls=1 if model_called else 0,
+                      selection_error=str(exc)[:180])
     finally:
         planner._IN_FLIGHT.release()
