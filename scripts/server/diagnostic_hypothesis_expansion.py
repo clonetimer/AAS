@@ -12,7 +12,7 @@ import threading
 import time
 from scripts.server import diagnostic_mechanism_planner as p
 
-VERSION="AAS-HYPOTHESIS-EXPANSION/1"
+VERSION="AAS-HYPOTHESIS-EXPANSION/2"
 MAX_OUTPUT=512
 MAX_INPUT_BYTES=8000
 CACHE_TTL=600
@@ -65,7 +65,47 @@ def _purge():
         if now-CACHE[k]["created"]>CACHE_TTL:CACHE.pop(k,None)
     while len(CACHE)>CACHE_SIZE:CACHE.popitem(last=False)
 
-def _validate(raw,meta,ev,ch):
+FAMILY_CUES={
+ "tracking_difference":("tracking","command","measurement","指令","测量","跟踪","跟踪误差","偏差","误差"),
+ "affine_response":("linear","affine","proportional","线性","比例","近似线性","输入输出"),
+ "lagged_response":("lag","delay","time constant","dynamic response","phase lag","滞后","时延","延迟","时间常数","动态响应","相位滞后"),
+ "saturation":("saturat","clipping","plateau","限幅","限位","饱和","平台"),
+ "hysteresis":("hysteresis","up-down sweep","滞回","迟滞","回线","升降程"),
+ "context_dependent":("context","operating mode","regime","工况","模式","温度","负载","条件分段","工况依赖")
+}
+FAMILY_SIGNALS={
+ "tracking_difference":["tracking_error"],"affine_response":["linear_residual"],
+ "lagged_response":["lag_response"],"saturation":["saturation_plateau"],
+ "hysteresis":["directional_hysteresis"],"context_dependent":["context_shift"],"unknown":["unknown"]
+}
+def route_families(evidence):
+    """Deterministic evidence-to-schema routing; unknown is always retained."""
+    text="\\n".join(evidence.values()).casefold()
+    matched={family for family,cues in FAMILY_CUES.items()
+             if any(cue.casefold() in text for cue in cues)}
+    matched.add("unknown")
+    return tuple(family for family in FAMILIES if family in matched)
+
+def schema_for_families(allowed):
+    allowed=tuple(f for f in FAMILIES if f in set(allowed))
+    if not allowed or "unknown" not in allowed:
+        raise ValueError("动态机理 Schema 必须保留 unknown 回退")
+    assumptions=sorted({code for family in allowed for code in CONTRACTS[family]["assumptions"]})
+    signals=sorted({code for family in allowed for code in FAMILY_SIGNALS[family]})
+    return _obj({
+      "hypotheses":_arr(_obj({
+        "family":{"type":"string","enum":list(allowed)},
+        "driver":_str(),"response":_str(),
+        "support_status":{"type":"string","enum":list(SUPPORT)},
+        "scope":{"type":"string","enum":list(SCOPES)},
+        "evidence":_arr(_str()),"contradictions":_arr(_str()),
+        "assumption_codes":_arr({"type":"string","enum":assumptions}),
+        "signal_codes":_arr({"type":"string","enum":signals})
+      })),
+      "questions":_arr({"type":"string","enum":list(QUESTIONS)})
+    })
+
+def _validate(raw,meta,ev,ch,allowed_families=FAMILIES):
     if not isinstance(raw,dict) or set(raw)!={"hypotheses","questions"}:raise ValueError("候选机理输出结构无效")
     rows,questions=raw["hypotheses"],raw["questions"]
     if not isinstance(rows,list) or len(rows)>3 or not isinstance(questions,list) or len(questions)>3 or any(not isinstance(x,str) or x not in QUESTIONS for x in questions) or len(set(questions))!=len(questions):
@@ -75,7 +115,7 @@ def _validate(raw,meta,ev,ch):
         keys={"family","driver","response","support_status","scope","evidence","contradictions","assumption_codes","signal_codes"}
         if not isinstance(row,dict) or set(row)!=keys:raise ValueError("候选机理字段无效")
         family=row["family"];driver=row["driver"];response=row["response"]
-        if not all(isinstance(x,str) for x in (family,driver,response)) or family not in FAMILIES or driver not in ch or response not in ch or driver==response:raise ValueError("候选机理引用了不存在或相同的参量")
+        if not all(isinstance(x,str) for x in (family,driver,response)) or family not in allowed_families or driver not in ch or response not in ch or driver==response:raise ValueError("候选机理引用了不存在或相同的参量")
         sig=(family,driver,response)
         if sig in seen:raise ValueError("候选机理重复")
         seen.add(sig)
@@ -116,9 +156,13 @@ def expand(meta,cloud_consent=False,*,use_cache=True):
              "c":[[i,x["name"],x["unit"]] for i,x in ch.items()]}
     content=p.compact(payload)
     if len(content.encode("utf-8"))>MAX_INPUT_BYTES:raise ValueError("候选机理输入超过预算；请减少无关参量")
+    allowed=route_families(ev)
+    schema=schema_for_families(allowed)
     messages=[{"role":"system","content":SYSTEM},{"role":"user","content":content}]
+    schema_bytes=len(p.compact(schema).encode("utf-8"))
+    full_schema_bytes=len(p.compact(SCHEMA).encode("utf-8"))
     identity=p._model_identity(cfg)
-    key=p.digest({"version":VERSION,"model":identity,"input":p.digest(normalized),"prompt":messages,"schema":SCHEMA})
+    key=p.digest({"version":VERSION,"model":identity,"input":p.digest(normalized),"prompt":messages,"schema":schema})
     zero={"input_tokens":0,"output_tokens":0,"cached_input_tokens":0,"latency_ms":0}
     with LOCK:
         _purge();entry=CACHE.get(key) if use_cache else None
@@ -127,14 +171,17 @@ def expand(meta,cloud_consent=False,*,use_cache=True):
             return {**entry["result"],"cache_hit":True,"generation_calls":0,"current_usage":zero}
     if not p._IN_FLIGHT.acquire(blocking=False):raise ValueError("已有机理规划请求运行，请稍后重试")
     try:
-        raw,usage,actual_model=p.generate(cfg,messages,SCHEMA,MAX_OUTPUT)
+        raw,usage,actual_model=p.generate(cfg,messages,schema,MAX_OUTPUT)
         if cfg["provider"]=="ollama" and p._model_identity(cfg)!=identity:raise ValueError("规划期间本地模型版本发生变化")
-        candidates,questions=_validate(raw,normalized,ev,ch)
+        candidates,questions=_validate(raw,normalized,ev,ch,allowed)
         result={"schema":VERSION,"status":"REVIEW_REQUIRED" if candidates else "NEEDS_CLARIFICATION",
                 "provider":cfg["provider"],"model":actual_model,"model_identity":identity,
                 "input_sha256":p.digest(normalized),"prompt_sha256":key,
                 "source_evidence":[{"id":sid,"text":text} for sid,text in ev.items()],
-                "candidates":candidates,"questions":questions,
+                "candidates":candidates,"questions":questions,"allowed_families":list(allowed),
+                "schema_bytes":schema_bytes,"full_schema_bytes":full_schema_bytes,
+                "schema_reduction_percent":round(100*(1-schema_bytes/max(1,full_schema_bytes)),2),
+                "prompt_bytes":len(content.encode("utf-8")),
                 "usage":usage,"current_usage":usage,"generation_calls":1,"cache_hit":False,
                 "max_output_tokens":MAX_OUTPUT,"semantic_truth_verified":False,
                 "proposal_is_evidence":False,"execution_authorized":False}
