@@ -54,7 +54,7 @@ CONTRACTS={
  "tracking_difference":{"adapter":"EXISTING_AAS_RELATION_FAMILY","outputs":["tracking_error"],"inputs":["time_aligned_command_measurement","same_engineering_unit"],"assumptions":["normal_only","same_time"]},
  "affine_response":{"adapter":"EXISTING_AAS_RELATION_FAMILY","outputs":["linear_residual"],"inputs":["normal_input_output_pairs","input_range"],"assumptions":["normal_only","linear_range"]},
  "lagged_response":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["lag_response"],"inputs":["time_history","sampling_interval","lagged_input_output_pairs"],"assumptions":["time_history"]},
- "saturation":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["saturation_plateau"],"inputs":["input_output_sweep","operating_limit"],"assumptions":["input_range"]},
+ "saturation":{"adapter":"STATIC_TWO_SIDED_SATURATION_CLIP/1","outputs":["saturation_plateau"],"inputs":["monotonic_input_output_sweeps","lower_and_upper_plateau_coverage","linear_interior"],"assumptions":["input_range"],"model_scope":"two_sided_static_memoryless","not_supported":["one_sided_saturation","dead_zone","hysteresis","dynamic_lag","context_switching"]},
  "hysteresis":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["directional_hysteresis"],"inputs":["up_down_sweep_history","direction_of_travel"],"assumptions":["sweep_history"]},
  "context_dependent":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","outputs":["context_shift"],"inputs":["context_labels","stratified_normal_replay"],"assumptions":["context_stratification"]},
  "unknown":{"adapter":"DOMAIN_EXPERT_MODEL_FORM_REQUIRED","outputs":["unknown"],"inputs":["operator_defined_observables"],"assumptions":["unknown"]}
