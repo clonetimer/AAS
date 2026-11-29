@@ -27,7 +27,9 @@ HYPOTHESIS_REPLY={"hypotheses":[
     {"family":"affine_response","driver":"C1","response":"C2","support_status":"TEXT_SUPPORTED","scope":"all",
      "evidence":["S1"],"contradictions":[],"assumption_codes":["normal_only","linear_range"],"signal_codes":["linear_residual"]},
     {"family":"lagged_response","driver":"C1","response":"C2","support_status":"HYPOTHESIS_ONLY","scope":"lagged",
-     "evidence":["S1"],"contradictions":[],"assumption_codes":["time_history"],"signal_codes":["lag_response"]}
+     "evidence":["S1"],"contradictions":[],"assumption_codes":["time_history"],"signal_codes":["lag_response"]},
+    {"family":"saturation","driver":"C1","response":"C2","support_status":"HYPOTHESIS_ONLY","scope":"conditional",
+     "evidence":["S1"],"contradictions":[],"assumption_codes":["input_range"],"signal_codes":["saturation_plateau"]}
 ],"questions":["time_alignment_unclear"]}
 @contextmanager
 def fake_ollama(monkeypatch,reply=None):
