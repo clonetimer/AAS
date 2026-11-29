@@ -68,6 +68,17 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#laggedSolverStatus")).to_contain_text("本次模型 Token 0")
             assert not calls
             f.locator("#laggedSolver summary").click()
+            f.locator("#saturationSolver summary").click()
+            saturation=Path(__file__).resolve().parents[1]/"web/visualization/saturation-solver-synthetic-example.json"
+            f.locator("#saturationSolverFile").set_input_files(str(saturation))
+            f.locator("#saturationSolverAuthorized").check()
+            f.locator("#saturationSolverRun").click()
+            expect(f.locator("#saturationSolverStatus")).to_contain_text("饱和求解器与 ISGN 离线计算完成",timeout=60000)
+            expect(f.locator("#saturationSolverResults")).to_contain_text("STATIC_TWO_SIDED_SATURATION_CLIP/1")
+            expect(f.locator("#saturationSolverResults")).to_contain_text("SUPPORTED_SATURATION_PREDICTIVE_GAIN")
+            expect(f.locator("#saturationSolverStatus")).to_contain_text("本次模型 Token 0")
+            assert not calls
+            f.locator("#saturationSolver summary").click()
         if strategy=="retrieval":
             f.locator("#documentRetrieval summary").click()
             f.locator("#documentText").fill("背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。")
