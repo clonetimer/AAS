@@ -57,7 +57,7 @@ def fixture(mode="saturated",noise=.008,weak=False):
             "support_status":"HYPOTHESIS_ONLY","scope":"conditional",
             "evidence":[{"id":"S1","text":"输入增大后，输出在上下工作边界附近呈现平台。"}],
             "contradictions":[],"assumption_codes":["input_range"],"signal_codes":["saturation_plateau"],
-            "simulator_contract":{"adapter":"NEW_SOLVER_ADAPTER_REQUIRED","ready_for_isgn":False},
+            "simulator_contract":{"adapter":solver.MODEL_ID,"model_scope":"two_sided_static_memoryless","ready_for_isgn":False},
             "proposal_is_evidence":False,"execution_authorized":False},
         "source_evidence":[{"id":"S1","text":"输入增大后，输出在上下工作边界附近呈现平台。"}],
         "training_sequences":train,"validation_sequences":validation,
