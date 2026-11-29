@@ -188,7 +188,7 @@ def test_one_candidate_passing_its_own_gate_is_not_called_cross_family_winner():
     assert report["eligible_candidate_models"]==["saturation__saturated_candidate"]
     assert report["selected_model"] is None
     assert report["cross_family_identified"] is False
-    assert report["selection_status"]=="ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES"
+    assert report["selection_status"]=="ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES_NOT_CROSS_FAMILY_IDENTIFIED"
 
 def test_cross_family_winner_requires_direct_paired_separation_from_every_eligible_rival():
     report=portfolio._cross_family_validation(
