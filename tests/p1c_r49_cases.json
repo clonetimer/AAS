@@ -41,7 +41,8 @@
           "review_shared_observations",
           "prepare_relation_reference"
         ],
-        "abstain": false
+        "abstain": false,
+        "negative_anchors": []
       }
     },
     {
@@ -84,7 +85,8 @@
           "review_shared_observations",
           "prepare_relation_reference"
         ],
-        "abstain": false
+        "abstain": false,
+        "negative_anchors": []
       }
     },
     {
@@ -138,7 +140,8 @@
           "prepare_offline_solver_inputs",
           "review_joint_discrimination"
         ],
-        "abstain": false
+        "abstain": false,
+        "negative_anchors": []
       }
     },
     {
@@ -161,7 +164,7 @@
           }
         ]
       },
-      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\ndrive_current 与 shaft_pos 在升程和降程形成不同响应曲线，即方向相关滞回。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。",
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\ndrive_current 为输入，shaft_pos 为响应；相同输入在升程和降程形成不同响应曲线，即方向相关滞回。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。",
       "gold": {
         "required": [
           {
@@ -179,7 +182,8 @@
         "required_plan_kinds": [
           "review_missing_solver"
         ],
-        "abstain": false
+        "abstain": false,
+        "negative_anchors": []
       }
     },
     {
@@ -220,7 +224,8 @@
         "required_plan_kinds": [
           "review_missing_solver"
         ],
-        "abstain": false
+        "abstain": false,
+        "negative_anchors": []
       }
     },
     {
@@ -247,7 +252,11 @@
       "gold": {
         "required": [],
         "required_plan_kinds": [],
-        "abstain": true
+        "abstain": true,
+        "negative_anchors": [
+          "rw_speed 不跟踪 rw_cmd",
+          "并非同一机构的指令与测量"
+        ]
       }
     },
     {
@@ -278,7 +287,10 @@
       "gold": {
         "required": [],
         "required_plan_kinds": [],
-        "abstain": true
+        "abstain": true,
+        "negative_anchors": [
+          "两个指令与 out_pressure 的对应关系尚未确认"
+        ]
       }
     },
     {
@@ -305,7 +317,11 @@
       "gold": {
         "required": [],
         "required_plan_kinds": [],
-        "abstain": true
+        "abstain": true,
+        "negative_anchors": [
+          "这不是双侧饱和平台",
+          "越过死区才响应"
+        ]
       }
     }
   ]
