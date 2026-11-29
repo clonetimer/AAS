@@ -181,3 +181,28 @@ The method follows Bayesian model discrimination: model identity is treated as a
 - Javalath et al. (2025), *PRISM: Efficient Long-Range Reasoning With Short-Context LLMs*, EMNLP 2025. https://aclanthology.org/2025.emnlp-main.517/ .
 
 All R4.4 metrics are synthetic software qualification. Source independence is operator-declared, not independently verified; no real actuator data, human domain-expert review, device-disjoint validation or physical mechanism certification has been completed.
+## R4.5 — correct cross-family selection after within-family validation
+
+### Problem found in R4.4
+R4.4's first cross-family selector compared each candidate against a per-scenario minimum of the zero-delay ARX and affine reference RMSE. Although this envelope is numerically conservative, it is selected using the validation outcomes themselves and is not a fitted deployable reference model. More importantly, when only one candidate passed its own within-family acceptance gate, the old logic still called it a cross-family winner. Passing one model's own baseline gate does not establish superiority over a competing mechanism family.
+
+### Revised decision protocol
+- First apply each adapter's pre-registered within-family gate: delayed ARX against its zero-delay reference, and static saturation against its affine reference plus plateau coverage and directional-consistency checks.
+- Only candidates passing their own family gate enter cross-family selection. Ineligible models remain visible with their validation errors and gate status but cannot be declared winners.
+- All candidates use exactly the same scenario IDs and complete per-episode validation outputs. Cross-family comparison is direct paired RMSE comparison between eligible candidates; no validation-selected oracle baseline is used.
+- For every unordered eligible candidate pair, calculate paired per-scenario relative RMSE gains in both directions. Use deterministic scenario bootstrap (2,000 replicates) and Bonferroni-adjusted confidence intervals across all eligible model pairs. A candidate can win only if the lower corrected interval exceeds the 5% practical-gain threshold against every eligible rival.
+- If no candidate passes its own gate, abstain. If exactly one passes, report `ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES_NOT_CROSS_FAMILY_IDENTIFIED` and leave `selected_model` null. If multiple pass but no one separates from every rival, report `MULTIPLE_CANDIDATES_NOT_DISCRIMINATED`. Only a candidate that beats every eligible rival can be called `CROSS_FAMILY_WINNER_SEPARATED`.
+- The UI now shows within-family gate status, pairwise wins/rivals, corrected intervals and the reason for abstention.
+
+### Tests added
+- One eligible candidate is explicitly not labelled a cross-family winner.
+- A candidate with a large, consistent paired advantage over its only rival is selected.
+- Tied/ambiguous models abstain; three eligible candidates trigger Bonferroni adjustment across all three unordered model pairs.
+- Browser test verifies the user-facing explanation of pairwise correction and abstention.
+
+### Research basis
+- Hainy et al. (2022), *Optimal Bayesian design for model discrimination via classification*, Statistics and Computing 32:25. Model discrimination should use explicit model priors and a design/decision criterion targeted at competing model identities: https://doi.org/10.1007/s11222-022-10078-2 .
+- Rainforth et al. (2024), *Modern Bayesian Experimental Design*, Statistical Science 39(1), 100–114. Bayesian design should separate uncertainty objectives and account for the computational cost of nested inference: https://doi.org/10.1214/23-STS915 .
+- Post-selection confidence bounds for prediction performance (2024), Machine Learning. Simultaneous inference and multiplicity correction are needed when several models are compared or selected using validation performance: https://doi.org/10.1007/s10994-024-06632-w .
+
+R4.5 intentionally prefers 'not identified' over an unsupported winner. A posterior concentrated within the represented particle bank is not a certificate of physical mechanism identity while `hypothesis_space_coverage_complete` remains false.
