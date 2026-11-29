@@ -186,3 +186,130 @@ def test_bad_authorization_and_reserved_channels_are_rejected():
     body["metadata"]["observations"][0]["name"] = "ground_truth"
     with pytest.raises(ValueError):
         evidence_first.analyze(body)
+
+
+def _ambiguous_selection_payload():
+    return {
+        "document": (
+            "input_a 增大时 output_a 近似线性增加。\n\n"
+            "input_b 到 output_b 的响应出现双侧饱和平台。"
+        ),
+        "authorized": True,
+        "metadata": _meta([
+            ("input_a", "unit_a"), ("output_a", "unit_b"),
+            ("input_b", "unit_c"), ("output_b", "unit_d"),
+        ]) | {"goal": "调查执行机构异常"},
+    }
+
+
+def test_candidate_selector_uses_local_goal_cues_without_model(monkeypatch):
+    case = next(c for c in load_cases() if c["id"] == "R49-03")
+    def forbidden(*args, **kwargs):
+        raise AssertionError("goal-family matches must be resolved locally")
+    monkeypatch.setattr(evidence_first.planner, "config", forbidden)
+    result = evidence_first.select_candidates(request(case))
+    assert result["selection_status"] == "SELECTED_LOCALLY"
+    assert result["selected_candidate_ids"] == ["H1", "H2"]
+    assert result["selection_generation_calls"] == 0
+    assert result["selection_usage"]["input_tokens"] == 0
+    assert any(t["kind"] == "review_joint_discrimination"
+               for t in result["advisory_plan"]["tasks"])
+
+
+def test_candidate_selector_calls_model_once_with_candidate_id_enum_and_caches(monkeypatch):
+    payload = _ambiguous_selection_payload()
+    with evidence_first.SELECT_LOCK:
+        evidence_first.SELECT_CACHE.clear()
+    monkeypatch.setattr(evidence_first.planner, "config", lambda: {
+        "provider": "ollama", "model": "qwen2.5:1.5b",
+        "port": 11434, "configured": True,
+    })
+    monkeypatch.setattr(evidence_first.planner, "_model_identity",
+                        lambda cfg: "sha256:" + "c" * 64)
+    calls = []
+    def generate(cfg, messages, schema, max_tokens):
+        calls.append((messages, schema, max_tokens))
+        ids = schema["properties"]["selected_candidate_ids"]["items"]["enum"]
+        assert ids == ["H1", "H2"]
+        assert max_tokens == 64
+        assert "input_a 增大时" in messages[1]["content"]
+        assert payload["document"] not in messages[1]["content"]
+        return ({
+            "decision": "SELECT",
+            "selected_candidate_ids": ["H2"],
+            "questions": [],
+        }, {"input_tokens": 137, "output_tokens": 9,
+            "cached_input_tokens": 0, "latency_ms": 18}, "qwen2.5:1.5b")
+    monkeypatch.setattr(evidence_first.planner, "generate", generate)
+    first = evidence_first.select_candidates(payload)
+    second = evidence_first.select_candidates(payload)
+    assert len(calls) == 1
+    assert first["selection_status"] == "SELECTED_BY_MODEL"
+    assert first["selected_candidate_ids"] == ["H2"]
+    assert first["selection_generation_calls"] == 1
+    assert first["selection_usage"]["input_tokens"] == 137
+    assert first["selection_usage"]["output_tokens"] == 9
+    assert first["advisory_plan"]["tasks"]
+    assert all(t["candidate_ids"] == ["H2"] for t in first["advisory_plan"]["tasks"])
+    assert second["selection_cache_hit"]
+    assert second["selection_generation_calls"] == 0
+    assert second["selection_current_usage"]["input_tokens"] == 0
+    with evidence_first.SELECT_LOCK:
+        evidence_first.SELECT_CACHE.clear()
+
+
+def test_candidate_selector_rejects_fabricated_ids_and_accounts_failed_output(monkeypatch):
+    payload = _ambiguous_selection_payload()
+    with evidence_first.SELECT_LOCK:
+        evidence_first.SELECT_CACHE.clear()
+    monkeypatch.setattr(evidence_first.planner, "config", lambda: {
+        "provider": "ollama", "model": "qwen2.5:1.5b",
+        "port": 11434, "configured": True,
+    })
+    monkeypatch.setattr(evidence_first.planner, "_model_identity", lambda cfg: "fixed")
+    monkeypatch.setattr(evidence_first.planner, "generate", lambda *a, **k: (
+        {"decision": "SELECT", "selected_candidate_ids": ["H999"], "questions": []},
+        {"input_tokens": 90, "output_tokens": 12,
+         "cached_input_tokens": 0, "latency_ms": 20},
+        "qwen2.5:1.5b",
+    ))
+    result = evidence_first.select_candidates(payload, use_cache=False)
+    assert result["selection_status"] == "NEEDS_OPERATOR_SELECTION"
+    assert not result["selected_candidate_ids"]
+    assert result["selection_generation_calls"] == 1
+    assert result["selection_usage"]["input_tokens"] == 90
+    assert "无效" in result["selection_error"]
+
+
+def test_candidate_selector_can_abstain_and_requires_cloud_consent(monkeypatch):
+    payload = _ambiguous_selection_payload()
+    with evidence_first.SELECT_LOCK:
+        evidence_first.SELECT_CACHE.clear()
+    monkeypatch.setattr(evidence_first.planner, "config", lambda: {
+        "provider": "ollama", "model": "qwen2.5:1.5b",
+        "port": 11434, "configured": True,
+    })
+    monkeypatch.setattr(evidence_first.planner, "_model_identity", lambda cfg: "fixed")
+    monkeypatch.setattr(evidence_first.planner, "generate", lambda *a, **k: (
+        {"decision": "CLARIFY", "selected_candidate_ids": [],
+         "questions": ["context_scope_unclear"]},
+        {"input_tokens": 100, "output_tokens": 8,
+         "cached_input_tokens": 0, "latency_ms": 15},
+        "qwen2.5:1.5b",
+    ))
+    result = evidence_first.select_candidates(payload, use_cache=False)
+    assert result["selection_status"] == "CLARIFICATION_REQUIRED"
+    assert not result["selected_candidate_ids"]
+    assert result["selection_questions"] == ["context_scope_unclear"]
+    monkeypatch.setattr(evidence_first.planner, "config", lambda: {
+        "provider": "openai", "model": "test-model", "configured": True,
+    })
+    def forbidden(*args, **kwargs):
+        raise AssertionError("cloud selector must require explicit consent")
+    monkeypatch.setattr(evidence_first.planner, "generate", forbidden)
+    cloud = evidence_first.select_candidates(payload, cloud_consent=False, use_cache=False)
+    assert cloud["selection_status"] == "NEEDS_OPERATOR_SELECTION"
+    assert cloud["selection_generation_calls"] == 0
+    assert "授权" in cloud["selection_error"]
+    with evidence_first.SELECT_LOCK:
+        evidence_first.SELECT_CACHE.clear()
