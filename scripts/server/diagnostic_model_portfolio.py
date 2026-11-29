@@ -219,7 +219,8 @@ def _cross_family_validation(adapter_receipts,adapter_statuses):
             "per_episode_rmse":[{"scenario_id":sid,"rmse":models[model][sid]} for sid in scenario_ids]})
     eligible_models=sorted(model for model,eligible in candidate_eligibility.items() if eligible)
     pair_count=len(eligible_models)*(len(eligible_models)-1)//2
-    family_alpha=.05/max(1,pair_count)
+    ordered_test_count=2*pair_count
+    family_alpha=.05/max(1,ordered_test_count)
     pairwise=[];wins={model:0 for model in eligible_models}
     for i,left in enumerate(eligible_models):
         for right in eligible_models[i+1:]:
@@ -268,9 +269,10 @@ def _cross_family_validation(adapter_receipts,adapter_statuses):
         "minimum_practical_relative_gain":MIN_PRACTICAL_GAIN,
         "bootstrap_replicates":BOOTSTRAP_REPLICATES,
         "pairwise_comparison_count":pair_count,
+        "ordered_pairwise_test_count":ordered_test_count,
         "familywise_alpha":.05,
         "per_pair_alpha":family_alpha,
-        "multiple_comparison_method":"BONFERRONI_OVER_UNORDERED_ELIGIBLE_MODEL_PAIRS",
+        "multiple_comparison_method":"BONFERRONI_OVER_ORDERED_ELIGIBLE_MODEL_PAIRS",
         "eligible_candidate_models":eligible_models,
         "candidate_gate_results":candidates,
         "pairwise_comparisons":pairwise,
