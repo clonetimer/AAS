@@ -81,3 +81,24 @@ def test_authenticated_endpoint_actual_runtime(tmp_path):
         assert not result["execution_authorized"]
         with pytest.raises(HTTPError) as bad:post(endpoint,{**fixture(),"final":[1]})
         assert bad.value.code==400
+
+
+def test_structure_prior_weights_must_cover_all_structures_and_sum_to_one():
+    req=fixture()
+    req["structure_prior_weights"]={"A":.75,"B":.25}
+    assert a.validate_request(req)["structure_prior_weights"]=={"A":.75,"B":.25}
+    req["structure_prior_weights"]={"A":.75}
+    with pytest.raises(ValueError,match="逐一覆盖"):
+        a.validate_request(req)
+    req["structure_prior_weights"]={"A":.75,"B":.5}
+    with pytest.raises(ValueError,match="之和必须为 1"):
+        a.validate_request(req)
+
+def test_explicit_structure_priors_are_reflected_in_actual_isgn_prior(tmp_path):
+    if not os.environ.get("AAS_DISCOVERY_PROVIDER_ROOT"):
+        pytest.skip("optional exact-source runtime not prepared")
+    req=fixture()
+    req["structure_prior_weights"]={"A":.9,"B":.1}
+    result=a.run_offline(tmp_path,req)
+    assert result["structure_prior_weights"]=={"A":.9,"B":.1}
+    assert result["initial_entropy_bits"]<.5
