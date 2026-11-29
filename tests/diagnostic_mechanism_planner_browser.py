@@ -174,7 +174,8 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#hypothesisResults")).to_contain_text("选中候选：H2")
             expect(f.locator("#hypothesisResults")).to_contain_text("输出 9 Token")
             assert len(calls)==3
-            set_details_open(f.locator("#documentRetrieval"), False)
+            # Keep the disclosure open: the following planner comparison
+            # replaces the document text again before the final close.
             f.locator("#goal").fill(m["goal"])
             f.locator("#documentText").fill(source)
             f.locator("#mechanism").fill(m["mechanism"])
