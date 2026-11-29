@@ -84,6 +84,16 @@
 <p id="laggedSolverStatus" role="status" aria-live="polite"></p>
 <div id="laggedSolverResults"></div>
 </details>
+<details id="saturationSolver" class="dd-result-note">
+<summary>把候选饱和机理转成静态非线性模型并规划下一证据（可选）</summary>
+<p class="dd-note">当前只支持单输入/单响应、静态记忆无关、双侧硬饱和且中间区间为线性响应的模型 y=b+g·clip(u,L,U)。需要至少 6 组正常仿真升/降程训练场景、8 组独立验证场景，以及 2 组独立升/降程校准回放。验证场景不参与拟合或 ISGN 后验。单侧饱和、死区、滞回、动态滞后和工况切换不由此模型解释；方向不一致时系统拒绝作出静态饱和结论。</p>
+<p class="dd-note"><a href="saturation-solver-synthetic-example.json" download>下载双侧饱和合成示例 JSON</a>（仅用于功能验证，不是设备数据）。</p>
+<label>候选饱和机理与升/降程仿真 JSON<input id="saturationSolverFile" type="file" accept=".json,application/json"></label>
+<label class="dd-check"><input id="saturationSolverAuthorized" type="checkbox">我确认输入只含授权的正常仿真扫频和离线校准回放，不含最终留出、故障标签或隐藏真值。</label>
+<button type="button" id="saturationSolverRun">拟合饱和模型并进行主动证据规划</button>
+<p id="saturationSolverStatus" role="status" aria-live="polite"></p>
+<div id="saturationSolverResults"></div>
+</details>
 <h3>让设备机理参与检测（可选）</h3>
 <p class="dd-note">可采用助手建议，或手动从已选参量中确认一条同时刻关系。暂不支持只适用部分工况或有动态滞后的关系。若不能确认，请保留仅数据驱动检测。</p>
 <label>关系类型<select id="relationKind"><option value="">不使用机理候选</option><option value="tracking_difference">指令与测量应该接近（同单位）</option><option value="affine_response">响应随输入变化（从正常数据学习）</option></select></label>
