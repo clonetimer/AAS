@@ -69,7 +69,7 @@ def _purge():
     while len(CACHE)>CACHE_SIZE:CACHE.popitem(last=False)
 
 FAMILY_CUES={
- "tracking_difference":("tracking","command","measurement","指令","测量","跟踪","跟踪误差","偏差","误差"),
+ "tracking_difference":("tracking","tracks","track error","tracking error","指令","测量","跟踪","跟踪误差","偏差","误差"),
  "affine_response":("linear","affine","proportional","线性","比例","近似线性","输入输出"),
  "lagged_response":("lag","delay","time constant","dynamic response","phase lag","滞后","时延","延迟","时间常数","动态响应","相位滞后"),
  "saturation":("saturat","clipping","plateau","限幅","限位","饱和","平台"),
