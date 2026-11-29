@@ -60,3 +60,18 @@ Method basis:
 - Lones, Avoiding common machine learning pitfalls, Patterns (2024): temporal cross-validation and preprocessing leakage. https://doi.org/10.1016/j.patter.2024.101046
 
 R4.1 deliberately does not add another solver family before this validation contract passes on both operating systems and in the real browser path.
+## R4.2 — robustness matrix and evidence-routed hypothesis schema
+
+### Evidence-routed schema pruning
+The hypothesis expander now deterministically routes the source clauses to a compact family-specific JSON Schema before the single model call. Lexical evidence cues select only relevant families and their assumption/signal enums; `unknown` is always retained as an abstention path. The server validator independently rejects any family outside the routed schema, so this is not just a prompt hint. The cache key includes the reduced schema and version. The UI reports full-schema vs selected-schema byte counts, selected family set and the provider's actual input/output token usage.
+
+Schema byte reduction is not reported as token reduction. Exact token savings depend on the provider tokenizer and how it accounts for constrained-output schemas; they must be measured from real provider usage. The current fake-provider contract tests return a fixed input-token count and therefore validate accounting and routing, not live token savings. No claim of a new real-model token reduction is made in R4.2.
+
+### Lagged solver robustness and shift abstention
+Added a five-case synthetic robustness matrix, all with eight training and eight scenario-ID-disjoint validation episodes: clean baseline at 0.1 s sampling, faster 0.05 s sampling with the same physical delay represented by two samples, high observation noise, weak excitation plus high noise, and within-episode parameter drift. The evaluator's true delay and drift flags are kept outside the solver request and ISGN bank.
+
+The validation report now includes early- vs late-episode free-run RMSE. A conservative distribution-shift heuristic raises a review warning when the median late/early RMSE ratio is at least 1.8 and at least 75% of validation episodes show late error growth. When triggered, the system suppresses delayed-model predictive support and returns DISTRIBUTION_SHIFT_SUSPECTED_REVIEW_REQUIRED rather than forcing a delay choice. This is a heuristic alert, not causal proof of parameter drift.
+
+The workflow runs the robustness matrix on Linux and Windows and archives per-case model validation and actual pinned ISGN/DOR advisory outputs. All cases are explicitly synthetic software qualification; they do not establish field robustness or cross-device generalization.
+
+Method note: the dynamic schema approach follows schema retrieval/pruning work for large structured extraction (SchemaRAG, 2026) and compact structured reasoning (PRISM, EMNLP 2025). The time-series stress protocol retains chronological scenario separation, simple zero-delay baseline, and explicit abstention under distribution shift. Relevant sources: https://arxiv.org/abs/2607.00008 ; https://aclanthology.org/2025.emnlp-main.517/ ; https://link.springer.com/article/10.1007/s10618-022-00894-5 .
