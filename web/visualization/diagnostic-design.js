@@ -389,7 +389,7 @@ $('modelPortfolioRun').addEventListener('click',async()=>{
     selected.textContent='跨机理验证结论：'+cross.selection_status+'；'+(cross.selected_model?'已通过自身门槛并在所有有效竞争模型中取得统计区分优势：'+cross.selected_model:'目前没有足够证据确认跨机理优胜者，保留候选竞争')+'。';
     out.append(selected);
     const policy=document.createElement('p');policy.className='dd-note';
-    policy.textContent='每种机理先与自身预注册基线比较；只有通过本族门槛的候选才进入跨机理配对比较。跨机理不再使用验证集逐场景挑选“最佳基线”，而是在完全相同的场景上直接比较候选 RMSE，并对全部候选模型对进行 Bonferroni 校正。';
+    policy.textContent='每种机理先与自身预注册基线比较；只有通过本族门槛的候选才进入跨机理配对比较。跨机理不再使用验证集逐场景挑选“最佳基线”，而是在完全相同的场景上直接比较候选 RMSE，并对每一对模型的两个比较方向统一进行 Bonferroni 校正。';
     out.append(policy);
     const table=document.createElement('table'),thead=document.createElement('thead'),hr=document.createElement('tr');
     for(const label of ['候选模型','验证 RMSE 中位数','本族门槛','配对胜场','状态']){
