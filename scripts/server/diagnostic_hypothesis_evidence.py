@@ -201,7 +201,7 @@ def analyze(payload):
             if len(group) != width:
                 continue
             if any(
-                re.search(r"\\n\\s*\\n", document[group[i]["end"]:group[i + 1]["start"]])
+                re.search(r"\n\s*\n", document[group[i]["end"]:group[i + 1]["start"]])
                 for i in range(width - 1)
             ):
                 continue
