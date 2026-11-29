@@ -211,8 +211,10 @@ def test_real_authenticated_planner_route(tmp_path,monkeypatch):
 def test_hypothesis_expansion_one_call_and_deterministic_solver_contract(monkeypatch):
     from scripts.server import diagnostic_hypothesis_expansion as h
     with h.LOCK:h.CACHE.clear()
+    meta=metadata()
+    meta["mechanism"]+="，并需排查动态滞后响应"
     with fake_ollama(monkeypatch) as calls:
-        result=h.expand(metadata())
+        result=h.expand(meta)
         assert result["generation_calls"]==1 and result["usage"]["input_tokens"]==713
         assert len(calls)==1 and calls[0]["options"]["num_predict"]==512
         content=json.loads(calls[0]["messages"][1]["content"])
@@ -224,7 +226,10 @@ def test_hypothesis_expansion_one_call_and_deterministic_solver_contract(monkeyp
         assert result["candidates"][1]["simulator_contract"]["adapter"]=="NEW_SOLVER_ADAPTER_REQUIRED"
         assert result["candidates"][1]["simulator_contract"]["ready_for_isgn"] is False
         assert result["proposal_is_evidence"] is False and result["execution_authorized"] is False
-        cached=h.expand(metadata())
+        assert "lagged_response" in result["allowed_families"]
+        assert result["schema_bytes"]<result["full_schema_bytes"]
+        assert result["schema_reduction_percent"]>0
+        cached=h.expand(meta)
         assert cached["cache_hit"] and cached["generation_calls"]==0 and cached["current_usage"]["input_tokens"]==0 and cached["current_usage"]["output_tokens"]==0 and len(calls)==1
 
 def test_hypothesis_expansion_rejects_fabricated_or_unsupported_evidence(monkeypatch):
@@ -255,3 +260,31 @@ def test_hypothesis_expansion_rejects_malformed_nested_types(monkeypatch,field,v
     monkeypatch.setattr(h.p,"_model_identity",lambda cfg:"fixed")
     monkeypatch.setattr(h.p,"generate",lambda *a,**k:(bad,{"input_tokens":1,"output_tokens":1,"cached_input_tokens":0,"latency_ms":1},MODEL))
     with pytest.raises((ValueError,TypeError)):h.expand(metadata(),use_cache=False)
+
+
+def test_dynamic_hypothesis_schema_routes_each_family_and_keeps_unknown():
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    examples={
+        "tracking_difference":"指令与测量之间存在跟踪误差",
+        "affine_response":"响应与输入近似线性变化",
+        "lagged_response":"响应存在动态滞后和时间延迟",
+        "saturation":"输出出现饱和限幅平台",
+        "hysteresis":"上升和下降过程存在滞回回线",
+        "context_dependent":"响应随工况模式和温度变化"
+    }
+    for family,evidence in examples.items():
+        allowed=h.route_families({"S1":evidence})
+        assert family in allowed and "unknown" in allowed
+        schema=h.schema_for_families(allowed)
+        assert family in schema["properties"]["hypotheses"]["items"]["properties"]["family"]["enum"]
+    full=len(h.p.compact(h.SCHEMA).encode("utf-8"))
+    small=len(h.p.compact(h.schema_for_families(("affine_response","unknown"))).encode("utf-8"))
+    assert small<full
+
+def test_dynamic_schema_rejects_family_not_supported_by_retrieved_evidence():
+    from scripts.server import diagnostic_hypothesis_expansion as h
+    meta=metadata()
+    normalized,ev,ch,_=h.p.build_input(meta)
+    allowed=h.route_families(ev)
+    with pytest.raises(ValueError,match="候选机理引用"):
+        h._validate(HYPOTHESIS_REPLY,normalized,ev,ch,allowed)
