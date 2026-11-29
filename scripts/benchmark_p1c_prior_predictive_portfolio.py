@@ -1,0 +1,59 @@
+"""Prior-predictive joint model-discrimination design with no calibration observations.
+
+This is a synthetic software qualification: the planner must rank a positive
+information-gain experiment from the lagged-vs-saturation particle bank before
+any observation is supplied. No LLM, live telemetry or actuator execution.
+"""
+from __future__ import annotations
+import argparse
+import json
+import os
+from pathlib import Path
+from scripts.server import diagnostic_active_discovery as discovery
+from scripts.server import diagnostic_model_portfolio as portfolio
+
+def run(request_path,output):
+    if not os.environ.get("AAS_DISCOVERY_PROVIDER_ROOT"):
+        raise RuntimeError("exact pinned ISGN/DOR runtime is required")
+    request=json.loads(Path(request_path).read_text(encoding="utf-8"))
+    active,receipt=portfolio.build_active_request(request)
+    # Keep the calibration interventions and their simulation banks as
+    # candidate designs, but do not pretend their synthetic outputs have been
+    # observed. This isolates prior-predictive model discrimination.
+    active["observations"]=[]
+    discovery.validate_request(active)
+    result=discovery.run_offline(Path.cwd(),active)
+    ranked=result["ranked_experiments"]
+    positive=[x for x in ranked if x.get("utility_per_cost",0.0)>1e-9]
+    next_experiment=result["advisory"]["next_experiment"]
+    if not positive or not next_experiment:
+        raise AssertionError("joint model portfolio failed to propose a positive-EIG prior-predictive experiment")
+    artifact={
+        "protocol":"AAS-PRIOR-PREDICTIVE-MODEL-DISCRIMINATION/1",
+        "scope":"SYNTHETIC_SOFTWARE_QUALIFICATION_NOT_DEVICE_EXPERIMENT",
+        "observations_used":0,"llm_calls":0,"llm_input_tokens":0,"llm_output_tokens":0,
+        "active_discovery_calls":1,
+        "family_prior_mass":receipt["merge_report"]["family_prior_mass"],
+        "particle_count":len(active["particles"]),
+        "initial_structure_entropy_bits":result["initial_entropy_bits"],
+        "posterior_structure_entropy_bits":result["posterior_entropy_bits"],
+        "ranked_experiments":ranked,
+        "recommended_experiment":next_experiment,
+        "recommendation_is_advisory_only":True,
+        "execution_authorized":False,
+        "physical_mechanism_certified":False,
+        "hypothesis_space_coverage_complete":False
+    }
+    Path(output).write_text(json.dumps(artifact,indent=2,ensure_ascii=False,allow_nan=False),encoding="utf-8")
+    print(json.dumps({"observations_used":0,"llm_calls":0,
+        "initial_entropy_bits":result["initial_entropy_bits"],
+        "recommended_experiment":next_experiment["experiment_id"],
+        "utility_per_cost":next_experiment["utility_per_cost"],
+        "ranked_count":len(ranked)},ensure_ascii=False),flush=True)
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--request",default="web/visualization/model-portfolio-synthetic-example.json")
+    parser.add_argument("--output",required=True)
+    args=parser.parse_args()
+    run(args.request,args.output)
