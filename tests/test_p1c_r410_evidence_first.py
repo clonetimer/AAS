@@ -327,3 +327,18 @@ def test_candidate_selector_resolves_explicit_channel_name_locally(monkeypatch):
     assert result["selection_status"] == "SELECTED_LOCALLY"
     assert result["selected_candidate_ids"] == ["H2"]
     assert result["selection_generation_calls"] == 0
+
+
+def test_r411_selector_frozen_corpus_preflight_is_exact_and_zero_model(tmp_path, monkeypatch):
+    from scripts import benchmark_p1c_r411_selector as benchmark
+    def forbidden(*args, **kwargs):
+        raise AssertionError("selector preflight must not configure or call a model")
+    monkeypatch.setattr(benchmark.planner, "config", forbidden)
+    monkeypatch.setattr(benchmark.planner, "_model_identity", forbidden)
+    monkeypatch.setattr(benchmark.evidence_first.planner, "generate", forbidden)
+    corpus = Path(__file__).with_name("p1c_r411_selector_cases.json")
+    report = benchmark.run(corpus, tmp_path / "selector-preflight.json", preflight_only=True)
+    assert report["completed_cases"] == report["cohort_cases"] == 8
+    assert report["summary"] is None
+    assert all(row["candidate_extraction_exact"] for row in report["rows"])
+    assert all(not row["attempted"] for row in report["rows"])
