@@ -165,8 +165,8 @@ def test_unordered_pair_and_same_unit_alone_do_not_create_direction():
 
 def test_repeated_same_family_evidence_merges_without_duplicate_hypotheses():
     doc = (
-        "All normal modes: measured_speed tracks command_speed at the same sample. "
-        "All normal modes: measured_speed tracks command_speed at the same sample."
+        "All normal modes: measured_speed tracks command_speed at the same sample；"
+        "All normal modes: measured_speed tracks command_speed at the same sample。"
     )
     result = evidence_first.analyze({
         "document": doc, "authorized": True,
