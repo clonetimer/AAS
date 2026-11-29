@@ -384,12 +384,14 @@ def build_active_request(req):
         record={"structure_id":structure,"particle_count":len(rows),
             "median_train_rmse":median(x["rmse"] for x in rows),"median_bic":median(x["bic"] for x in rows)}
         if structure=="saturated_candidate":
-            record.update({"median_lower_limit":median(x["lower_limit"] for x in rows),
-                "median_upper_limit":median(x["upper_limit"] for x in rows),
+            median_lower=median(x["lower_limit"] for x in rows)
+            median_upper=median(x["upper_limit"] for x in rows)
+            record.update({"median_lower_limit":median_lower,
+                "median_upper_limit":median_upper,
                 "median_plateau_slope_ratio":median(x["plateau_slope_ratio"] for x in rows),
                 "lower_limit_range":[min(x["lower_limit"] for x in rows),max(x["lower_limit"] for x in rows)],
                 "upper_limit_range":[min(x["upper_limit"] for x in rows),max(x["upper_limit"] for x in rows)],
-                "training_region_coverage":_coverage([v for row in train for v in row["input"]],record["median_lower_limit"],record["median_upper_limit"])})
+                "training_region_coverage":_coverage([v for row in train for v in row["input"]],median_lower,median_upper)})
         fit_records.append(record)
     sat_record=next(x for x in fit_records if x["structure_id"]=="saturated_candidate")
     validation_report=_validate_models(particles,validation,fit_records)
