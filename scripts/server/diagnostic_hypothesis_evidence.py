@@ -68,7 +68,7 @@ def _directed_pairs(clause, channels, found):
             r = _pattern(channels[response]["name"]).pattern
             patterns = (
                 rf"{d}\s*(?:到|->|→|to)\s*{r}",
-                rf"{r}\s*(?:随|跟踪|跟随|响应于|tracks?|follows?)\s*{d}",
+                rf"{r}\s*(?:不\s*)?(?:随|跟踪|跟随|响应于|tracks?|follows?)\s*{d}",
                 rf"{d}.{0,100}?(?:为|是)\s*(?:输入|驱动|指令|(?:the\s+)?input|driver)"
                 rf".{0,100}?{r}.{0,40}?(?:为|是)\s*(?:响应|输出|测量|response|output)",
                 rf"{d}.{0,80}?(?:增大|增加|上升|变化|increases?|rises?|changes?).{0,80}?{r}"
@@ -128,27 +128,46 @@ def analyze(payload):
     negative = []
     unsupported = []
     ambiguous = []
-    for sid, span in spans.items():
+    clauses = list(spans.values())
+    contexts = []
+    for index, span in enumerate(clauses):
         clause = span["text"]
+        contexts.append((clause, [span["id"]]))
+        # If a family cue and the explicit channel mapping are split by a
+        # semicolon/adjacent sentence, combine only the immediate neighbor.
+        if not _families(clause) or len(_mentions(clause, channels)) < 2:
+            for neighbor_index in (index - 1, index + 1):
+                if not 0 <= neighbor_index < len(clauses):
+                    continue
+                neighbor = clauses[neighbor_index]
+                combined = neighbor["text"] + " " + clause
+                if _families(combined) and len(_mentions(combined, channels)) >= 2:
+                    contexts.append((combined, [neighbor["id"], span["id"]]))
+
+    for clause, source_ids in contexts:
+        source_ids = list(dict.fromkeys(source_ids))
         found = _mentions(clause, channels)
         families = _families(clause)
         if _UNSUPPORTED.search(clause):
-            unsupported.append({"id": sid, "reason": "UNSUPPORTED_FAMILY"})
+            unsupported.extend({"id": sid, "reason": "UNSUPPORTED_FAMILY"}
+                               for sid in source_ids)
         if not families:
             continue
         pairs = _directed_pairs(clause, channels, found)
         if _NEGATIVE.search(clause):
-            negative.append({"id": sid, "pairs": pairs, "families": list(families)})
+            negative.append({"ids": source_ids, "pairs": pairs,
+                             "families": list(families)})
             continue
         if len(pairs) != 1:
             if pairs or len(found) >= 2:
-                ambiguous.append({"id": sid, "reason": "DIRECTION_OR_MAPPING_AMBIGUOUS"})
+                ambiguous.extend({"id": sid, "reason": "DIRECTION_OR_MAPPING_AMBIGUOUS"}
+                                 for sid in source_ids)
             continue
         driver, response = pairs[0]
         for family in families:
             positive.append({
                 "family": family, "driver": driver, "response": response,
-                "span_id": sid,
+                "span_ids": source_ids,
             })
 
     # Attach explicit scope clauses to candidates only when the clause names
@@ -166,13 +185,13 @@ def analyze(payload):
     for row in positive:
         driver, response = row["driver"], row["response"]
         pair = (driver, response)
-        support = [row["span_id"]]
+        support = list(row["span_ids"])
         contradiction = []
         for item in negative:
             if pair in item["pairs"] and (
                 row["family"] in item["families"] or not item["families"]
             ):
-                contradiction.append(item["id"])
+                contradiction.extend(item["ids"])
         for item in restrictions:
             if item["id"] == row["span_id"]:
                 continue
@@ -191,7 +210,7 @@ def analyze(payload):
             item["id"] in support and item["id"] != row["span_id"]
             for item in restrictions
         )
-        base_span = spans[row["span_id"]]["text"]
+        base_span = " ".join(spans[sid]["text"] for sid in row["span_ids"])
         if scoped:
             scope = "conditional"
         elif _ALL_SCOPE.search(base_span):
@@ -279,7 +298,7 @@ def analyze(payload):
         "rejections": [
             *({"source_id": row["id"], "reason": row["reason"]} for row in unsupported),
             *({"source_id": row["id"], "reason": row["reason"]} for row in ambiguous),
-            *({"source_id": row["id"], "reason": "EXPLICIT_NEGATION",
+            *({"source_ids": row["ids"], "reason": "EXPLICIT_NEGATION",
                "families": row["families"]} for row in negative),
         ],
         "advisory_plan": plan,
