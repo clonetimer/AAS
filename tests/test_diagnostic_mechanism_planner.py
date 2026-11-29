@@ -412,11 +412,19 @@ def test_document_hypothesis_authenticated_route_and_zero_token_plan(tmp_path,mo
 def test_static_saturation_and_hysteresis_cannot_claim_all_scope(monkeypatch,family):
     from scripts.server import diagnostic_hypothesis_expansion as h
     meta=metadata()
-    meta["mechanism"] += "；" + ("输入增大后输出在上下限出现饱和平台" if family=="saturation" else "输入与响应在升程和降程存在方向相关滞回")
+    meta["mechanism"] = (
+        "输入增大后输出在上下限出现双侧饱和平台"
+        if family=="saturation"
+        else "输入与响应在升程和降程存在方向相关滞回"
+    )
     normalized,ev,ch,_=h.p.build_input(meta)
     allowed=h.route_families(ev)
-    raw=copy.deepcopy(HYPOTHESIS_REPLY)
-    candidate=next(x for x in raw["hypotheses"] if x["family"]==family)
-    candidate["scope"]="all"
+    raw={"hypotheses":[{
+        "family":family,"driver":"C1","response":"C2",
+        "support_status":"HYPOTHESIS_ONLY","scope":"all",
+        "evidence":["S1"],"contradictions":[],
+        "assumption_codes":list(h.CONTRACTS[family]["assumptions"]),
+        "signal_codes":list(h.FAMILY_SIGNALS[family]),
+    }],"questions":[]}
     with pytest.raises(ValueError,match="全工况"):
         h._validate(raw,normalized,ev,ch,allowed)
