@@ -17,9 +17,10 @@ def run(request_path,output):
         raise RuntimeError("exact pinned ISGN/DOR runtime is required")
     request=json.loads(Path(request_path).read_text(encoding="utf-8"))
     active,receipt=portfolio.build_active_request(request)
-    # Keep the calibration interventions and their simulation banks as
-    # candidate designs, but do not pretend their synthetic outputs have been
-    # observed. This isolates prior-predictive model discrimination.
+    # Adapter contracts consume calibration replays to produce their fit
+    # receipts, but these replays are already consumed and must not be offered
+    # again as future designs. Remove their observations, candidates and bank
+    # entries; this isolates prior-predictive discrimination over new probes.
     calibration_ids={row["experiment_id"] for row in request["experiments"] if "observed_output" in row}
     active["observations"]=[]
     active["experiments"]=[row for row in active["experiments"] if row["experiment_id"] not in calibration_ids]
