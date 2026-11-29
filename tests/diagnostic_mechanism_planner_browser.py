@@ -135,7 +135,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             assert len(calls)==2
             f.locator("#mechanism").fill(m["mechanism"])
         f.locator("#plannerAsk").click()
-        expect(f.locator("#plannerUsage")).to_contain_text("本次模型生成"+("1" if strategy=="retrieval" else "0")+"次")
+        expect(f.locator("#plannerUsage")).to_contain_text("本次模型生成1次" if strategy=="retrieval" else "本次新生成0次")
         assert len(calls)==(3 if strategy=="retrieval" else 1)
         f.get_by_role("button",name="采用此建议（仍需确认）").click()
         expect(f.locator("#relationKind")).to_have_value("affine_response")
