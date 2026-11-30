@@ -748,6 +748,20 @@ function clearPlanner(){
   $('plannerCandidates').replaceChildren();$('plannerQuestions').replaceChildren();
   $('plannerCloudConsent').checked=false;plannerButtons();
 }
+function invalidateMechanismRelation(){
+  clearPlanner();clearHypotheses();
+  if($('relationKind').value){
+    $('relationKind').value='';refreshRelation();
+    $('relationStaleNotice').hidden=false;
+  }
+  $('relationConfirmed').checked=false;
+}
+$('mechanism').addEventListener('input',invalidateMechanismRelation);
+$('skipStaleRelation').addEventListener('click',()=>{
+  $('relationKind').value='';refreshRelation();$('relationStaleNotice').hidden=true;
+  setStatus('plannerStatus','已取消旧参量关系。可以继续使用纯数据检测；如需机理约束，请重新检查并确认。');
+  $('audit').focus();
+});
 function evidenceText(parent,items){
   if(!items.length)return;
   const details=document.createElement('details');
