@@ -3,33 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能诊断设计 · AAS</title>
+<title>传统故障检测 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
 <script src="diagnostic-design-p2.js" defer></script>
 <script src="diagnostic-design-run.js" defer></script>
+<script src="mechanism-example.js" defer></script>
 <script src="diagnostic-design.js" defer></script>
 </head>
 <body>
 <main class="dd-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断设计</p><h1>设计异常检测算法</h1><p>提供遥测与卫星机理，完成数据准备后自动比较异常检测方案。无需编写代码或选择算法。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">返回工作台</a></header>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 传统故障检测</p><h1>设计异常检测算法</h1><p>导入设备遥测，核对参量和正常时段后，即可比较异常检测方案。</p></div><a class="dd-link" href="/" target="_top">返回首页</a></header>
 <div class="dd-steps" aria-label="当前流程"><span class="active">1　导入遥测</span><span id="step2">2　确认机理与参量</span><span id="step3">3　审查并冻结</span></div>
 <p class="dd-boundary">仅用于地面离线设计和历史数据分析，不连接在轨控制系统，不自动取得上线资格。</p>
 <section class="dd-panel" aria-label="开始使用" style="margin-top:12px">
 <div class="dd-section-head"><h2>开始使用</h2><a href="#projects" class="dd-link">打开已有项目</a></div>
-<p>还没有遥测文件？先打开<a class="dd-link" href="index.html#mechanism-workbench" target="_top">机理诊断规划</a>，从设备资料生成审核计划和数据需求。</p>
-<p>首次使用：选择自己的遥测文件，或<a class="dd-link" href="diagnostic-design-example.csv" download>下载示例遥测</a>练习。示例为人工合成数据，不是真实飞行记录。</p>
-<p class="dd-note">示例：选择 rw_speed（rpm）和 rw_temp（°C），工况列 mode；时间 time_s，标签 label；隔离2秒。可选“响应随输入变化”关系：rw_temp ← rw_speed。系统仅比较离线候选。</p>
+<p>还没有遥测文件？先打开<a id="mechanismRouteLink" class="dd-link" href="index.html#mechanism-workbench" target="_top">机理诊断规划</a>，从设备资料生成审核计划和数据需求。</p>
+<p id="telemetryExampleRow"><a id="telemetryExampleDownload" class="dd-link" href="diagnostic-design-example.csv" download="diagnostic-design-example.csv">下载示例遥测</a> <span id="telemetryExampleKind">飞轮练习（合成数据）</span></p>
+<p id="telemetryExampleHelp" class="dd-note">飞轮练习使用 rw_speed（rpm）和 rw_temp（°C）。时间选 time_s，工况选 mode，异常标签选 label，隔离 2 秒。</p>
 </section>
 <section class="dd-panel" id="mechanismPrefillPanel" hidden>
 <h2>从机理规划继续</h2><p id="mechanismPrefillSummary"></p>
-<p class="dd-note" id="mechanismPrefillNote">这是一次性的可编辑元数据交接，不是已认证的冻结项目绑定。先检查遥测文件，再明确带入设备、目标和参量；仍需确认真实单位、数据角色与正常时段。当前仅运行数据驱动基线，不自动应用机理关系。</p>
+<p class="dd-note" id="mechanismPrefillNote">本次从旧版工作台临时带入了设备和参量。先检查遥测文件，再核对单位和正常时段。如需将比较结果存回原项目，请从已保存的机理项目重新进入。</p>
 <button type="button" id="applyMechanismPrefill" disabled>带入已审核参量</button><button type="button" id="discardMechanismPrefill">取消交接</button>
 <button type="button" id="returnToMechanismProject" hidden>返回机理诊断项目</button>
+<a id="savedSourceReport" class="dd-link" target="_blank" rel="noopener" hidden>查看此项目已保存的检测报告</a>
 <p id="mechanismPrefillStatus" role="status" aria-live="polite"></p>
 </section>
 <section class="dd-panel" aria-labelledby="uploadTitle">
 <h2 id="uploadTitle">1. 导入历史遥测</h2>
 <p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>
+<details class="dd-result-note" id="measuredExample"><summary>查看真实遥测的表格格式</summary>
+<p>每行一个采样时刻，每个测点一列。液压台架示例中，time_s 是周期内的秒数，FS1、FS2 是流量（L/min），state_label 是整个周期的工况标签。</p>
+<p><a class="dd-link" href="examples/uci-hydraulic/cycle-1788.csv" download>下载正常参照 CSV</a> · <a class="dd-link" href="examples/uci-hydraulic/cycle-1921.csv" download>下载降压回放 CSV</a> · <a href="examples/uci-hydraulic/source.txt" target="_blank" rel="noopener">数据来源与单位</a></p>
+<p>在独立检测中用正常参照训练，冻结模型后另选降压文件回放。两段均从零秒开始，请分别使用。</p></details>
 <label for="file">选择文件</label><input id="file" type="file" accept=".csv,.xlsx" disabled>
 <div id="csvOptions" class="dd-grid" hidden><label>编码<select id="encoding"><option value="auto">自动识别</option><option value="utf-8">UTF-8</option><option value="gb18030">GB18030</option></select></label><label>分隔符<select id="delimiter"><option value="auto">自动识别</option><option value=",">逗号</option><option value=";">分号</option><option value="tab">Tab</option></select></label></div>
 <label id="sheetWrap" hidden>选择工作表<select id="sheet"></select></label>

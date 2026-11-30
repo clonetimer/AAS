@@ -53,6 +53,15 @@ def decode(raw):
     return json.loads(raw.decode("utf-8"),object_pairs_hook=pairs,parse_constant=bad)
 
 
+def synthetic_project_telemetry(static_dir):
+    """Use the existing synthetic exercise with the reviewed actuator column names."""
+    raw = (Path(static_dir) / "diagnostic-design-example.csv").read_bytes()
+    header, newline, records = raw.partition(b"\n")
+    if header.rstrip(b"\r") != b"time_s,rw_speed,rw_temp,mode,label" or not records:
+        raise ValueError("unexpected synthetic telemetry example header or missing records")
+    return header.replace(b"rw_speed,rw_temp", b"command_u,response_y") + newline + records
+
+
 def verify(root):
     root=Path(root).resolve()
     for name,expected in BLOBS.items():

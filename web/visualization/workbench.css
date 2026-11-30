@@ -234,9 +234,24 @@ body.wb a { color: inherit; }
 .wb-content { flex: 1 1 auto; min-height: 0; background: var(--wb-content-bg); }
 .wb-iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--wb-content-bg); }
 
+[hidden] {display:none !important;}
+.wb-close-nav { display:none; }
+.wb-status { border:0; background:transparent; font:inherit; font-size:12px; cursor:pointer; }
+.wb-backdrop { position:fixed; inset:0; z-index:6; background:rgba(7,18,35,.45); }
+
 @media (max-width: 720px) {
-  .wb-sidebar { position: absolute; height: 100%; }
-  .wb-header { gap: 10px; }
+  .wb-app { height:100dvh; }
+  .wb-sidebar { position:fixed; inset:0 auto 0 0; width:min(280px,84vw); z-index:7; display:none; }
+  .wb-nav-open .wb-sidebar { display:flex; }
+  .wb-brand { padding:12px; gap:8px; }
+  .wb-close-nav { display:grid; place-items:center; flex:none; width:36px; height:36px; margin-left:auto;
+    background:var(--wb-surface); color:var(--wb-text); border:1px solid var(--wb-line); border-radius:8px; font-size:22px; cursor:pointer; }
+  .wb-header { flex:0 0 auto; height:auto; min-height:52px; padding:6px 9px; gap:6px; flex-wrap:wrap; }
+  .wb-collapse { flex:none; }
+  .wb-crumb-root,.wb-crumb-sep { display:none; }
+  .wb-crumb-current { font-size:13px; }
+  .wb-header-actions { gap:5px; }
+  .wb-open-new { padding:7px 6px; font-size:12px; white-space:nowrap; }
 }
 
 /* Formal system title, two-row wrap when sidebar is expanded. */

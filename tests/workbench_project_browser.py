@@ -137,6 +137,17 @@ def test_stale_window_cannot_overwrite_project(tmp_path):
         browser = driver.chromium.launch(headless=True)
         editor, page, frame = open_workbench(browser, url, errors, first=True)
         frame.locator("#equipment").fill("并行保存示例")
+        # Leaving through the independent workbench must offer to keep the draft.
+        dialogs = []
+        def keep_draft(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+        page.once("dialog", keep_draft)
+        frame.get_by_role("link", name="打开独立异常检测设计").first.click()
+        expect(page).to_have_url(url + "/index.html#mechanism-workbench")
+        expect(frame.locator("#equipment")).to_have_value("并行保存示例")
+        assert len(dialogs) == 1 and "未保存" in dialogs[0]
+
         frame.locator("#goal").fill("初始研究目标")
         # The server finishes the first save, but the browser loses its reply.
         committed = []

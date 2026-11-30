@@ -14,12 +14,18 @@ const query=(path,id=project)=>base+path+'?id='+encodeURIComponent(id);
 const post=(path,data)=>api(base+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 function label(n){return labels[n]||n;}
 function pct(v){return v==null?'不可评价':(100*v).toFixed(1)+'%';}
-function count(v){return v==null?'不可评价':v;}
 function summary(r,supervised){
- const m=r.metrics;let s=label(r.candidate)+'；共 '+m.rows+' 行，已判定 '+m.supported+' 行（'+pct(m.coverage)+'），异常报警 '+m.alarm_rows+' 行，未决 '+m.unresolved+' 行。';
- if(supervised)s+=' 已知标签且已判定的误报 '+count(m.false_alarms)+'（'+pct(m.false_alarm_rate_supported)+'），漏报 '+count(m.misses)+'（'+pct(m.miss_rate_supported)+'），未决异常 '+m.unresolved_abnormal+'。';
- else s+=' 无监督性能评价。';
- return s+' 本次评分未重新训练或校准。';
+ const m=r.metrics;
+ const rows='共 '+m.rows+' 行，已判定 '+m.supported+' 行（'+pct(m.coverage)+'），异常报警 '+m.alarm_rows+' 行，未决 '+m.unresolved+' 行。';
+ let result;
+ if(supervised){
+  const metric=window.AASDiagnosticRun.errorMetric;
+  result='按已判定且状态已知的行核对，误报：'+metric(m,'false_alarms')+'，漏报：'+metric(m,'misses')+'。';
+  if(m.unresolved_abnormal>0)result+='另有 '+m.unresolved_abnormal+' 行已知异常未判定。';
+ }else{
+  result='回放仅统计报警和未判定行数。核对误报和漏报需要逐行确认实际状态。';
+ }
+ return label(r.candidate)+'。'+rows+result+'本次使用已保存的模型和校准参考。';
 }
 function controls(){
  const f=state&&state.final,locked=f&&f.status!=='NOT_STARTED';

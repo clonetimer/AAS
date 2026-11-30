@@ -18,7 +18,7 @@ def reopen(frame, project_id):
 
 def save_draft(page, frame):
     frame.locator("#example").click()
-    frame.locator("#labelColumn").fill("label")
+    expect(frame.locator("#labelColumn")).to_have_value("label")
     frame.locator("#authorized").check()
     document = frame.locator("#documentText").input_value()
     draft = click_save(page, frame)
@@ -40,12 +40,12 @@ def run_review_evidence_design(page, frame, draft):
     frame.locator("#replayPreview").click()
     frame.locator("#replayConfirm").check()
     frame.locator("#replayRun").click()
-    expect(frame.locator("#replayStatus")).to_contain_text("DOR 调用 1 次", timeout=90000)
+    expect(frame.locator("#replayStatus")).to_contain_text("已计算下一项观测建议", timeout=90000)
     evidence = click_save(page, frame)
     assert evidence["stage"] == "EVIDENCE_READY" and evidence["design"] is None
     frame.locator("#algorithmConfirm").check()
     frame.locator("#algorithmCompile").click()
-    expect(frame.locator("#algorithmStatus")).to_contain_text("autogen 调用 1 次", timeout=30000)
+    expect(frame.locator("#algorithmStatus")).to_contain_text("已生成检测所需", timeout=30000)
     plan = click_save(page, frame)
     assert plan["project_id"] == draft["project_id"] and plan["revision"] > draft["revision"]
     assert plan["review"]["binding"]["candidate_ids"] == ["H1", "H2"]
@@ -55,8 +55,17 @@ def run_review_evidence_design(page, frame, draft):
     return plan
 
 
-def run_and_attach_comparison(page, frame, telemetry):
+def run_and_attach_comparison(page, frame, telemetry, download_to=None):
     frame.locator("#openBaseline").click()
+    if download_to is not None:
+        expect(frame.locator("#mechanismPrefillSummary")).to_contain_text("command_u")
+        page.reload()
+        expect(frame.locator("#mechanismPrefillSummary")).to_contain_text("response_y")
+        with page.expect_download() as downloaded:
+            frame.locator("#telemetryExampleDownload").click()
+        downloaded.value.save_as(str(download_to))
+        assert download_to.read_bytes() == telemetry.read_bytes()
+        telemetry = download_to
     frame.locator("#file").set_input_files(str(telemetry))
     frame.locator("#inspect").click()
     frame.locator("#applyMechanismPrefill").click()

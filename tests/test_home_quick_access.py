@@ -4,8 +4,8 @@ from pathlib import Path
 def test_home_quick_access_exposes_complete_user_workflow():
     html = (Path(__file__).resolve().parents[1] / "web" / "visualization" / "home.html").read_text(encoding="utf-8")
     expected = {
-        "/index.html#mechanism-workbench": "机理诊断规划",
-        "/index.html#diagnostic-design": "智能诊断设计",
+        "/index.html#mechanism-workbench": "智能诊断",
+        "/index.html#diagnostic-design": "传统故障检测",
         "/browser.html": "历史遥测数据库",
         "/simulation.html": "故障模拟数据库",
         "/preprocess.html": "数据预处理",
@@ -17,4 +17,5 @@ def test_home_quick_access_exposes_complete_user_workflow():
     for href, label in expected.items():
         assert 'href="{}"'.format(href) in html
         assert label in html
-    assert 'class="module-number">07</span>' in html
+    assert '已有遥测数据' in html
+    assert '已有设备资料' in html

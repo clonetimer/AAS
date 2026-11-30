@@ -22,7 +22,7 @@ def test_mechanism_workbench_product_path(tmp_path,monkeypatch):
         expect(f.locator("#authorized")).not_to_be_checked()
         f.locator("#authorized").check();f.locator("#observable").check()
         f.locator("#analyze").click()
-        expect(f.locator("#inputStatus")).to_contain_text("模型调用 0 次")
+        expect(f.locator("#inputStatus")).to_contain_text("已提取候选机理")
         expect(f.locator("#candidateList")).to_contain_text("动态滞后")
         expect(f.locator("#candidateList")).to_contain_text("静态饱和")
         f.locator("#action").select_option("COMPARE")
@@ -31,7 +31,7 @@ def test_mechanism_workbench_product_path(tmp_path,monkeypatch):
         expect(f.locator("#planPanel")).to_be_visible()
         expect(f.locator("#requirements")).to_contain_text("完整时间序列")
         expect(f.locator("#requirements")).to_contain_text("覆盖上下饱和平台")
-        expect(f.locator("#handoff")).to_contain_text("联合离线数值求解器合同")
+        expect(f.locator("#handoff")).to_contain_text("可以规划下一项观测")
         with page.expect_download() as d:f.locator("#downloadJson").click()
         d.value.save_as(str(evidence/"mechanism-review.json"))
         result=json.loads((evidence/"mechanism-review.json").read_text(encoding="utf-8"))
@@ -69,7 +69,7 @@ def test_mechanism_workbench_product_path(tmp_path,monkeypatch):
         f.locator("#replayPreview").click()
         expect(f.locator("#replaySummary")).to_contain_text("预算 1")
         f.locator("#replayConfirm").check();f.locator("#replayRun").click()
-        expect(f.locator("#replayStatus")).to_contain_text("DOR 调用 1 次",timeout=90000)
+        expect(f.locator("#replayStatus")).to_contain_text("已计算下一项观测建议",timeout=90000)
         expect(f.locator("#evidenceSummary")).to_contain_text("类别辨识优先建议")
         expect(f.locator("#evidenceSummary")).to_contain_text("合成示例结果（非实测）")
         expect(f.locator("#evidenceSummary")).to_contain_text("尚不能确定跨机理优胜者")
@@ -88,4 +88,43 @@ def test_mechanism_workbench_product_path(tmp_path,monkeypatch):
         expect(f.locator("#planPanel")).to_be_hidden()
         expect(f.locator("#reviewPanel")).to_be_hidden()
         assert not errors
+        browser.close()
+
+
+def test_measurement_inventory_can_save_draft_and_continue_independently(tmp_path):
+    """Sensor metadata does not justify inventing a directed physical relation."""
+    with design_http_server(tmp_path) as (url, _), sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        ctx = browser.new_context()
+        credentials = {"username": "review-local", "password": "Fixture-password-123"}
+        for op in ("setup", "login"):
+            assert ctx.request.post(url+"/api/auth/"+op, data=credentials).ok
+        page = ctx.new_page()
+        page.goto(url+"/index.html#mechanism-workbench")
+        frame = page.frame_locator("#workspace")
+        document = "FS1和FS2是体积流量传感器，单位L/min，采样率10Hz。"
+        frame.locator("#equipment").fill("地面液压试验台")
+        frame.locator("#goal").fill("核查两个流量测点的变化")
+        frame.locator("#documentText").fill(document)
+        for i, signal in enumerate(("FS1", "FS2")):
+            frame.get_by_label("参量名称", exact=True).nth(i).fill(signal)
+            frame.get_by_label("工程单位", exact=True).nth(i).fill("L/min")
+        frame.locator("#timeColumn").fill("time_s")
+        expect(frame.locator("#labelColumn")).to_have_value("")
+        frame.locator("#authorized").check()
+        frame.locator("#observable").check()
+        frame.locator("#analyze").click()
+        expect(frame.locator("#clarifyActions")).to_be_visible()
+        expect(frame.locator("#candidateList")).to_contain_text("哪个量是输入")
+        assert "DIRECTION_OR_MAPPING_AMBIGUOUS" not in frame.locator("#reviewPanel").inner_text()
+        frame.locator("#editMechanismSource").click()
+        expect(frame.locator("#documentText")).to_be_focused()
+        with page.expect_response(lambda r:r.url.endswith("/project-save")) as saved:
+            frame.locator("#saveDraftAndDetect").click()
+        record = saved.value.json()
+        assert record["stage"] == "DRAFT" and record["draft_input"]["document"] == document
+        assert record["draft_input"]["metadata"]["label_column"] == ""
+        expect(frame.locator("#file")).to_be_enabled()
+        expect(frame.locator("#mechanismPrefillPanel")).to_be_hidden()
+        expect(frame.locator("#telemetryExampleDownload")).to_have_attribute("href", "diagnostic-design-example.csv")
         browser.close()

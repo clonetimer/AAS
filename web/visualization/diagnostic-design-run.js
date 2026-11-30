@@ -16,12 +16,28 @@ function endTimer(){if(timer){clearTimeout(timer);timer=null;}}
 function close(){if(window.AASFrozenRun)window.AASFrozenRun.close();epoch++;endTimer();binding=returnToProject=null;$('projectDetectionPanel').hidden=true;$('attachProjectDetection').disabled=true;project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
 function cell(tr,t){const td=document.createElement('td');td.textContent=String(t??'—');tr.append(td);}
 function rate(n){return n===null||n===undefined?'不可评价':(100*n).toFixed(1)+'%';}
-function count(n,denom){return n===null||n===undefined?'无标签':!denom?'无已判定样本':String(n)+' / '+denom;}
+function errorMetric(metrics, kind){
+  const normal = kind === 'false_alarms';
+  const group = normal ? '正常' : '异常';
+  const known = metrics[normal ? 'known_normal' : 'known_abnormal'];
+  const correct = metrics[normal ? 'true_normal' : 'true_abnormal'];
+  const unresolved = metrics[normal ? 'unresolved_normal' : 'unresolved_abnormal'];
+  const errors = metrics[kind];
+  const fraction = metrics[normal ? 'false_alarm_rate_supported' : 'miss_rate_supported'];
+  if(known === 0)return '无已知'+group+'样本';
+  let judged = null;
+  if(correct != null && errors != null)judged = correct + errors;
+  else if(known != null && unresolved != null)judged = known - unresolved;
+  if(judged === 0 && known > 0)return '已知'+group+'样本均未判定';
+  if(errors == null || judged === 0)return '报告未记录足够的'+group+'样本统计';
+  const total = judged == null ? errors+' 行' : errors+' / '+judged;
+  return fraction == null ? total : total+' · '+rate(fraction);
+}
 function row(name,m,fit,score,contexts){
   const tr=document.createElement('tr');
   cell(tr,name);cell(tr,rate(m.coverage)+' ('+m.supported+'/'+m.rows+')');
-  cell(tr,count(m.false_alarms,(m.true_normal||0)+(m.false_alarms||0))+' · '+rate(m.false_alarm_rate_supported));
-  cell(tr,count(m.misses,(m.true_abnormal||0)+(m.misses||0))+' · '+rate(m.miss_rate_supported));
+  cell(tr,errorMetric(m,'false_alarms'));
+  cell(tr,errorMetric(m,'misses'));
   cell(tr,m.unresolved+'（'+m.unresolved_abnormal+'）');
   cell(tr,fit==null?'—':fit.toFixed(3)+' / '+score.toFixed(3));cell(tr,contexts);$('designMetrics').append(tr);
 }
@@ -52,6 +68,9 @@ async function showAttachment(e){
     if(e!==epoch)return;
     text('projectDetectionTitle',target.equipment+' · 机理诊断项目');
     if(target.detection_report?.detection_project_id===project){
+      if(target.revision===binding.revision+1&&target.detection_report.source_revision===binding.revision){
+        document.dispatchEvent(new CustomEvent('aas-project-report-saved',{detail:target}));
+      }
       text('projectDetectionStatus','此开发验证比较已保存到项目。');
     }else if(target.revision!==binding.revision||target.design?.binding_sha256!==binding.design_binding_sha256){
       text('projectDetectionStatus','来源项目已更新。请返回项目，按最新版本重新准备检测方案。',true);
@@ -71,6 +90,7 @@ $('attachProjectDetection').addEventListener('click',async()=>{
       design_binding_sha256:binding.design_binding_sha256,detection_project_id:project
     });
     if(e!==epoch)return;
+    document.dispatchEvent(new CustomEvent('aas-project-report-saved',{detail:saved}));
     text('projectDetectionStatus','开发验证比较已保存到「'+saved.equipment+'」，当前版本 '+saved.revision+'。');
   }catch(err){
     if(e===epoch){await showAttachment(e);if(e===epoch&& !button.disabled)text('projectDetectionStatus',err.message,true);}
@@ -130,5 +150,5 @@ $('designStart').addEventListener('click',async()=>{
 });
 $('designCancel').addEventListener('click',async()=>{if(!task)return;try{await post('/api/task-cancel',{task_id:task,confirm:true});$('designCancel').hidden=true;}catch(e){text('designProgress',e.message,true);}});
 $('designTraceChoice').addEventListener('change',draw);
-window.AASDiagnosticRun={open,close};
+window.AASDiagnosticRun={open,close,errorMetric};
 })();

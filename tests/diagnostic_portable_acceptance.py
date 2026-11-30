@@ -23,6 +23,7 @@ import zipfile
 from playwright.sync_api import expect, sync_playwright
 import psutil
 
+from diagnostic_measured_flow import run_hydraulic_replay
 from diagnostic_project_flow import (
     API, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
 )
@@ -440,12 +441,14 @@ def main():
             telemetry = source.root / "examples/project-telemetry.csv"
             assert telemetry.is_file()
             progress("Browser: training baseline and attaching DEV comparison")
-            project = run_and_attach_comparison(page, frame, telemetry)
+            project = run_and_attach_comparison(page, frame, telemetry, download_to=evidence / "project-example.csv")
             assert project["design"] == plan["design"] and project["evidence"] == plan["evidence"]
             original = snapshot(ctx, page, frame, source, project, evidence, "before")
             frame.locator("#projectDetection").scroll_into_view_if_needed()
             page.screenshot(path=str(evidence / "06-five-stage-project.png"))
             old = legacy_baseline(ctx, page, source, evidence)
+            progress("Browser: saving real equipment information and replaying measured hydraulic telemetry")
+            run_hydraulic_replay(page, source.url, evidence / "uci-hydraulic")
         with source.running("restart"), browser_session(browser, source) as (ctx, page):
             frame = login(page, source, username)
             reopen_and_verify(ctx, page, frame, source, project, evidence, "restarted", original)

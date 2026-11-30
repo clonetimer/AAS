@@ -39,7 +39,10 @@ REQUIRED_FILES = {
     "scripts/visualization_server.py", "scripts/verify_diagnostic_portable.py", "scripts/migrate_diagnostic_projects.py",
     "scripts/server/diagnostic_workbench_projects.py", "scripts/server/diagnostic_workbench_detection.py",
     "web/visualization/mechanism-workbench.html", "web/visualization/diagnostic-design.html",
-    "web/visualization/diagnostic-design-example.csv", "web/visualization/model-portfolio-synthetic-example.json",
+    "web/visualization/diagnostic-design-example.csv", "web/visualization/mechanism-example.js",
+    "web/visualization/workbench-route.js", "web/visualization/examples/uci-hydraulic/source.txt",
+    "web/visualization/examples/uci-hydraulic/cycle-1788.csv", "web/visualization/examples/uci-hydraulic/cycle-1921.csv",
+    "web/visualization/model-portfolio-synthetic-example.json",
     "examples/project-telemetry.csv", "runtime/diagnostic_design/PROVENANCE.json",
     "runtime/diagnostic_mechanism_design/PROVENANCE.json",
 } | {f"runtime/{folder}/{name}" for folder, blobs in PROVIDER_BLOBS.items() for name in blobs}

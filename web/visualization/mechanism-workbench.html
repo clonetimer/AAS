@@ -2,27 +2,28 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>机理诊断规划 · AAS</title>
+<title>智能诊断 · 机理诊断规划 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
 <link rel="stylesheet" href="mechanism-workbench.css">
+<script src="mechanism-example.js" defer></script>
 <script src="mechanism-workbench.js" defer></script>
 </head>
 <body><main class="dd-shell mw-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断规划</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></header>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></header>
 <section class="dd-panel mw-project" id="savedProjects" aria-labelledby="projectHeading">
 <div class="dd-section-head"><h2 id="projectHeading">诊断项目</h2><button type="button" id="newProject">新建项目</button></div>
 <label for="projectList">已保存的项目</label>
 <div class="mw-project-picker"><select id="projectList"><option value="">正在读取项目…</option></select><button type="button" id="openProject" disabled>打开项目</button><button type="button" id="refreshProjects">刷新列表</button></div>
 <p class="dd-note" id="projectIdentity">当前为新项目。</p>
 <div class="mw-actions"><button type="button" class="primary" id="saveProject" disabled>保存当前项目</button><button type="button" id="exportProject" disabled>导出已保存版本（JSON）</button></div>
-<p class="dd-note">点击保存后，已授权的资料原文、参量和已完成的审核回执会保存在本机服务中。原始回放 CSV 需在重新计算时再次选择。</p>
+<p class="dd-note">点击保存后，已授权的资料原文、参量和审核结果会保存在本机。重新计算时需再次选择原回放文件。</p>
 <p id="projectStatus" role="status" aria-live="polite"></p>
 <div id="projectDetection" class="dd-result-note" hidden></div>
 <details id="projectHistory" hidden><summary>查看保存记录</summary><ol id="projectVersions"></ol></details>
 </section>
 <div id="projectWorkspace">
 <div class="dd-steps"><span id="stepInput" class="active">1　输入资料</span><span id="stepReview">2　核对机理</span><span id="stepPlan">3　生成计划</span></div>
-<p class="dd-boundary">离线诊断方案审核工具。候选不等于真实故障；不自动运行实验、训练算法或控制设备。</p>
+<p class="dd-boundary">先根据资料核对可能的原因，再决定需要哪些观测。这里的判断还需数据验证。</p>
 <form id="inputs">
 <section class="dd-panel">
 <div class="dd-section-head"><h2>设备与诊断目标</h2><button id="example" type="button">载入合成示例</button></div>
@@ -31,16 +32,16 @@
 <label>设备资料 / 机理说明<textarea id="documentText" required maxlength="40000" rows="7" placeholder="粘贴已授权的技术资料。请写明输入、响应、适用条件和机理描述。"></textarea></label>
 <p class="dd-note">本机提取原文依据。暂不需要上传遥测数据或真实故障标签。</p>
 <h3>可观测参量</h3>
-<p class="dd-note">填写实际可取得的参量名称及工程单位。至少两项。时间、工况和标签列仅作元数据隔离，不是模型输入。</p>
+<p class="dd-note">按遥测表头填写至少两项可测量的参量及单位。另行填写时间、工况和已知异常标签的列名，供后续划分数据和评价结果。</p>
 <div class="mw-channel-head"><span>参量名称</span><span>工程单位</span><span></span></div>
 <div id="channels"></div><button id="addChannel" type="button">＋ 添加参量</button>
 <div class="dd-grid">
 <label>时间列名称<input id="timeColumn" required maxlength="128" placeholder="例如 time_s"></label>
 <label>工况列（可空）<input id="contextColumn" maxlength="128" placeholder="例如 mode"></label>
 </div>
-<label>标签列（可空，不使用其内容）<input id="labelColumn" maxlength="128"></label>
+<label>异常标签列（可空，用于比较误报和漏报）<input id="labelColumn" maxlength="128"></label>
 <label class="dd-check"><input id="authorized" type="checkbox" required> 我有权使用所提供的设备资料。</label>
-<label class="dd-check"><input id="observable" type="checkbox" required> 上述参量在诊断时可观测，不包含隐藏真值或未来数据；名称、单位已核对。</label>
+<label class="dd-check"><input id="observable" type="checkbox" required> 我已核对名称与单位，所选参量在实际检测时都能取得。</label>
 <button class="primary" id="analyze" type="submit">提取候选机理</button>
 <p id="inputStatus" role="status" aria-live="polite"></p>
 </section>
@@ -48,6 +49,11 @@
 <section class="dd-panel" id="reviewPanel" hidden>
 <h2>核对候选机理</h2><p id="reviewStatus" role="status"></p>
 <div id="candidateList"></div>
+<div id="clarifyActions" hidden>
+<button type="button" id="editMechanismSource">返回补充设备资料</button>
+<button type="button" id="saveDraftAndDetect" data-save-independent>保存草稿后单独检测遥测</button>
+<p class="dd-note">独立检测的报告保存在检测工作台。可稍后回到本项目继续补充资料。</p>
+</div>
 <div id="reviewControls" hidden>
 <label>本次规划参量对<select id="pair"></select></label>
 <p class="dd-note" id="pairNote"></p>
@@ -98,15 +104,15 @@
 <h2>5. 准备检测算法设计</h2>
 <p id="algorithmScope"></p>
 <div id="algorithmControls" hidden>
-<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我同意将本次已审核的机理与资料在本机交给 autogen，生成特征和数据准备要求，不训练模型、不自动选择算法。</label>
+<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我确认使用已审核的机理，在本机生成所需特征和数据清单。模型训练在检测工作台单独进行。</label>
 <button type="button" id="algorithmCompile" class="primary" disabled>生成算法设计需求</button>
 <p id="algorithmStatus" role="status" aria-live="polite"></p>
 <div id="algorithmResult" hidden>
 <p id="algorithmSummary"></p><div id="algorithmCandidates"></div>
 <h3>共享数据与特征要求</h3><div class="dd-table-scroll"><table><thead><tr><th>类型</th><th>要求</th><th>适用候选</th></tr></thead><tbody id="algorithmRequirements"></tbody></table></div>
 <p class="dd-note">机理专用检测特征尚未接入训练；这里不声称模型已训练或机理已验证。可带入现有数据驱动基线设计，独立检查数据和比较检测算法。</p>
-<p class="dd-note"><span id="handoffProjectNote"></span> <a id="goToProjectSave" class="dd-link" href="#savedProjects">转到项目保存</a></p>
-<div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">带入异常检测设计</button></div>
+<p class="dd-note"><span id="handoffProjectNote"></span></p>
+<div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">保存并继续检测</button></div>
 </div></div>
 </section>
 </div></main></body></html>

@@ -4,15 +4,26 @@
   var initialized = false;
   var authenticated = false;
   var setupMode = false;
-  var startModule = new URLSearchParams(location.search).get('start');
-  var startLabels = new Map([
-    ['mechanism-workbench', '打开机理诊断项目'],
-    ['diagnostic-design', '开始智能诊断设计']
-  ]);
-  var startUrl = startLabels.has(startModule) ? '/index.html#' + startModule : null;
-  if (startUrl) {
-    $('heroEnter').href = startUrl;
-    $('heroEnter').textContent = startLabels.get(startModule);
+  var start = new URLSearchParams(location.search).get('start');
+  // An unauthenticated /index.html receives a server redirect to /. Browsers
+  // preserve its fragment across the redirect, so recover the same local route.
+  var chosenRoute = window.AASWorkbenchRoutes.parse(start === null ? location.hash.slice(1) : start);
+  var entryLinks = Array.from(document.querySelectorAll('a[data-module]'));
+
+  function chosenName() {
+    if (!chosenRoute) return '';
+    var link = entryLinks.find(function (item) { return item.classList.contains('module-card') && item.dataset.module === chosenRoute.key; });
+    return link ? link.querySelector('strong').textContent : '';
+  }
+  function displayChoice() {
+    if (authenticated) return;
+    var name = chosenName();
+    $('accessDesc').textContent = name
+      ? (setupMode ? '创建账号后继续：' : '登录后继续：') + name
+      : (setupMode ? '首次使用，请设置本机账号和密码。' : '使用本机账号进入工作台。');
+    entryLinks.forEach(function (item) {
+      item.classList.toggle('is-chosen', item.dataset.module === chosenRoute?.key);
+    });
   }
   function nowClock() {
     var date = new Date();
@@ -28,9 +39,26 @@
   }
   function text(id, value) { $(id).textContent = String(value); }
   function showLogin() { $('loginUser').focus(); $('loginPanel').scrollIntoView({behavior:'smooth',block:'center'}); }
-  $('headerAction').addEventListener('click', function () { if (authenticated) location.href=startUrl || '/index.html'; else showLogin(); });
-  $('heroEnter').addEventListener('click', function (event) { if (!authenticated) { event.preventDefault(); showLogin(); } });
-  document.querySelectorAll('.module-card').forEach(function (link) { link.addEventListener('click', function (event) { if (!authenticated) { event.preventDefault(); showLogin(); } }); });
+  $('headerAction').addEventListener('click', function () {
+    if (authenticated) location.href = '/index.html' + (chosenRoute ? '#' + chosenRoute.hash : '');
+    else showLogin();
+  });
+  entryLinks.forEach(function (link) {
+    var route = window.AASWorkbenchRoutes.parse(link.dataset.module);
+    if (!route) return;
+    link.href = '/index.html#' + route.hash;
+    link.addEventListener('click', function (event) {
+      if (authenticated || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      chosenRoute = route;
+      var loginUrl = new URL(location.href);
+      loginUrl.searchParams.set('start', route.hash);
+      loginUrl.hash = '';
+      history.replaceState(null, '', loginUrl);
+      displayChoice();
+      showLogin();
+    });
+  });
   $('passwordToggle').addEventListener('click', function () {
     var input=$('loginPassword');input.type=input.type==='password'?'text':'password';
     this.setAttribute('aria-label', input.type==='password'?'显示密码':'隐藏密码');
@@ -41,7 +69,8 @@
     $('signedPanel').hidden=!authenticated;
     $('headerAction').innerHTML=authenticated?'进入工作台 <span>↗</span>':'登录系统 <span>↗</span>';
     $('accessTitle').textContent=authenticated?'登录成功':setupMode?'初始化管理员':'欢迎使用系统';
-    $('accessDesc').textContent=authenticated?'系统已验证您的身份，可以访问所有工作模块。':setupMode?'首次启动请在本机设置管理员账号和密码。':'使用管理员账号登录，查看数据资产与任务概况。';
+    if (authenticated) text('accessDesc','选择任务即可开始。');
+    else displayChoice();
     $('loginSubmit').innerHTML=setupMode?'创建管理员账号 <span>→</span>':'登录并进入系统 <span>→</span>';
     $('loginPassword').setAttribute('autocomplete',setupMode?'new-password':'current-password');
     if (authenticated) text('signedUser',status.username||'管理员');
@@ -65,7 +94,7 @@
       await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:body});
       $('loginPassword').value='';
       renderAccount(await api('/api/auth/status'));
-      if(startUrl&&authenticated){location.replace(startUrl);return;}
+      if(chosenRoute&&authenticated){location.replace('/index.html#' + chosenRoute.hash);return;}
       await refreshSummary();
     } catch (error) { text('formError',error.message); }
     finally { button.disabled=false; }
@@ -132,7 +161,7 @@
     }
   }
   (async function init(){
-    try {var state=await api('/api/auth/status');renderAccount(state);if(startUrl&&state.authenticated){location.replace(startUrl);return;}if(startUrl)showLogin();await refreshSummary();}
+    try {var state=await api('/api/auth/status');renderAccount(state);if(chosenRoute&&state.authenticated){location.replace('/index.html#' + chosenRoute.hash);return;}if(chosenRoute)showLogin();await refreshSummary();}
     catch(error){text('formError','无法连接到服务器：'+error.message);}
   })();
   // 后台标签页不再空转请求；回到前台立即补一次，并在卸载时清掉定时器。

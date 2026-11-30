@@ -43,12 +43,26 @@ class GetRoutesMixin:
                 'authenticated': bool(username), 'username': username,
             })
 
-        if parsed.path in ('/', '/home.html', '/home.css', '/home.js'):
+        if parsed.path in ('/', '/home.html', '/home.css', '/home.js', '/workbench-route.js'):
             if parsed.path == '/':
                 self.path = '/home.html'  # pylint: disable=attribute-defined-outside-init
             return super().do_GET()
 
         if not self._require_auth(parsed, main):
+            return
+
+        if parsed.path == '/api/v2/diagnostic-design/examples/project-telemetry.csv':
+            from scripts.server.diagnostic_workbench_autogen import synthetic_project_telemetry
+            try:
+                content = synthetic_project_telemetry(main.STATIC_DIR)
+            except (OSError, ValueError):
+                return main.json_response(self, {'error': '配套练习文件不可用，请检查安装包。'}, 500)
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/csv; charset=utf-8')
+            self.send_header('Content-Disposition', 'attachment; filename="project-telemetry.csv"')
+            self.send_header('Content-Length', str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
             return
 
         if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/projects',

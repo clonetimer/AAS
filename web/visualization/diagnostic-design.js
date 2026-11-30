@@ -2,16 +2,38 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let inspected=null,last=null,busy=false,revision=0;
+let frozenRevision=null,leavingConfirmed=false;
 let plannerConfig=null,plannerBusy=false,plannerProof=null,plannerResult=null,plannerEpoch=0;
 let documentProof=null;
 let mechanismPrefill=null,workbenchContext=null,requestedWorkbenchId=null,openedProjectEpoch=0;
-function returnToProject(id){
-  try{
-    sessionStorage.setItem('aas.mechanism.project.open.v1',JSON.stringify({id}));
-    window.top.location.href='index.html#mechanism-workbench';
-  }catch(error){
-    window.top.location.href='mechanism-workbench.html?project='+encodeURIComponent(id);
+function hasUnsavedDetection(){
+  return $('file').files.length>0&&frozenRevision!==revision;
+}
+window.aasAllowProjectNavigation=()=>{
+  if(hasUnsavedDetection()&&!window.confirm('当前检测方案尚未保存。离开后需要重新选择遥测文件并核对设置。继续离开？'))return false;
+  leavingConfirmed=true;
+  return true;
+};
+window.addEventListener('beforeunload',event=>{
+  if(!leavingConfirmed&&hasUnsavedDetection()){
+    event.preventDefault();
+    event.returnValue='';
   }
+});
+window.addEventListener('pageshow',()=>{leavingConfirmed=false;});
+function returnToProject(id){
+  window.top.location.href='index.html#mechanism-workbench?project='+encodeURIComponent(id);
+}
+function sourceAddress(id,version){
+  const address=new URL(location.href);
+  address.searchParams.delete('source');
+  address.searchParams.delete('revision');
+  if(id){
+    address.searchParams.set('source',id);
+    address.searchParams.set('revision',String(version));
+  }
+  history.replaceState(null,'',address);
+  if(window.parent!==window)window.parent.aasReplaceWorkspaceRoute?.('diagnostic-design'+address.search);
 }
 function verifyWorkbenchConfig(cfg){
   if(!requestedWorkbenchId)return;
@@ -23,6 +45,27 @@ function verifyWorkbenchConfig(cfg){
       d.observations.some(o=>!cfg.observations.some(x=>x.name===o.name&&x.unit===o.unit))){
     throw new Error('设备、目标、参量、单位或机理关系已变化。请重新带入已审核参量，或取消交接以建立独立检测方案。');
   }
+}
+function updateTelemetryExample(project){
+  const row=$('telemetryExampleRow'),link=$('telemetryExampleDownload'),help=$('telemetryExampleHelp');
+  if(project===null){
+    row.hidden=false;
+    link.href='diagnostic-design-example.csv';link.download='diagnostic-design-example.csv';
+    link.textContent='下载示例遥测';$('telemetryExampleKind').textContent='飞轮练习（合成数据）';
+    help.textContent='飞轮练习使用 rw_speed（rpm）和 rw_temp（°C）。时间选 time_s，工况选 mode，异常标签选 label，隔离 2 秒。';
+    return;
+  }
+  const input=project.draft_input;
+  if(!mechanismExample.matches(input)){
+    row.hidden=true;
+    help.textContent='请选择本设备的遥测文件，核对时间列、测点名称和单位。';
+    return;
+  }
+  row.hidden=false;
+  link.href='/api/v2/diagnostic-design/examples/project-telemetry.csv';link.download='project-telemetry.csv';
+  link.textContent='下载本项目配套遥测';$('telemetryExampleKind').textContent='执行器练习（合成数据）';
+  help.textContent='选取下载的文件，点击「检查文件」，再点「带入已审核参量」。配套文件按 command_u（V）和 response_y（N）命名，使用通用合成数值练习操作。'+
+    (input.metadata.label_column==='label'?'已指定 label 作为异常标签，可用于比较误报和漏报。':'此版本没有指定异常标签。若要比较误报和漏报，请返回机理页填写 label，再次审核并保存。');
 }
 const roles={train:'训练',calibration:'校准',validation:'开发验证',final:'最终留出'};
 function setStatus(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('dd-error',error);}
@@ -821,7 +864,12 @@ $('config').addEventListener('submit',async e=>{e.preventDefault();if(busy||!ins
 }catch(e){if(version!==revision)return;$('auditPanel').hidden=false;setStatus('auditSummary',e.message,true);$('roleRows').replaceChildren();$('messages').replaceChildren();}finally{busy=false;$('audit').disabled=false;}});
 $('normalConfirmed').addEventListener('change',()=>{$('freeze').disabled=busy||!last||last.result.status!=='REVIEW_REQUIRED'||!$('normalConfirmed').checked;});
 $('freeze').addEventListener('click',async()=>{if(busy||!last||!$('normalConfirmed').checked)return;busy=true;$('freeze').disabled=true;const version=revision;const frozenMetadata={...last.metadata,plan_sha256:last.result.plan_sha256,normal_confirmed:true};setStatus('freezeStatus','正在核对哈希并保存…');try{
-  const r=await upload('freeze',frozenMetadata);if(version===revision)setStatus('freezeStatus','已冻结。项目编号：'+r.id+'。尚未训练模型。');await refresh();if(version===revision){openedProjectEpoch++;showProject(r);}
+  const r=await upload('freeze',frozenMetadata);
+  if(version===revision){
+    frozenRevision=version;
+    setStatus('freezeStatus','已冻结。项目编号：'+r.id+'。尚未训练模型。');
+  }
+  await refresh();if(version===revision){openedProjectEpoch++;showProject(r);}
 }catch(e){if(version===revision)setStatus('freezeStatus',e.message,true);}finally{busy=false;$('freeze').disabled=!last||last.result.status!=='REVIEW_REQUIRED'||!$('normalConfirmed').checked;}});
 function showProject(r){const p=r.plan;const div=$('savedDetail');div.hidden=false;div.replaceChildren();const h=document.createElement('h3');h.textContent=p.config.equipment+' · 已冻结数据方案';div.append(h);const info=document.createElement('p');info.textContent=p.source.filename+' · '+p.source_rows+' 行 · 冻结时尚未训练（实际任务状态见下方）';div.append(info);
   const text=document.createElement('pre');const prov=p.config.planner_provenance;text.textContent=(prov?'机理来源：'+prov.provider+' / '+prov.model+'（人工确认，未认证物理真实性）\n依据：'+prov.evidence.map(e=>e.text).join(' ｜ ')+'\n':'')+'检测需求：'+p.config.goal+'\n设备机理：'+p.config.mechanism+'\n时间隔离：'+p.config.embargo_seconds+' 秒\n'+p.role_rows.map(x=>roles[x.role]+'：'+x.rows+' 行，'+x.start_time+' ～ '+x.end_time).join('\n')+'\n机理关系：'+(p.config.relation?p.config.relation.response+' ← '+p.config.relation.driver:'仅数据驱动')+'\n源文件 SHA-256：'+p.source.sha256;div.append(text);const source=p.workbench_project;
@@ -841,63 +889,97 @@ async function refresh(){try{const r=await api('/api/v2/diagnostic-design/projec
 }catch(e){setStatus('projects',e.message,true);}}
 $('refresh').addEventListener('click',refresh);refresh();
 
-async function readMechanismPrefill(){
+function renderSourceProject(saved,applied=false){
+  const d=saved.design.baseline_prefill;
+  workbenchContext={binding:{project_id:saved.project_id,revision:saved.revision,
+    design_binding_sha256:saved.design.binding_sha256},prefill:d,applied};
+  mechanismPrefill=d;
+  $('mechanismPrefillNote').textContent='先选择遥测文件，再点击“带入已审核参量”。刷新后请重新选择文件。完成比较后，可将结果保存到此项目。';
+  $('mechanismPrefillSummary').textContent='机理项目「'+saved.equipment+'」 · 版本 '+saved.revision+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ');
+  $('applyMechanismPrefill').disabled=!inspected;
+  const report=$('savedSourceReport');
+  report.hidden=!saved.detection_report;
+  if(saved.detection_report)report.href='diagnostic-design.html?project='+encodeURIComponent(saved.detection_report.detection_project_id);
+  setStatus('mechanismPrefillStatus','');
+  updateTelemetryExample(saved);
+}
+
+async function loadSourceProject(id,version){
+  const validId=/^[a-f0-9]{32}$/.test(id);
+  requestedWorkbenchId=id||'invalid';
+  $('mechanismPrefillPanel').hidden=false;
+  $('mechanismPrefillNote').textContent='';
+  $('discardMechanismPrefill').disabled=true;
+  $('returnToMechanismProject').hidden=!validId;
+  if(validId){
+    $('returnToMechanismProject').onclick=()=>returnToProject(id);
+    $('mechanismRouteLink').href='index.html#mechanism-workbench?project='+id;
+  }
+  updateTelemetryExample({});
+  setStatus('mechanismPrefillStatus','正在读取来源项目…');
   try{
-    const key='aas.mechanism.baseline.prefill.v1',raw=sessionStorage.getItem(key);sessionStorage.removeItem(key);
-    if(!raw||raw.length>16000)return;const packet=JSON.parse(raw),d=packet.data;
-    const sha=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
+    if(!validId||!Number.isSafeInteger(version)||version<1)throw new Error('项目链接不完整。请从机理诊断项目重新进入。');
+    const saved=await api('/api/v2/diagnostic-design/mechanism-workbench/project?id='+encodeURIComponent(id));
+    if(saved.project_id!==id||saved.revision!==version||!saved.design?.baseline_prefill)
+      throw new Error('项目已更新，或当前版本没有已审核的设计。请返回机理诊断项目，核对后再继续检测。');
+    renderSourceProject(saved);
+    sourceAddress(id,version);
+  }catch(err){
+    setStatus('mechanismPrefillStatus',err.message,true);
+  }finally{
+    $('discardMechanismPrefill').disabled=false;
+  }
+}
+
+// Tabs left open on P2/P3 can still carry a one-time suggestion. New
+// project links use only the saved ID/revision and fetch the design anew.
+function readLegacyPrefill(){
+  try{
+    const key='aas.mechanism.baseline.prefill.v1',raw=sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    if(!raw||raw.length>16000)return null;
+    const packet=JSON.parse(raw),d=packet.data;
     if(!Number.isFinite(packet.created)||Date.now()-packet.created>600000||packet.created>Date.now()+1000||
       !d||d.schema!=='AAS-WORKBENCH-BASELINE-PREFILL/1'||d.baseline_only!==true||d.execution_authorized!==false||
-      d.relation_auto_applied!==false||!sha(d.design_binding_sha256)||!sha(d.reviewed_plan_sha256)||
-      typeof d.equipment!=='string'||!d.equipment||d.equipment.length>120||
-      typeof d.goal!=='string'||!d.goal||d.goal.length>1200||
-      typeof d.mechanism_note!=='string'||!d.mechanism_note||d.mechanism_note.length>2400||
-      !Array.isArray(d.observations)||d.observations.length!==2||
+      d.relation_auto_applied!==false||!/^[0-9a-f]{64}$/.test(d.design_binding_sha256)||
+      !/^[0-9a-f]{64}$/.test(d.reviewed_plan_sha256)||typeof d.equipment!=='string'||!d.equipment||d.equipment.length>120||
+      typeof d.goal!=='string'||!d.goal||d.goal.length>1200||typeof d.mechanism_note!=='string'||
+      !d.mechanism_note||d.mechanism_note.length>2400||!Array.isArray(d.observations)||d.observations.length!==2||
       !d.observations.every(o=>o&&typeof o.name==='string'&&o.name&&o.name.length<=128&&typeof o.unit==='string'&&o.unit&&o.unit.length<=40)||
       d.observations[0].name===d.observations[1].name||
-      !['time_column','label_column','context_column'].every(k=>typeof d[k]==='string'&&d[k].length<=128)||!d.time_column)return;
-    if('project_id' in packet||'project_revision' in packet){
-      if(typeof packet.project_id!=='string'||!/^[0-9a-f]{32}$/.test(packet.project_id)||
-         !Number.isSafeInteger(packet.project_revision)||packet.project_revision<1)return;
-      requestedWorkbenchId=packet.project_id;
-      $('mechanismPrefillPanel').hidden=false;
-      $('discardMechanismPrefill').disabled=true;
-      setStatus('mechanismPrefillStatus','正在核对保存的机理项目…');
-      let saved;
-      try{
-        saved=await api('/api/v2/diagnostic-design/mechanism-workbench/project?id='+encodeURIComponent(packet.project_id));
-        const verified=saved.design?.baseline_prefill;
-        if(saved.project_id!==packet.project_id||saved.revision!==packet.project_revision||
-           saved.design?.binding_sha256!==d.design_binding_sha256||!verified||
-           Object.keys(d).length!==Object.keys(verified).length||
-           Object.keys(verified).some(k=>k==='observations' ?
-             !verified[k].every((o,i)=>o.name===d[k][i].name&&o.unit===d[k][i].unit) : verified[k]!==d[k])){
-          throw new Error('机理项目或算法需求已经变化，请返回项目并重新交接。');
-        }
-        workbenchContext={binding:{project_id:saved.project_id,revision:saved.revision,
-          design_binding_sha256:saved.design.binding_sha256},prefill:verified,applied:false};
-      }catch(err){
-        $('mechanismPrefillNote').textContent='';
-        setStatus('mechanismPrefillStatus',err.message,true);
-        return;
-      }finally{
-        $('discardMechanismPrefill').disabled=false;
-        $('returnToMechanismProject').hidden=false;
-        $('returnToMechanismProject').onclick=()=>returnToProject(packet.project_id);
-      }
-      $('mechanismPrefillNote').textContent='基线检测将关联此项目版本。请检查遥测文件并带入已审核参量，确认真实单位和数据用途后冻结。完成比较后，可将开发验证指标保存到项目。';
-      $('mechanismPrefillSummary').textContent='机理项目「'+saved.equipment+'」 · 版本 '+saved.revision+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ');
-      setStatus('mechanismPrefillStatus','');
-      mechanismPrefill=workbenchContext.prefill;
-      $('applyMechanismPrefill').disabled=!inspected;
-      return;
-    }
-    mechanismPrefill=d;$('mechanismPrefillPanel').hidden=false;
-    $('mechanismPrefillSummary').textContent=d.equipment+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ')+'。请先检查遥测文件。';
-    $('applyMechanismPrefill').disabled=!inspected;
-  }catch(e){/* malformed or disabled storage must not break the existing page */}
+      !['time_column','label_column','context_column'].every(k=>typeof d[k]==='string'&&d[k].length<=128)||!d.time_column)return null;
+    return packet;
+  }catch(_){return null;}
 }
-$('discardMechanismPrefill').addEventListener('click',()=>{requestedWorkbenchId=workbenchContext=mechanismPrefill=null;invalidate();$('mechanismPrefillPanel').hidden=true;});
+async function readMechanismPrefill(){
+  const params=new URLSearchParams(location.search),packet=readLegacyPrefill();
+  if(params.has('source')||params.has('revision')){
+    await loadSourceProject(params.get('source'),Number(params.get('revision')));
+  }else if(!params.has('project')&&packet){
+    if('project_id' in packet||'project_revision' in packet){
+      await loadSourceProject(packet.project_id,packet.project_revision);
+    }else{
+      const d=packet.data;
+      mechanismPrefill=d;$('mechanismPrefillPanel').hidden=false;
+      $('mechanismPrefillSummary').textContent=d.equipment+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ')+'。请先检查遥测文件。';
+      $('applyMechanismPrefill').disabled=!inspected;
+      updateTelemetryExample({});
+    }
+  }
+}
+document.addEventListener('aas-project-report-saved',event=>{
+  const saved=event.detail;
+  if(!workbenchContext||saved.project_id!==requestedWorkbenchId||
+     saved.design?.binding_sha256!==workbenchContext.binding.design_binding_sha256)return;
+  renderSourceProject(saved,workbenchContext.applied);
+  sourceAddress(saved.project_id,saved.revision);
+});
+$('discardMechanismPrefill').addEventListener('click',()=>{
+  requestedWorkbenchId=workbenchContext=mechanismPrefill=null;
+  sourceAddress(null);invalidate();$('mechanismPrefillPanel').hidden=true;
+  $('mechanismRouteLink').href='index.html#mechanism-workbench';
+  updateTelemetryExample(null);
+});
 $('applyMechanismPrefill').addEventListener('click',()=>{
   if(!inspected||!mechanismPrefill)return;
   const d=mechanismPrefill,columns=new Map(inspected.columns.map(c=>[c.name,c]));
