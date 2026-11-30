@@ -1,0 +1,75 @@
+name: P1-C R4.23 frozen encoder factored intent heads
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/zero-code-diagnosis-p1c
+    paths:
+      - 'research/p1c/r423/**'
+      - 'scripts/benchmark_p1c_r423_factored_heads.py'
+      - 'tests/test_p1c_r423_factored_heads.py'
+      - '.github/workflows/p1c-r423-factored-heads.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p1c-r423-heads-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  frozen-heads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        encoder: [base, r422_lora]
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      CUDA_VISIBLE_DEVICES: '-1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      OPENBLAS_NUM_THREADS: '4'
+      ENCODER: ${{ matrix.encoder }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: p1c-r422-domain-lora-evidence
+          run-id: 46354418801
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: upstream/r422
+      - name: Freeze and audit
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          sha256sum research/p1c/r422/*.json research/p1c/r423/*.json scripts/benchmark_p1c_r423_factored_heads.py scripts/benchmark_p1c_r422_lora.py > evidence/frozen-sha256.txt
+          python -m scripts.benchmark_p1c_r423_factored_heads audit --train research/p1c/r422/train.json --old research/p1c/r422/evaluation.json --novel research/p1c/r423/novel_pairs.json --output evidence/audit.json
+      - name: Install fixed CPU dependencies
+        run: |
+          python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.51.3 peft==0.15.2 accelerate==1.6.0 huggingface_hub==0.30.2 safetensors==0.5.3 numpy==2.2.6 scikit-learn==1.6.1 scipy==1.15.3 pytest==8.3.5
+          python -m pip freeze > evidence/pip-freeze.txt
+          python -m pytest -q tests/test_p1c_r423_factored_heads.py
+      - name: Fit heads on TRAIN representations only
+        run: |
+          set -euo pipefail
+          python -m scripts.benchmark_p1c_r423_factored_heads fit --train research/p1c/r422/train.json --adapter-root upstream/r422/training --encoder "$ENCODER" --output evidence/heads.json | tee evidence/fit.log
+      - name: Frozen held-out evaluation and exposed transfer
+        run: |
+          set -euo pipefail
+          python -m scripts.benchmark_p1c_r423_factored_heads evaluate --old research/p1c/r422/evaluation.json --novel research/p1c/r423/novel_pairs.json --adapter-root upstream/r422/training --encoder "$ENCODER" --heads evidence/heads.json --output evidence/results.json | tee evidence/evaluation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p1c-r423-factored-${{ matrix.encoder }}
+          path: evidence/
+          retention-days: 30
