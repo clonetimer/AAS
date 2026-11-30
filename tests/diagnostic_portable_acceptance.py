@@ -6,6 +6,7 @@ interpreter, without network installation, upstream checkouts, or host providers
 from __future__ import annotations
 
 from contextlib import ExitStack, closing, contextmanager
+from datetime import datetime, timezone
 import csv
 import hashlib
 import io
@@ -16,6 +17,7 @@ import socket
 import sqlite3
 import subprocess
 import sys
+import time
 import zipfile
 
 from playwright.sync_api import expect, sync_playwright
@@ -38,6 +40,20 @@ PROVIDERS = {
 }
 
 
+def progress(message):
+    clock = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+    print(f"[{clock}] {message}", flush=True)
+
+
+def print_log_tail(path):
+    if path.is_file():
+        with path.open("rb") as stream:
+            stream.seek(max(0, path.stat().st_size - 1600))
+            tail = stream.read(1600).decode("utf-8", errors="backslashreplace")
+        # Some Windows runners use a legacy code page for their console.
+        print(f"{path.name}: {ascii(tail)}", flush=True)
+
+
 def check_port():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -56,6 +72,7 @@ def canonical_hash(value):
 class PortableApp:
     def __init__(self, archive, destination, evidence, label):
         # Never reuse an existing workspace or a previous passing run.
+        progress(f"{label}: verifying ZIP CRC and extracting fresh installation")
         destination.mkdir()
         with zipfile.ZipFile(archive) as media:
             assert media.testzip() is None
@@ -86,12 +103,32 @@ class PortableApp:
         }
 
     def command(self, args, log, env=None):
-        result = subprocess.run(args, cwd=self.root, env=self.env if env is None else env,
-                                capture_output=True, timeout=180)
-        (self.evidence / (self.label + "-" + log + ".log")).write_bytes(result.stdout + b"\n" + result.stderr)
-        if result.returncode:
-            raise RuntimeError(f"{log} returned {result.returncode}. See the acceptance log.")
-        return result.stdout
+        name = self.label + "-" + log
+        stdout_path = self.evidence / (name + ".log")
+        stderr_path = self.evidence / (name + ".stderr.log")
+        progress(f"{name}: starting command; output is in {stdout_path.name} and {stderr_path.name}")
+        started = time.monotonic()
+        # The launcher may leave the server running after it exits. Waiting on
+        # pipe EOF can outlive the launcher indefinitely on Windows; wait on
+        # its process handle instead. JSON callers read the completed file.
+        with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
+            child = subprocess.Popen(args, cwd=self.root, env=self.env if env is None else env,
+                                     stdin=subprocess.DEVNULL, stdout=out, stderr=err, close_fds=True)
+            try:
+                result = child.wait(timeout=180)
+            except subprocess.TimeoutExpired:
+                progress(f"{name}: timed out after 180s; launcher PID {child.pid}")
+                child.kill()
+                child.wait(timeout=15)
+                for path in (stdout_path, stderr_path, self.root / "logs/service.stderr.log"):
+                    print_log_tail(path)
+                raise
+        progress(f"{name}: exit {result} after {time.monotonic() - started:.1f}s")
+        if result:
+            print_log_tail(stdout_path)
+            print_log_tail(stderr_path)
+            raise RuntimeError(f"{name} returned {result}. See the acceptance logs.")
+        return stdout_path.read_bytes()
 
     def powershell(self, args, log, env=None):
         return self.command([self.ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", *args], log, env)
@@ -120,16 +157,40 @@ class PortableApp:
         assert result["status"] == "PASS" and result["runtime_only"] is False
         assert result["provider_commits"] == PROVIDERS
 
+    def shortcut(self, name, args, log):
+        # Each relative batch filename is fixed and the cwd may contain spaces
+        # or ampersands. PATH is still restricted to the two system directories.
+        cmd = Path(os.environ["SystemRoot"]) / "System32/cmd.exe"
+        command = [cmd, "/D", "/Q", "/V:OFF", "/C", fr".\{name}.cmd", *args]
+        # A caller's RC must not leak back through the wrapper's endlocal.
+        return self.command(command, log, {**self.env, "RC": "83"})
+
     @contextmanager
     def running(self, phase):
-        self.powershell(["-File", self.root / "Start-AAS.ps1", "-Port", str(self.port)], phase + "-start")
+        desktop_entry = phase == "first"
+        service_file = self.root / ".aas-service.json"
+        process = None
         try:
-            record = json.loads((self.root / ".aas-service.json").read_text(encoding="utf-8-sig"))
+            if desktop_entry:
+                output = self.shortcut("Start-AAS", ["-Port", str(self.port)], phase + "-start")
+                assert self.url.encode("ascii") in output.replace(b"\0", b""), "launcher did not print its local URL"
+            else:
+                self.powershell(["-File", self.root / "Start-AAS.ps1", "-Port", str(self.port)], phase + "-start")
+            record = json.loads(service_file.read_text(encoding="utf-8-sig"))
             assert record["port"] == self.port
-            assert self.exe.samefile(psutil.Process(record["pid"]).exe()), "unexpected server executable"
+            process = psutil.Process(record["pid"])
+            assert self.exe.samefile(process.exe()), "unexpected server executable"
+            progress(f"{self.label}-{phase}: launcher returned; verified embedded server PID {record['pid']} on port {self.port}")
             yield
         finally:
-            self.powershell(["-File", self.root / "Stop-AAS.ps1"], phase + "-stop")
+            if service_file.is_file():
+                if desktop_entry:
+                    # Common PowerShell switch also selects the unattended command-line error path.
+                    self.shortcut("Stop-AAS", ["-Verbose"], phase + "-stop")
+                else:
+                    self.powershell(["-File", self.root / "Stop-AAS.ps1"], phase + "-stop")
+                assert not service_file.exists(), "stop left an active service record"
+                assert process is None or not process.is_running(), "stop left the verified server running"
 
 
 @contextmanager
@@ -155,6 +216,7 @@ def browser_session(browser, app):
 
 
 def login(page, app, username, setup=False, screenshot=None):
+    progress("Browser: opening mechanism workbench and signing in")
     page.goto(app.url + "/?start=mechanism-workbench", wait_until="domcontentloaded")
     if setup:
         expect(page.locator("#accessTitle")).to_contain_text("初始化管理员", timeout=15000)
@@ -172,6 +234,7 @@ def login(page, app, username, setup=False, screenshot=None):
 def legacy_baseline(ctx, page, app, evidence):
     # Preserve the original P2-B CSV/affine, real FINAL/model export and replay gates.
     url, root = app.url, app.root
+    progress("Browser: testing original CSV, frozen model, FINAL and replay workflow")
     page.goto(url + "/index.html#diagnostic-design")
     f = page.frame_locator("#workspace")
     expect(f.get_by_role("heading",name="开始使用")).to_be_visible(timeout=15000)
@@ -248,6 +311,7 @@ def legacy_reopen(page, app, evidence):
 
 def snapshot(ctx, page, frame, app, project, evidence, phase):
     """Read the export and full frozen report via public UI and normal server endpoints."""
+    progress(f"Browser: checking exported project and full DEV report ({phase})")
     project_id = project["project_id"]
     expect(frame.locator("#projectDetection")).to_be_visible(timeout=15000)
     expect(frame.locator("#documentText")).to_have_value(project["draft_input"]["document"])
@@ -351,6 +415,7 @@ def migrate_with_wrapper(source_root, target):
 
 
 def main():
+    progress("Starting Windows portable acceptance")
     archive, evidence = (Path(arg).resolve() for arg in sys.argv[1:])
     evidence.mkdir(parents=True, exist_ok=True)
     receipt_path = evidence / "portable-acceptance.json"
@@ -362,15 +427,19 @@ def main():
     username = "fixture-admin"
     with ExitStack() as stack:
         stack.enter_context(source.restricted_network())
+        progress("Browser: starting Playwright and Chromium")
         driver = stack.enter_context(sync_playwright())
         browser = driver.chromium.launch(headless=True)
         stack.callback(browser.close)
         with source.running("first"), browser_session(browser, source) as (ctx, page):
             frame = login(page, source, username, setup=True, screenshot=evidence / "01-first-login.png")
+            progress("Browser: saving the P3 draft")
             draft, _ = save_draft(page, frame)
+            progress("Browser: running review, evidence and AutoGen design")
             plan = run_review_evidence_design(page, frame, draft)
             telemetry = source.root / "examples/project-telemetry.csv"
             assert telemetry.is_file()
+            progress("Browser: training baseline and attaching DEV comparison")
             project = run_and_attach_comparison(page, frame, telemetry)
             assert project["design"] == plan["design"] and project["evidence"] == plan["evidence"]
             original = snapshot(ctx, page, frame, source, project, evidence, "before")

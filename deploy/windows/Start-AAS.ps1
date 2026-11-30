@@ -51,6 +51,14 @@ function Test-PortOpen([int]$Value) {
     finally { $client.Dispose() }
 }
 
+function Open-LaunchPage {
+    try {
+        Start-Process -FilePath $launchUrl -ErrorAction Stop
+    } catch {
+        Write-Warning "服务已运行，但系统未能打开默认浏览器。请手动访问 $launchUrl"
+    }
+}
+
 if (Test-PortOpen $Port) {
     if (Test-Path -LiteralPath $serviceFile) {
         try {
@@ -59,7 +67,7 @@ if (Test-PortOpen $Port) {
             $cim = Get-CimInstance Win32_Process -Filter ("ProcessId = {0}" -f [int]$old.pid) -ErrorAction Stop
             if ($cim.CommandLine -and $cim.CommandLine.IndexOf($entry, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
                 Write-Host "AAS 已在运行：http://127.0.0.1:$Port/"
-                if ($OpenBrowser) { Start-Process $launchUrl }
+                if ($OpenBrowser) { Open-LaunchPage }
                 exit 0
             }
         } catch { }
@@ -107,4 +115,4 @@ try {
 Write-Host "AAS 已启动：http://127.0.0.1:$Port/"
 Write-Host "服务进程 PID：$($process.Id)"
 Write-Host "日志：$stdout；$stderr"
-if ($OpenBrowser) { Start-Process $launchUrl }
+if ($OpenBrowser) { Open-LaunchPage }

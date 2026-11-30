@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 from diagnostic_portable_acceptance import (
     DATABASES, PortableApp, browser_session, canonical_hash, login,
-    migrate_with_wrapper, reopen, sha256, snapshot,
+    migrate_with_wrapper, progress, reopen, sha256, snapshot,
 )
 
 
@@ -24,6 +24,7 @@ P3 = "dcf2a974b2560a052c3a193fafb95950018262ad"
 
 
 def produce_p3_project(old, bundled, evidence):
+    progress("Previous version: verifying the pinned P3 checkout")
     head = subprocess.check_output(["git", "-C", old, "rev-parse", "HEAD"], text=True).strip()
     assert head == P3, f"expected P3 {P3}, got {head}"
     subprocess.run(["git", "-C", old, "diff", "--quiet", "HEAD", "--"], check=True)
@@ -40,9 +41,10 @@ def produce_p3_project(old, bundled, evidence):
     test = "tests/workbench_project_browser.py::test_diagnostic_project_resume_and_export"
     with tempfile.TemporaryDirectory(prefix="aas-p3-source-") as tmp:
         tmp_path = Path(tmp).resolve()
+        progress("Previous version: running the original P3 project browser test (360s limit)")
         with (evidence / "previous-source-test.log").open("wb") as log:
             subprocess.run([sys.executable, "-m", "pytest", "-q", "--basetemp", tmp_path / "run", test],
-                           cwd=old, env=env, check=True, stdout=log, stderr=subprocess.STDOUT, timeout=360)
+                           cwd=old, env=env, check=True, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, timeout=360)
         copies = list(tmp_path.glob("run/*/app/" + DATABASES[0]))
         # pytest creates a 'current' symlink/junction to the same directory on some hosts.
         real = {p.resolve() for p in copies}
