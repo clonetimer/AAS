@@ -1,0 +1,98 @@
+name: P1-C R4.20 contrastive semantic code ablation
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/zero-code-diagnosis-p1c
+    paths:
+      - 'tests/p1c_r419_multistage_cases.json'
+      - 'tests/p1c_r420_three_stage_cases.json'
+      - 'scripts/benchmark_p1c_r420_contrastive.py'
+      - 'scripts/server/diagnostic_contrastive_stage_planner.py'
+      - '.github/workflows/p1c-r420-contrastive-real-model.yml'
+permissions:
+  contents: read
+concurrency:
+  group: p1c-r420-contrastive-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  real-local-contrastive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_NO_CLOUD: '1'
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_MAX_LOADED_MODELS: '1'
+      CUDA_VISIBLE_DEVICES: '-1'
+      AAS_PLANNER_PROVIDER: ollama
+      AAS_PLANNER_MODEL: qwen2.5:1.5b
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Freeze both cohorts and implementation receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          sha256sum \
+            tests/p1c_r419_multistage_cases.json \
+            tests/p1c_r420_three_stage_cases.json \
+            scripts/benchmark_p1c_r420_contrastive.py \
+            scripts/server/diagnostic_contrastive_stage_planner.py \
+            scripts/server/diagnostic_stage_residual_planner.py \
+            scripts/server/diagnostic_hierarchical_planner.py \
+            scripts/server/diagnostic_investigation_intent.py \
+            scripts/server/diagnostic_adaptive_selector.py \
+            scripts/server/diagnostic_residual_selector.py \
+            scripts/server/diagnostic_goal_grounding.py \
+            scripts/server/diagnostic_hypothesis_evidence.py \
+            scripts/server/diagnostic_hypothesis_expansion.py \
+            scripts/server/diagnostic_mechanism_planner.py \
+            scripts/server/diagnostic_document_planner.py \
+            > evidence/frozen-sha256.txt
+      - name: Preflight frozen candidate extraction before model calls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.benchmark_p1c_r420_contrastive --preflight-only --output evidence/preflight.json
+      - name: Install pinned official Ollama on CI only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ollama"
+          curl -fL --retry 2 --connect-timeout 30 \
+            'https://github.com/ollama/ollama/releases/download/v0.40.18/ollama-linux-amd64.tar.zst' \
+            -o "$RUNNER_TEMP/ollama.tar.zst"
+          echo 'b82649006cb5b54ed1237fa2d1a26a7f939a4fd03150033759acbff7ff315adf  '"$RUNNER_TEMP/ollama.tar.zst" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/ollama.tar.zst" -C "$RUNNER_TEMP/ollama"
+          "$RUNNER_TEMP/ollama/bin/ollama" --version > evidence/ollama-version.txt 2>&1
+          echo "$RUNNER_TEMP/ollama/bin" >> "$GITHUB_PATH"
+      - name: Run frozen multi-goal cohort with local Qwen
+        shell: bash
+        run: |
+          set -euo pipefail
+          ollama serve > evidence/ollama-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          ollama pull qwen2.5:1.5b 2>&1 | tee evidence/model-pull.log
+          curl -fsS http://127.0.0.1:11434/api/tags > evidence/model-tags.json
+          python -m scripts.benchmark_p1c_r420_contrastive \
+            --output evidence/r420-contrastive-results.json \
+            2>&1 | tee evidence/benchmark.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p1c-r420-contrastive-real-model-evidence
+          path: evidence/
+          retention-days: 30
