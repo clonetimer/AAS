@@ -240,7 +240,7 @@
   <p id="replayProgress" role="status" aria-live="polite"></p>
   <h3>回放记录</h3><div id="replayList"></div>
   <div id="replayReport" hidden>
-    <p id="replaySummary"></p><p id="replayFirstAlarm" class="dd-note" role="status"></p><div id="replayRowFilters" class="dd-replay-filters" hidden><button type="button" data-replay-filter="all" aria-pressed="true">全部（前30行）</button><button type="button" data-replay-filter="alarm" aria-pressed="false">只看报警</button><button type="button" data-replay-filter="unresolved" aria-pressed="false">只看未决</button><button type="button" id="jumpFirstAlarm">跳到首个报警</button><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a></div>
+    <p id="replaySummary"></p><p id="replayFirstAlarm" class="dd-note" role="status"></p><div id="replayRowFilters" class="dd-replay-filters" hidden><span id="replayFilterCount" role="status" class="dd-note"></span><button type="button" data-replay-filter="all" aria-pressed="true">全部（前30行）</button><button type="button" data-replay-filter="alarm" aria-pressed="false">只看报警</button><button type="button" data-replay-filter="unresolved" aria-pressed="false">只看未决</button><button type="button" id="jumpFirstAlarm">跳到首个报警</button><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a></div>
     <div class="dd-table-scroll" id="replayTableWrap"><table><thead><tr><th>时间</th><th>异常分数</th><th>参考 p 值</th><th>判定</th></tr></thead><tbody id="replayRows"></tbody></table></div>
     <p class="dd-note">界面显示前30行；下载文件包含全部结果。未决不等于正常，经验 p 值不是故障概率。</p>
   </div>
