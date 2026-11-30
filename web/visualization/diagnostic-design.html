@@ -40,7 +40,7 @@
 </div>
 <p>还没有遥测文件？先打开<a id="mechanismRouteLink" class="dd-link" href="index.html#mechanism-workbench" target="_top">机理分析与观测规划</a>，从设备资料梳理可能原因和观测需求。</p>
 <details id="caseFileHelp"><summary>下载案例文件与填写说明</summary>
-<p id="telemetryExampleRow"><a id="telemetryExampleDownload" class="dd-link" href="diagnostic-design-example.csv" download="diagnostic-design-example.csv">下载示例遥测</a> <span id="telemetryExampleKind">飞轮练习（合成数据）</span></p>
+<p id="telemetryExampleRow"><a id="telemetryExampleDownload" class="dd-link" href="diagnostic-design-example.csv" download="diagnostic-design-example.csv">下载示例遥测</a> <span id="telemetryExampleKind">飞轮练习（合成数据）</span> <a id="telemetryReplayDownload" class="dd-link" hidden>下载回放数据</a></p>
 <p id="telemetryExampleHelp" class="dd-note">飞轮练习使用 rw_speed（rpm）和 rw_temp（°C）。时间选 time_s，工况选 mode，异常标签选 label，隔离 2 秒。</p>
 </details>
 </section>
@@ -156,7 +156,7 @@
 <h3>让设备机理参与检测（可选）</h3>
 <p class="dd-note">可采用助手建议，或手动从已选参量中确认一条同时刻关系。暂不支持只适用部分工况或有动态滞后的关系。若不能确认，请保留仅数据驱动检测。</p>
 <label>关系类型<select id="relationKind"><option value="">不使用机理候选</option><option value="tracking_difference">指令与测量应该接近（同单位）</option><option value="affine_response">响应随输入变化（从正常数据学习）</option></select></label>
-<div id="relationFields" hidden><div class="dd-grid"><label>输入 / 指令参量<select id="relationDriver"></select></label><label>响应 / 测量参量<select id="relationResponse"></select></label></div><p id="relationExplanation" class="dd-note"></p><label class="dd-check"><input id="relationConfirmed" type="checkbox">我确认上述关系适用于正常运行的同时刻数据，并已核对单位。若存在明显动态滞后，不选择该关系。</label></div>
+<div id="relationFields" hidden><div class="dd-grid"><label>输入 / 指令参量<select id="relationDriver"></select></label><label>响应 / 测量参量<select id="relationResponse"></select></label></div><p id="relationExplanation" class="dd-note"></p><label class="dd-check"><input id="relationConfirmed" type="checkbox">我确认上述关系适用于正常运行的同时刻数据，并已核对单位。若存在明显动态滞后，不选择该关系。</label></div><div id="relationStaleNotice" class="dd-result-note" hidden><p>设备机理说明已修改，之前确认的参量关系已撤销。请重新检查关系，或不使用机理关系继续检测。</p><button type="button" id="skipStaleRelation">暂不使用这条关系，继续检测</button></div>
 <p id="plannerApplied" class="dd-note" hidden></p>
 <button type="submit" class="primary" id="audit">审查数据与建议划分</button>
 </section>
@@ -240,8 +240,8 @@
   <p id="replayProgress" role="status" aria-live="polite"></p>
   <h3>回放记录</h3><div id="replayList"></div>
   <div id="replayReport" hidden>
-    <p id="replaySummary"></p><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a>
-    <div class="dd-table-scroll"><table><thead><tr><th>时间</th><th>异常分数</th><th>参考 p 值</th><th>判定</th></tr></thead><tbody id="replayRows"></tbody></table></div>
+    <p id="replaySummary"></p><p id="replayFirstAlarm" class="dd-note" role="status"></p><div id="replayRowFilters" class="dd-replay-filters" hidden><button type="button" data-replay-filter="all" aria-pressed="true">全部（前30行）</button><button type="button" data-replay-filter="alarm" aria-pressed="false">只看报警</button><button type="button" data-replay-filter="unresolved" aria-pressed="false">只看未决</button><button type="button" id="jumpFirstAlarm">跳到首个报警</button><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a></div>
+    <div class="dd-table-scroll" id="replayTableWrap"><table><thead><tr><th>时间</th><th>异常分数</th><th>参考 p 值</th><th>判定</th></tr></thead><tbody id="replayRows"></tbody></table></div>
     <p class="dd-note">界面显示前30行；下载文件包含全部结果。未决不等于正常，经验 p 值不是故障概率。</p>
   </div>
 </section>
