@@ -1,0 +1,1050 @@
+{
+  "protocol": "AAS-P1C-R419-HTN-AUTHORED/1",
+  "description": "16 new authored multi-pair planning cases, 4 device groups. Frozen before implementation, no independent expert review. Gold concerns requested review tasks, not physical truth.",
+  "cases": [
+    {
+      "id": "M01",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行与热控组件",
+        "goal": "First investigate wheel_speed settling after input changes, then compare panel_temp linear response with mode-dependent response.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "N m"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "wheel_cmd 到 wheel_speed 的响应存在动态滞后。\n\nwheel_cmd 到 wheel_speed 的响应存在双侧饱和平台。\n\nheater_power 到 panel_temp 的响应近似线性变化。\n\nheater_power 到 panel_temp 的响应具有工况依赖。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "context_dependent"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "wheel_speed",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "panel_temp",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "M02",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行与热控组件",
+        "goal": "Compare the wheel_speed lag and saturation independently of investigating panel_temp changing its input-output relation with operating mode.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "N m"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "wheel_cmd 到 wheel_speed 的响应存在动态滞后。\n\nwheel_cmd 到 wheel_speed 的响应存在双侧饱和平台。\n\nheater_power 到 panel_temp 的响应近似线性变化。\n\nheater_power 到 panel_temp 的响应具有工况依赖。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "context_dependent"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "wheel_speed",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "panel_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M03",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行与热控组件",
+        "goal": "先调查 panel_temp 的线性关系，再比较 wheel_speed 的滞后与饱和",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "N m"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "wheel_cmd 到 wheel_speed 的响应存在动态滞后。\n\nwheel_cmd 到 wheel_speed 的响应存在双侧饱和平台。\n\nheater_power 到 panel_temp 的响应近似线性变化。\n\nheater_power 到 panel_temp 的响应具有工况依赖。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "context_dependent"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "panel_temp",
+            "action": "FOCUS",
+            "family": "affine_response"
+          },
+          {
+            "response": "wheel_speed",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "M04",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行与热控组件",
+        "goal": "Investigate wheel_speed or panel_temp; no information about the intended target.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "N m"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "panel_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "wheel_cmd 到 wheel_speed 的响应存在动态滞后。\n\nwheel_cmd 到 wheel_speed 的响应存在双侧饱和平台。\n\nheater_power 到 panel_temp 的响应近似线性变化。\n\nheater_power 到 panel_temp 的响应具有工况依赖。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "wheel_cmd",
+            "response": "wheel_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_power",
+            "response": "panel_temp",
+            "family": "context_dependent"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "M05",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压供油与传动组件",
+        "goal": "First compare line_pressure proportional response and time-dependent settling, then investigate joint_angle differing on increasing and decreasing paths.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_setting",
+            "unit": "V"
+          },
+          {
+            "name": "line_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "motor_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "pump_setting 到 line_pressure 的响应近似线性变化。\n\npump_setting 到 line_pressure 的响应存在动态滞后。\n\nmotor_current 到 joint_angle 的响应存在迟滞回线。\n\nmotor_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "line_pressure",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "joint_angle",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M06",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压供油与传动组件",
+        "goal": "Investigate line_pressure response continuing after a step and independently compare joint_angle hysteresis with saturation.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_setting",
+            "unit": "V"
+          },
+          {
+            "name": "line_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "motor_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "pump_setting 到 line_pressure 的响应近似线性变化。\n\npump_setting 到 line_pressure 的响应存在动态滞后。\n\nmotor_current 到 joint_angle 的响应存在迟滞回线。\n\nmotor_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "saturation"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "line_pressure",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "joint_angle",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "M07",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压供油与传动组件",
+        "goal": "先核查 joint_angle 的饱和，再调查 line_pressure 的线性响应",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_setting",
+            "unit": "V"
+          },
+          {
+            "name": "line_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "motor_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "pump_setting 到 line_pressure 的响应近似线性变化。\n\npump_setting 到 line_pressure 的响应存在动态滞后。\n\nmotor_current 到 joint_angle 的响应存在迟滞回线。\n\nmotor_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "joint_angle",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "line_pressure",
+            "action": "FOCUS",
+            "family": "affine_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M08",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压供油与传动组件",
+        "goal": "Do not investigate line_pressure; investigate joint_angle but the mechanism is not specified.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_setting",
+            "unit": "V"
+          },
+          {
+            "name": "line_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "motor_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "pump_setting 到 line_pressure 的响应近似线性变化。\n\npump_setting 到 line_pressure 的响应存在动态滞后。\n\nmotor_current 到 joint_angle 的响应存在迟滞回线。\n\nmotor_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_setting",
+            "response": "line_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "motor_current",
+            "response": "joint_angle",
+            "family": "saturation"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "M09",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电源与温控组件",
+        "goal": "First investigate bus_voltage flattening at both input extremes, then compare case_temp static proportional response and dynamic lag.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应存在双侧饱和平台。\n\nload_setting 到 bus_voltage 的响应具有工况依赖。\n\nfan_setting 到 case_temp 的响应存在动态滞后。\n\nfan_setting 到 case_temp 的响应近似线性变化。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "affine_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "bus_voltage",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "case_temp",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "M10",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电源与温控组件",
+        "goal": "Compare bus_voltage saturation and context dependence independently of investigating case_temp slowly approaching steady state after a step.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应存在双侧饱和平台。\n\nload_setting 到 bus_voltage 的响应具有工况依赖。\n\nfan_setting 到 case_temp 的响应存在动态滞后。\n\nfan_setting 到 case_temp 的响应近似线性变化。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "affine_response"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "bus_voltage",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "case_temp",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M11",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电源与温控组件",
+        "goal": "先比较 case_temp 的滞后与线性响应，再检查 bus_voltage 的工况依赖",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应存在双侧饱和平台。\n\nload_setting 到 bus_voltage 的响应具有工况依赖。\n\nfan_setting 到 case_temp 的响应存在动态滞后。\n\nfan_setting 到 case_temp 的响应近似线性变化。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "affine_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "case_temp",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "bus_voltage",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M12",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电源与温控组件",
+        "goal": "Check bus_voltage or case_temp, whichever is abnormal.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "case_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应存在双侧饱和平台。\n\nload_setting 到 bus_voltage 的响应具有工况依赖。\n\nfan_setting 到 case_temp 的响应存在动态滞后。\n\nfan_setting 到 case_temp 的响应近似线性变化。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "load_setting",
+            "response": "bus_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "case_temp",
+            "family": "affine_response"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "M13",
+      "group": "G4",
+      "metadata": {
+        "equipment": "阀门与旋转组件",
+        "goal": "First investigate spool_pos having different outputs at the same input on upward and downward sweeps, then compare shaft_speed proportional response and clipping.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "spool_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "valve_cmd 到 spool_pos 的响应存在动态滞后。\n\nvalve_cmd 到 spool_pos 的响应存在迟滞回线。\n\ndrive_setting 到 shaft_speed 的响应近似线性变化。\n\ndrive_setting 到 shaft_speed 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "spool_pos",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          },
+          {
+            "response": "shaft_speed",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "M14",
+      "group": "G4",
+      "metadata": {
+        "equipment": "阀门与旋转组件",
+        "goal": "Independently compare spool_pos lagged response with hysteresis and investigate shaft_speed reaching a plateau at both ends of the input range.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "spool_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "valve_cmd 到 spool_pos 的响应存在动态滞后。\n\nvalve_cmd 到 spool_pos 的响应存在迟滞回线。\n\ndrive_setting 到 shaft_speed 的响应近似线性变化。\n\ndrive_setting 到 shaft_speed 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "saturation"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "spool_pos",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "shaft_speed",
+            "action": "FOCUS",
+            "family": "saturation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M15",
+      "group": "G4",
+      "metadata": {
+        "equipment": "阀门与旋转组件",
+        "goal": "先检查 shaft_speed 的线性响应，再检查 spool_pos 的动态滞后",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "spool_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "valve_cmd 到 spool_pos 的响应存在动态滞后。\n\nvalve_cmd 到 spool_pos 的响应存在迟滞回线。\n\ndrive_setting 到 shaft_speed 的响应近似线性变化。\n\ndrive_setting 到 shaft_speed 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "shaft_speed",
+            "action": "FOCUS",
+            "family": "affine_response"
+          },
+          {
+            "response": "spool_pos",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "M16",
+      "group": "G4",
+      "metadata": {
+        "equipment": "阀门与旋转组件",
+        "goal": "Check spool_pos and shaft_speed; the requested mechanism is unclear.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "spool_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "valve_cmd 到 spool_pos 的响应存在动态滞后。\n\nvalve_cmd 到 spool_pos 的响应存在迟滞回线。\n\ndrive_setting 到 shaft_speed 的响应近似线性变化。\n\ndrive_setting 到 shaft_speed 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "valve_cmd",
+            "response": "spool_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "shaft_speed",
+            "family": "saturation"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    }
+  ]
+}
