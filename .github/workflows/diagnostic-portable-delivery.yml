@@ -1,5 +1,6 @@
 name: P1-C P4 Windows diagnostic project portable delivery
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: ['feat/zero-code-diagnosis-p1c', 'feat/zero-code-diagnosis-p2b']

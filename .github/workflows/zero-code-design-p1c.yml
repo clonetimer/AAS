@@ -1,5 +1,6 @@
 name: Zero-code diagnostic design P1-C planner contracts and browser
 on:
+  workflow_call:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
