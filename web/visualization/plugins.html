@@ -23,6 +23,25 @@
     .pg-search-toolbar{display:flex;gap:12px;align-items:center;margin:0 0 13px}
     .pg-search-toolbar input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text)}
     .pg-search-toolbar span{font-size:12px;color:var(--muted);white-space:nowrap}
+    .pg-catalog { padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+    .pg-catalog .pg-section-title { flex-wrap:wrap; align-items:center; margin-bottom:6px; }
+    .pg-catalog p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; }
+    .pg-catalog .pg-search-toolbar { margin:10px 0 8px; flex-wrap:wrap; }
+    .pg-catalog .pg-search-toolbar input { flex:1 1 220px; }
+    .pg-catalog-results { list-style:none; margin:0; padding:0; max-height:18rem; overflow:auto; scrollbar-gutter:stable; }
+    .pg-catalog-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 16px; padding:9px 0; border-top:1px solid var(--line); }
+    .pg-catalog-info { flex:1 1 240px; min-width:0; }
+    .pg-catalog-name { font-size:14px; font-weight:650; }
+    .pg-catalog-category, .pg-catalog-id, .pg-catalog-path { color:var(--muted); font-size:11px; }
+    .pg-catalog-category { margin-left:8px; }
+    .pg-catalog-path { display:table; margin-top:3px; text-decoration:underline; text-underline-offset:2px; }
+    .pg-catalog-info, .pg-catalog-actions { overflow-wrap:anywhere; }
+    .pg-catalog-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:12px; }
+    .pg-catalog-actions a, .pg-catalog-path:hover { color:var(--accent-strong); }
+    .pg-catalog-status { padding:3px 7px; border-radius:5px; background:var(--panel); color:var(--muted); }
+    .pg-catalog-status.pg-ok { color:var(--success); background:color-mix(in srgb, var(--success) 9%, transparent); }
+    .pg-catalog-status.pg-warn { color:var(--warning); background:color-mix(in srgb, var(--warning) 9%, transparent); }
+    .pg-catalog-message { padding:10px 0; font-size:13px; color:var(--muted); }
     .pg-ready-track{height:7px;background:#e4ebf3;border-radius:9px;overflow:hidden;margin:10px 0 3px}
     .pg-ready-fill{height:100%;background:#2b9d85;transition:width .18s ease}
     .pg-ready-copy{font-size:11px;color:var(--muted);margin-bottom:6px}
@@ -179,6 +198,20 @@
       <p>查看和管理检测算法及其运行状态。</p>
     </header>
 
+    <section class="pg-section pg-catalog" aria-labelledby="torchLikeHeading">
+      <div class="pg-section-title">
+        <h2 id="torchLikeHeading">torch_like 检测算法目录</h2>
+        <p id="torchLikeRevision"></p>
+      </div>
+      <p>可离线搜索算法名称、分类、中文关键词或源码路径。查看 GitHub 源码需要联网。</p>
+      <label class="visually-hidden" for="torchLikeSearch">搜索 torch_like 检测算法</label>
+      <div class="pg-search-toolbar">
+        <input type="search" id="torchLikeSearch" placeholder="例如 CUSUM、累积和、TranAD" aria-controls="torchLikeResults">
+        <span id="torchLikeCount" aria-live="polite">正在读取本地目录…</span>
+      </div>
+      <ul id="torchLikeResults" class="pg-catalog-results" aria-label="torch_like 算法搜索结果"></ul>
+    </section>
+
     <section class="pg-section">
       <div class="pg-summary" id="pluginSummary">
         <div class="pg-summary-item"><div class="pg-summary-value">–</div><div class="pg-summary-label">已加载能力</div></div>
@@ -189,7 +222,7 @@
         <h2>能力与作用位置</h2>
         <p>Web 与 CLI 的作用范围会明确标注</p>
       </div>
-      <div class="pg-search-toolbar"><input type="search" id="pluginSearch" placeholder="搜索插件名称、说明或技术标识…" aria-label="搜索已安装插件"><span id="pluginSearchCount" aria-live="polite"></span></div>
+      <div class="pg-search-toolbar"><input type="search" id="pluginSearch" placeholder="搜索已安装插件的名称、说明或技术标识…" aria-label="搜索已安装插件" disabled><span id="pluginSearchCount" aria-live="polite"></span></div>
       <div class="pg-grid" id="pluginGrid"><div class="pg-loading">加载中…</div></div>
     </section>
 
@@ -267,6 +300,7 @@
       </details>
     </section>
   </div>
+  <script src="torch-like-search.js"></script>
   <script src="plugins.js"></script>
 <script src="context-help.js?v=1"></script></body>
 </html>

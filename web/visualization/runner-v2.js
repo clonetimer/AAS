@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 let ds={runs:[],features:[],run_features:{},default_train_ids:[],default_test_ids:[]},models=[],latest=null,selectedFeatures=[],evalFeatures=[],selectedRuns={train:[],test:[]},algorithmSchema=null;
-const roleCatalogs={train:null,eval:null};let historyCatalog=null;
+const roleCatalogs={train:null,eval:null};let historyCatalog=null,historyError='';
 const parameterControls=new Map();
 // Safe, bounded runner draft: preferences only. Never persist file bytes, previews,
 // dynamic run/feature bindings, task IDs, credentials or preflight authorization.
@@ -10,7 +10,7 @@ const RUNNER_DRAFT_KEY='aas.runner.safe-draft.v1',RUNNER_DRAFT_MAX=4096;
 const RUNNER_DRAFT_FIELDS={train:['trainDataSource','trainUserCsvDataset','trainStart','trainEnd','trainAlgorithm'],eval:['evalDataSource','evalUserCsvDataset','evalStart','evalEnd','evalSourceModel','evalTargetSplit']};
 function readRunnerDraft(){try{const raw=localStorage.getItem(RUNNER_DRAFT_KEY);if(!raw||raw.length>RUNNER_DRAFT_MAX)return null;const item=JSON.parse(raw);return item&&item.version===1&&item.fields&&typeof item.fields==='object'?item.fields:null;}catch(_){return null;}}
 function saveRunnerDraft(){const fields={};for(const ids of Object.values(RUNNER_DRAFT_FIELDS))for(const id of ids){const node=$(id);if(node){const value=String(node.value||'');if(value.length<=256)fields[id]=value;}}const raw=JSON.stringify({version:1,saved_at:new Date().toISOString(),fields});if(raw.length<=RUNNER_DRAFT_MAX){try{localStorage.setItem(RUNNER_DRAFT_KEY,raw);}catch(_){}}}
-function restoreRunnerDraft(fields){if(!fields)return;for(const ids of Object.values(RUNNER_DRAFT_FIELDS))for(const id of ids){const node=$(id),value=fields[id];if(!node||typeof value!=='string'||value.length>256)continue;if(node.tagName==='SELECT'&&![...node.options].some(option=>option.value===value))continue;if(node.type==='datetime-local'&&value&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value))continue;node.value=value;}}
+function restoreRunnerDraft(fields){if(!fields)return;for(const ids of Object.values(RUNNER_DRAFT_FIELDS))for(const id of ids){const node=$(id),value=fields[id];if(!node||typeof value!=='string'||value.length>256)continue;if(node.tagName==='SELECT'&&![...node.options].some(option=>option.value===value&&!option.disabled))continue;if(node.type==='datetime-local'&&value&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value))continue;node.value=value;}}
 function bindRunnerDraft(){for(const ids of Object.values(RUNNER_DRAFT_FIELDS))for(const id of ids){const node=$(id);if(!node||node.dataset.draftBound==='1')continue;node.dataset.draftBound='1';node.addEventListener('change',saveRunnerDraft);node.addEventListener('input',saveRunnerDraft);}window.addEventListener('pagehide',saveRunnerDraft);}
 const previewCache={train:null,eval:null},workspaceSelection={train:'data',eval:'data'};
 let previewRequestSequence={train:0,eval:0},trainingSnapshot=null,evaluationSnapshot=null;
@@ -712,7 +712,9 @@ async function loadRoleCatalog(role){
  }
  refreshRoleControls(role);
  if((role==='train'&&!$('tabEval').classList.contains('active'))||(role==='eval'&&$('tabEval').classList.contains('active')))ds=current;
- $('v2Connection').textContent='历史数据库与用户 CSV 工作区连接正常；各自独立读取。';
+ $('v2Connection').textContent=historyError
+  ? '历史遥测暂不可用：'+historyError+'。可使用独立 CSV 工作区。'
+  : '历史数据库与用户 CSV 工作区连接正常；各自独立读取。';
 }
 async function deleteWorkspaceDataset(role){
  const prefix=role==='train'?'train':'eval',select=$(prefix+'UserCsvDataset'),datasetId=select.value;
@@ -725,16 +727,44 @@ async function deleteWorkspaceDataset(role){
 }
 async function initialize(){
  const savedDraft=readRunnerDraft();
- const initialTab=new URLSearchParams(window.location.search).get('tab')==='eval'?'eval':'train';
- historyCatalog=await api('/api/v2/run-dataset/catalog');
+ const query=new URLSearchParams(window.location.search);
+ const initialTab=query.get('tab')==='eval'?'eval':'train';
+ try{
+  historyCatalog=await api('/api/v2/run-dataset/catalog');
+ }catch(error){
+  // Only a disconnected history database should switch the runner to independent CSVs.
+  const status=await api('/api/v2/database/status');
+  if(status.connected!==false)throw error;
+  historyError=error.message;
+  historyCatalog=EMPTY_CATALOG();
+  for(const role of ['train','eval']){
+   const source=$(role+'DataSource');
+   source.querySelector('option[value="history"]').disabled=true;
+   source.value='user_csv';
+  }
+ }
  roleCatalogs.train=historyCatalog;roleCatalogs.eval=historyCatalog;ds=historyCatalog;
  await Promise.all([loadWorkspaceDatasets('train'),loadWorkspaceDatasets('eval')]);
  await loadRoleCatalog('train');await loadRoleCatalog('eval');selectTab(initialTab);
  const algorithms=await api('/api/available-algorithms');
- const options=(algorithms.algorithms||[]).map(item=>typeof item==='string'?[item,item]:[(item.name||item.id||item.value),(item.label||item.name||item.id||item.value)]).filter(pair=>pair[0]);
- $('trainAlgorithm').replaceChildren(...options.map(([value,label])=>new Option(label,value)));
- await loadParameters();await refreshModels();
+ const picker=$('trainAlgorithm');
+ const options=[];
+ for(const item of algorithms.algorithms||[]){
+  const name=typeof item==='string'?item:(item.name||item.id||item.value);
+  if(!name)continue;
+  const option=new Option(item.label||name,name);
+  option.disabled=item.dependencies?.installed===false;
+  if(option.disabled)option.textContent+='（缺少依赖）';
+  options.push(option);
+ }
+ picker.replaceChildren(...options);
  restoreRunnerDraft(savedDraft);
+ const requested=query.get('algorithm');
+ if(requested){
+  if(options.some(option=>!option.disabled&&option.value===requested))picker.value=requested;
+  else workspaceNotice('train','链接指定的算法不可用，请在算法列表中选择。');
+ }
+ await loadParameters();await refreshModels();
  // Reload the catalog after restoring source/dataset preferences. This deliberately
  // invalidates any old preview or preflight state and requires a fresh selection.
  await Promise.all([loadRoleCatalog('train'),loadRoleCatalog('eval')]);
