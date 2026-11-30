@@ -3,6 +3,7 @@
 const $=id=>document.getElementById(id),base='/api/v2/diagnostic-design/';
 const labels={max_zscore:'统计偏差检测',pca_residual:'PCA 残差检测',isolation_forest:'Isolation Forest',mechanism_residual:'机理关系残差'};
 let project=null,dev=null,task=null,timer=null,epoch=0,busy=false,state=null,ready=false;
+let replayRows=[],replayFilter='all';
 function text(id,v,error=false){$(id).textContent=v;$(id).classList.toggle('dd-error',error);}
 function end(){if(timer)clearTimeout(timer);timer=null;}
 function showCancel(cancellable){
@@ -39,12 +40,24 @@ function controls(){
  $('replayStart').disabled=busy||!ready||!(f&&f.status==='completed')||!$('replayConfirm').checked||!$('replayFile').files[0];
  $('replayFile').disabled=busy;$('replayConfirm').disabled=busy;
 }
+function renderReplayRows(){
+ const filtered=replayFilter==='alarm'?replayRows.filter(x=>x.decision==='ABNORMAL'):replayFilter==='unresolved'?replayRows.filter(x=>x.decision==='UNRESOLVED'):replayRows.slice(0,30);
+ $('replayRows').replaceChildren();
+ filtered.forEach((x,i)=>{const tr=document.createElement('tr');tr.dataset.decision=x.decision;tr.dataset.time=String(x.time);[x.time,x.score==null?'—':x.score.toPrecision(5),x.p==null?'—':x.p.toFixed(5),{NORMAL:'正常',ABNORMAL:'异常',UNRESOLVED:'未决'}[x.decision]||x.decision].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});$('replayRows').append(tr);});
+ const counts={all:Math.min(30,replayRows.length),alarm:replayRows.filter(x=>x.decision==='ABNORMAL').length,unresolved:replayRows.filter(x=>x.decision==='UNRESOLVED').length};
+ $('replayTableWrap').setAttribute('aria-label',replayFilter==='all'?'前30行回放结果':replayFilter==='alarm'?'全部报警行':'全部未决行');
+ $('replayRowFilters').querySelectorAll('[data-replay-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.replayFilter===replayFilter)));
+ const label=replayFilter==='all'?'显示前 '+counts.all+' 行':replayFilter==='alarm'?'显示全部 '+counts.alarm+' 行报警':'显示全部 '+counts.unresolved+' 行未决';
+ text('replayFilterCount',label);
+}
 function showReplay(rec){
  if(rec.status!=='completed')return;
  const r=rec.report;$('replayReport').hidden=false;text('replaySummary',summary(r,false));
  $('exportReplay').href=query('export-replay')+'&replay_id='+encodeURIComponent(rec.id);
- $('replayRows').replaceChildren();
- r.rows.slice(0,30).forEach(x=>{const tr=document.createElement('tr');[x.time,x.score==null?'—':x.score.toPrecision(5),x.p==null?'—':x.p.toFixed(5),{NORMAL:'正常',ABNORMAL:'异常',UNRESOLVED:'未决'}[x.decision]||x.decision].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});$('replayRows').append(tr);});
+ replayRows=Array.isArray(r.rows)?r.rows:[];replayFilter='all';$('replayRowFilters').hidden=false;
+ const first=replayRows.find(x=>x.decision==='ABNORMAL');
+ text('replayFirstAlarm',first?'首个报警：'+first.time+' 秒；共 '+replayRows.filter(x=>x.decision==='ABNORMAL').length+' 行报警。点击“只看报警”查看全部报警时刻。':'本次没有报警。');
+ renderReplayRows();
 }
 async function refresh(e){
  const r=await api(query('frozen-status'));if(e!==epoch)return;state=r;
@@ -100,6 +113,8 @@ async function open(id,r){
 }
 $('finalConfirm').addEventListener('change',controls);$('finalCandidate').addEventListener('change',()=>{$('finalConfirm').checked=false;controls();});
 $('replayConfirm').addEventListener('change',controls);$('replayFile').addEventListener('change',()=>{$('replayConfirm').checked=false;$('replaySheetWrap').hidden=!$('replayFile').files[0]||!$('replayFile').files[0].name.toLowerCase().endsWith('.xlsx');controls();});
+$('replayRowFilters').addEventListener('click',event=>{const button=event.target.closest('[data-replay-filter]');if(!button)return;replayFilter=button.dataset.replayFilter;renderReplayRows();});
+$('jumpFirstAlarm').addEventListener('click',()=>{const row=[...$('replayRows').querySelectorAll('tr')].find(x=>x.dataset.decision==='ABNORMAL')||replayRows.find(x=>x.decision==='ABNORMAL');if(row instanceof HTMLElement){row.scrollIntoView({behavior:'smooth',block:'center'});row.focus?.();}else if(row){replayFilter='alarm';renderReplayRows();$('replayRows').querySelector('tr')?.scrollIntoView({behavior:'smooth',block:'center'});}});
 $('finalStart').addEventListener('click',async()=>{
  if(busy||!ready||!$('finalConfirm').checked||!project)return;const e=epoch;busy=true;controls();text('frozenProgress','正在锁定候选…');
  try{const r=await post('final',{id:project,candidate:$('finalCandidate').value,confirm:true});if(e!==epoch)return;task={id:r.task_id,type:'final'};poll(e);}
