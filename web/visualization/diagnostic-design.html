@@ -20,6 +20,12 @@
 <p>首次使用：选择自己的遥测文件，或<a class="dd-link" href="diagnostic-design-example.csv" download>下载示例遥测</a>练习。示例为人工合成数据，不是真实飞行记录。</p>
 <p class="dd-note">示例：选择 rw_speed（rpm）和 rw_temp（°C），工况列 mode；时间 time_s，标签 label；隔离2秒。可选“响应随输入变化”关系：rw_temp ← rw_speed。系统仅比较离线候选。</p>
 </section>
+<section class="dd-panel" id="mechanismPrefillPanel" hidden>
+<h2>从机理规划继续</h2><p id="mechanismPrefillSummary"></p>
+<p class="dd-note">这是一次性的可编辑元数据交接，不是已认证的冻结项目绑定。先检查遥测文件，再明确带入设备、目标和参量；仍需确认真实单位、数据角色与正常时段。当前仅运行数据驱动基线，不自动应用机理关系。</p>
+<button type="button" id="applyMechanismPrefill" disabled>带入已审核参量</button><button type="button" id="discardMechanismPrefill">取消交接</button>
+<p id="mechanismPrefillStatus" role="status" aria-live="polite"></p>
+</section>
 <section class="dd-panel" aria-labelledby="uploadTitle">
 <h2 id="uploadTitle">1. 导入历史遥测</h2>
 <p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>

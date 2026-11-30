@@ -82,4 +82,18 @@
 <div class="dd-table-scroll"><table id="evidenceRank"><thead><tr><th>候选实验</th><th>成本</th><th>类别增益 (bit)</th><th>类别增益 / 成本</th><th>结构增益 (bit)</th></tr></thead><tbody id="evidenceRows"></tbody></table></div>
 <div id="evidenceFrontier"></div><button type="button" id="downloadEvidence">导出数值规划回执（JSON）</button></div>
 </div></section>
+<section class="dd-panel" id="algorithmPanel" hidden>
+<h2>5. 准备检测算法设计</h2>
+<p id="algorithmScope"></p>
+<div id="algorithmControls" hidden>
+<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我同意将本次已审核的机理与资料在本机交给 autogen，生成特征和数据准备要求，不训练模型、不自动选择算法。</label>
+<button type="button" id="algorithmCompile" class="primary" disabled>生成算法设计需求</button>
+<p id="algorithmStatus" role="status" aria-live="polite"></p>
+<div id="algorithmResult" hidden>
+<p id="algorithmSummary"></p><div id="algorithmCandidates"></div>
+<h3>共享数据与特征要求</h3><div class="dd-table-scroll"><table><thead><tr><th>类型</th><th>要求</th><th>适用候选</th></tr></thead><tbody id="algorithmRequirements"></tbody></table></div>
+<p class="dd-note">机理专用检测特征尚未接入训练；这里不声称模型已训练或机理已验证。可带入现有数据驱动基线设计，独立检查数据和比较检测算法。</p>
+<div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">带入异常检测设计</button></div>
+</div></div>
+</section>
 </main></body></html>

@@ -21,6 +21,9 @@ on:
       - '.gitattributes'
       - 'scripts/server/diagnostic_mechanism_workbench.py'
       - 'scripts/server/diagnostic_workbench_evidence.py'
+      - 'scripts/server/diagnostic_workbench_autogen.py'
+      - 'tests/test_p1c_workbench_autogen.py'
+      - 'tests/workbench_autogen_browser.py'
       - 'tests/test_p1c_workbench_evidence.py'
       - 'tests/test_p1c_mechanism_workbench.py'
       - 'tests/mechanism_workbench_browser.py'
@@ -99,6 +102,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
+          repository: clonetimer/autogen
+          ref: c6dcf31bd99736de9932f4e7ecc354019e8fb03b
+          path: upstream/autogen-mechanism
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           repository: clonetimer/DOR
           ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
           path: upstream/dor
@@ -114,6 +123,7 @@ jobs:
           git rev-parse HEAD > evidence/revision.txt
           python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
           python -m scripts.server.diagnostic_active_discovery --prepare-dor upstream/dor --providers runtime/diagnostic_discovery
+          python -m scripts.server.diagnostic_workbench_autogen --prepare-autogen upstream/autogen-mechanism --providers runtime/diagnostic_mechanism_design
           python -m venv runtime/design-python
           python - <<'PY'
           import os,sys,subprocess
@@ -124,7 +134,7 @@ jobs:
           subprocess.check_call([str(exe),'-m','pip','check'])
           (root/'evidence/provider-pip-freeze.txt').write_bytes(subprocess.check_output([str(exe),'-m','pip','freeze']))
           with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as f:
-              f.write('AAS_DESIGN_PYTHON='+str(exe)+'\nAAS_DESIGN_PROVIDER_ROOT='+str(root/'runtime/diagnostic_design')+'\nAAS_DISCOVERY_PROVIDER_ROOT='+str(root/'runtime/diagnostic_discovery')+'\n')
+              f.write('AAS_DESIGN_PYTHON='+str(exe)+'\nAAS_DESIGN_PROVIDER_ROOT='+str(root/'runtime/diagnostic_design')+'\nAAS_DISCOVERY_PROVIDER_ROOT='+str(root/'runtime/diagnostic_discovery')+'\nAAS_WORKBENCH_AUTOGEN_ROOT='+str(root/'runtime/diagnostic_mechanism_design')+'\n')
           PY
       - uses: actions/setup-python@v5
         with:
@@ -135,7 +145,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/test_p1c_model_portfolio.py tests/test_p1c_saturation_solver.py tests/test_p1c_lagged_robustness.py tests/test_p1c_lagged_solver.py tests/test_p1c_active_discovery.py tests/test_p1c_dor_bridge.py tests/test_p1c_document_hypothesis.py tests/test_p1c_r410_evidence_first.py tests/test_p1c_r412_grounding.py tests/test_p1c_r413_residual.py tests/test_p1c_r414_adaptive.py tests/test_p1c_r418_intent.py tests/test_p1c_r419_htn.py tests/test_p1c_r419b_stage.py tests/test_p1c_r420_contrastive.py tests/test_p1c_r421_factoring.py tests/test_p1c_r422_lora.py tests/test_p1c_r423_factored_heads.py tests/test_p1c_mechanism_workbench.py tests/test_p1c_workbench_evidence.py tests/test_p1c_r415_competition.py tests/test_p1c_r416_family_budget.py tests/test_diagnostic_mechanism_planner.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python -m pytest -q tests/test_p1c_model_portfolio.py tests/test_p1c_saturation_solver.py tests/test_p1c_lagged_robustness.py tests/test_p1c_lagged_solver.py tests/test_p1c_active_discovery.py tests/test_p1c_dor_bridge.py tests/test_p1c_document_hypothesis.py tests/test_p1c_r410_evidence_first.py tests/test_p1c_r412_grounding.py tests/test_p1c_r413_residual.py tests/test_p1c_r414_adaptive.py tests/test_p1c_r418_intent.py tests/test_p1c_r419_htn.py tests/test_p1c_r419b_stage.py tests/test_p1c_r420_contrastive.py tests/test_p1c_r421_factoring.py tests/test_p1c_r422_lora.py tests/test_p1c_r423_factored_heads.py tests/test_p1c_mechanism_workbench.py tests/test_p1c_workbench_evidence.py tests/test_p1c_workbench_autogen.py tests/test_p1c_r415_competition.py tests/test_p1c_r416_family_budget.py tests/test_diagnostic_mechanism_planner.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
           python -m scripts.benchmark_p1c_r412_grounding --output evidence/r412-grounding.json
           python -m scripts.benchmark_p1c_r413 --preflight-only --output evidence/r413-preflight.json
           python -m scripts.benchmark_p1c_r414 --preflight-only --output evidence/r414-preflight.json
@@ -155,6 +165,7 @@ jobs:
           python - <<'PY'
           import shutil
           shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
+          shutil.make_archive('evidence/mechanism-design-runtime','zip','runtime/diagnostic_mechanism_design')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -179,6 +190,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
+          repository: clonetimer/autogen
+          ref: c6dcf31bd99736de9932f4e7ecc354019e8fb03b
+          path: upstream/autogen-mechanism
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           repository: clonetimer/DOR
           ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
           path: upstream/dor
@@ -194,18 +211,20 @@ jobs:
           git rev-parse HEAD > evidence/revision.txt
           python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
           python -m scripts.server.diagnostic_active_discovery --prepare-dor upstream/dor --providers runtime/diagnostic_discovery
+          python -m scripts.server.diagnostic_workbench_autogen --prepare-autogen upstream/autogen-mechanism --providers runtime/diagnostic_mechanism_design
           python -m venv runtime/design-python
           runtime/design-python/bin/python -m pip install -r requirements-diagnostic-design-runtime.txt
           echo "AAS_DESIGN_PYTHON=$PWD/runtime/design-python/bin/python" >> "$GITHUB_ENV"
           echo "AAS_DESIGN_PROVIDER_ROOT=$PWD/runtime/diagnostic_design" >> "$GITHUB_ENV"
           echo "AAS_DISCOVERY_PROVIDER_ROOT=$PWD/runtime/diagnostic_discovery" >> "$GITHUB_ENV"
+          echo "AAS_WORKBENCH_AUTOGEN_ROOT=$PWD/runtime/diagnostic_mechanism_design" >> "$GITHUB_ENV"
           python -m pip install pytest==8.3.5 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6 openpyxl==3.1.5 defusedxml==0.7.1 playwright==1.51.0
           python -m playwright install --with-deps chromium
       - name: Actual browser end-to-end acceptance
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/mechanism_workbench_browser.py tests/diagnostic_mechanism_planner_browser.py tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
+          python -m pytest -q tests/mechanism_workbench_browser.py tests/workbench_autogen_browser.py tests/diagnostic_mechanism_planner_browser.py tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

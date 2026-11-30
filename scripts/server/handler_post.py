@@ -76,6 +76,18 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path == '/api/v2/diagnostic-design/mechanism-workbench/algorithm-design':
+            from scripts.server import diagnostic_workbench_autogen as wb_autogen
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('算法设计请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('算法设计请求不完整')
+                return main.json_response(self,wb_autogen.design(main.ROOT,wb_autogen.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '算法设计请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='算法设计请求或组件回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path == '/api/v2/diagnostic-design/mechanism-workbench/evidence-example':
             from scripts.server import diagnostic_workbench_evidence as wb_evidence
             from scripts.server import diagnostic_active_discovery as discovery
