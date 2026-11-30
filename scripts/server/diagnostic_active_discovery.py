@@ -85,7 +85,7 @@ def validate_request(req):
     _keys(req,("schema","authorized","source","truth_quarantine","particles","experiments",
                "bank","observations","remaining_budget","covariance_floor",
                "hypothesis_space_coverage_complete","unresolved_candidate_structures"),
-          ("structure_prior_weights",))
+          ("structure_prior_weights","family_partition"))
     if req["schema"]!=SCHEMA or req["authorized"] is not True or req["source"]!="OPERATOR_DECLARED_SIMULATION_REPLAY":
         raise ValueError("只接受已授权、声明为离线仿真回放的机理发现请求")
     _keys(req["truth_quarantine"],Q)
@@ -142,6 +142,18 @@ def validate_request(req):
             raise ValueError("观测须来自不同的已准入实验并匹配重复次数")
         used.add(eid);_vector(row["values"],dim)
     _num(req["remaining_budget"],0,1e6)
+    if "family_partition" in req:
+        partition=req["family_partition"]
+        if not isinstance(partition,dict) or set(partition)!=structures:
+            raise ValueError("机理类别映射必须覆盖全部结构")
+        for group in partition.values():_id(group)
+        if not 2<=len(set(partition.values()))<=6:
+            raise ValueError("机理类别辨识需要至少两个不同类别")
+        # Only prior predictive simulation; never change an observed posterior,
+        # add an observation, or claim a complete physical hypothesis space.
+        if (req["observations"] or req["hypothesis_space_coverage_complete"] is not False
+            or any(e["execution_mode"]!="SIMULATION" or e["safety_eligible"] is not True for e in experiments.values())):
+            raise ValueError("机理类别预算分析仅接受无观测、已声明安全的前瞻仿真")
     if type(req["hypothesis_space_coverage_complete"]) is not bool:raise ValueError("需显式声明候选空间覆盖状态")
     unresolved=[_id(x) for x in _list(req["unresolved_candidate_structures"],0,16)]
     if len(set(unresolved))!=len(unresolved) or set(unresolved)&structures or (unresolved and req["hypothesis_space_coverage_complete"]):
@@ -184,6 +196,80 @@ def _load(name,raw):
     sys.modules[name]=module
     exec(compile(raw,name+".py","exec"),module.__dict__)
     return module
+
+def _one_step_frontier(rows,budget):
+    # A budget admits a single next design. No additivity assumption, no
+    # cumulative or adaptive multi-step performance claim.
+    levels=sorted({0.0,float(budget)} | {float(r["cost"]) for r in rows if r["cost"]<=budget})
+    frontier=[]
+    for level in levels:
+        feasible=[r for r in rows if r["cost"]<=level+1e-12 and r["expected_family_information_gain_bits"]>1e-9]
+        best=min(feasible,key=lambda r:(-r["expected_family_information_gain_bits"],r["cost"],r["experiment_id"])) if feasible else None
+        frontier.append({"budget":level,"eligible_count":sum(r["cost"]<=level+1e-12 for r in rows),
+                         "best_experiment_id":best["experiment_id"] if best else None,
+                         "best_expected_family_information_gain_bits":best["expected_family_information_gain_bits"] if best else 0.0})
+    return frontier
+
+
+def _family_analysis(isgn,prior,bank,experiments,req):
+    partition=req["family_partition"]
+    # Re-label the objective only; keep identical particle IDs, parameters,
+    # likelihood bank, normalized particle weights and deterministic draws.
+    grouped=[isgn.ParameterParticle(p.particle_id,partition[p.structure_id],p.parameters) for p in prior.particles]
+    group_prior=isgn.ParameterParticleSMC(grouped,weights=prior.weights.copy(),seed=17)
+    scores=isgn.rank_experiments(group_prior,bank,experiments,remaining_budget=req["remaining_budget"])
+    rows=[{"experiment_id":s.experiment_id,"repeats":s.repeats,"cost":s.cost,
+           "expected_family_information_gain_bits":s.expected_structure_information_gain_bits,
+           "utility_per_cost":s.utility_per_cost} for s in scores]
+    first=next((r for r in rows if r["utility_per_cost"]>1e-9),None)
+    return {"schema":"AAS-FAMILY-PRIOR-PREDICTIVE-BUDGET/1","partition":partition,
+            "family_prior_mass":group_prior.structure_posterior(),"prior_family_entropy_bits":group_prior.structure_entropy(),
+            "same_particle_weights":True,"ranked_experiments":rows,
+            "best_utility_per_cost_experiment_id":first["experiment_id"] if first else None,
+            "one_step_budget_frontier":_one_step_frontier(rows,req["remaining_budget"]),
+            "observations_used":0,"execution_authorized":False,"physical_truth_verified":False,
+            "hypothesis_space_coverage_complete":False}
+
+
+def _validate_family_analysis(result,req):
+    if "family_partition" not in req:
+        if "family_analysis" in result:raise ValueError("未请求的类别规划回执")
+        return
+    a=result.get("family_analysis")
+    if (not isinstance(a,dict) or a.get("schema")!="AAS-FAMILY-PRIOR-PREDICTIVE-BUDGET/1"
+        or a.get("partition")!=req["family_partition"] or a.get("same_particle_weights") is not True
+        or type(a.get("observations_used")) is not int or a["observations_used"]!=0
+        or any(a.get(k) is not False for k in ("execution_authorized","physical_truth_verified","hypothesis_space_coverage_complete"))):
+        raise ValueError("类别规划回执无效")
+    priors=req.get("structure_prior_weights") or {s:1/len(req["family_partition"]) for s in req["family_partition"]}
+    expected={}
+    for sid,mass in priors.items():
+        group=req["family_partition"][sid]
+        expected[group]=expected.get(group,0.0)+mass
+    actual=a.get("family_prior_mass")
+    if not isinstance(actual,dict) or set(actual)!=set(expected) or any(abs(_num(actual[k],0,1)-v)>1e-6 for k,v in expected.items()):
+        raise ValueError("类别规划先验权重改变")
+    entropy=-sum(v*math.log2(v) for v in expected.values())
+    if abs(_num(a.get("prior_family_entropy_bits"),0,3)-entropy)>1e-6:
+        raise ValueError("类别规划熵与先验不一致")
+    allowed={e["experiment_id"]:e for e in req["experiments"] if e["unit_cost"]*e["repeats"]<=req["remaining_budget"]}
+    seen=set()
+    rows=_list(a.get("ranked_experiments"),0,MAX_EXPERIMENTS)
+    for row in rows:
+        _keys(row,("experiment_id","repeats","cost","expected_family_information_gain_bits","utility_per_cost"))
+        eid=_id(row["experiment_id"]);e=allowed.get(eid)
+        if e is None or eid in seen or row["repeats"]!=e["repeats"] or abs(_num(row["cost"],1e-6,32e6)-e["unit_cost"]*e["repeats"])>1e-8:
+            raise ValueError("类别规划实验或成本超出审核范围")
+        seen.add(eid)
+        eig=_num(row["expected_family_information_gain_bits"],0,entropy+1e-8)
+        if abs(_num(row["utility_per_cost"],0,3e6)-eig/row["cost"])>1e-7:
+            raise ValueError("类别规划效用计算不一致")
+    if seen!=set(allowed) or rows!=sorted(rows,key=lambda r:(-r["utility_per_cost"],-r["expected_family_information_gain_bits"],r["cost"],r["experiment_id"])):
+        raise ValueError("类别规划排序或候选覆盖不一致")
+    first=next((r for r in rows if r["utility_per_cost"]>1e-9),None)
+    if a.get("best_utility_per_cost_experiment_id")!=(first["experiment_id"] if first else None) or a.get("one_step_budget_frontier")!=_one_step_frontier(rows,req["remaining_budget"]):
+        raise ValueError("类别规划预算曲线不一致")
+
 
 def compute(provider_root,req):
     """Actual upstream numerical execution; called in dedicated worker."""
@@ -237,7 +323,7 @@ def compute(provider_root,req):
         "identifiability":ident.to_dict(),"evidence_stability":stability.to_dict(),
         "hypothesis_space_coverage_complete":req["hypothesis_space_coverage_complete"],
         "next_experiment":proposed.to_dict() if proposed else None,"predictive_adequacy":adequacy})
-    return {"schema":RESULT_SCHEMA,"request_sha256":_sha(encode(req)),
+    result={"schema":RESULT_SCHEMA,"request_sha256":_sha(encode(req)),
             "provider_commit":DOR_COMMIT,"provider_blobs":{k:v[1] for k,v in SOURCES.items()},
             "source":req["source"],"numpy_version":np.__version__,"observations_used":len(history),
             "initial_entropy_bits":prior.structure_entropy(),"posterior_entropy_bits":post.structure_entropy(),
@@ -247,6 +333,10 @@ def compute(provider_root,req):
             "generation_calls":0,"input_tokens":0,"output_tokens":0,
             "execution_authorized":False,"physical_truth_verified":False,
             "source_attestation":"OPERATOR_DECLARED_NOT_INDEPENDENTLY_VERIFIED"}
+    if "family_partition" in req:
+        result["family_analysis"]=_family_analysis(isgn,prior,bank,experiments,req)
+    _validate_family_analysis(result,req)
+    return result
 
 def run_offline(root,req):
     """Server-side bounded subprocess, no external data paths in request."""
@@ -278,6 +368,7 @@ def run_offline(root,req):
             raise ValueError("主动机理发现计算回执不一致")
         from scripts.server.diagnostic_dor_bridge import validate_active_discovery_advisory
         result["advisory"]=validate_active_discovery_advisory(result["advisory"])
+        _validate_family_analysis(result,req)
         # Never persist a simulation bank or observation vectors in the result.
         return result
     finally:LOCK.release()

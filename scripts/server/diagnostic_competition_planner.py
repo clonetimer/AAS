@@ -186,6 +186,16 @@ def run(root,request):
     active["observations"]=[]
     active["experiments"]=[x for x in active["experiments"] if x["experiment_id"] not in calibration]
     active["bank"]=[x for x in active["bank"] if x["experiment_id"] not in calibration]
+    # Structure-level information gain includes delay-grid/affine submodels.
+    # The same provider call also evaluates the actual family partition.
+    families=receipt["merge_report"]["family_prior_mass"]
+    partition={}
+    for particle in active["particles"]:
+        sid=particle["structure_id"]
+        family=sid.split("__",1)[0]
+        if family not in families:raise ValueError("数值粒子结构未绑定到审核机理类别")
+        partition[sid]=family
+    active["family_partition"]=partition
     discovery.validate_request(active)
     actual=discovery.run_offline(root,active)
     recommended=actual["advisory"]["next_experiment"]
@@ -206,6 +216,7 @@ def run(root,request):
                   active_discovery=actual,recommendation=recommended,provider_calls=1,
                   prospective_experiment_ids=[x["experiment_id"] for x in active["experiments"]],
                   calibration_replays_excluded=len(calibration),ranking_score=score,
+                  family_analysis=actual["family_analysis"],
                   ranked_request_sha256=actual["request_sha256"],
                   ranked_result_sha256=planner.digest(actual))
     return result

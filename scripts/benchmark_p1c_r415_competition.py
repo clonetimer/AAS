@@ -49,6 +49,7 @@ def run(output):
           "experiment":result["recommendation"]["experiment_id"],
           "expected_information_gain_bits":result["ranking_score"]["expected_structure_information_gain_bits"],
           "utility_per_cost":result["ranking_score"]["utility_per_cost"],
+          "family_analysis":result["family_analysis"],
           "provider_commit":result["active_discovery"]["provider_commit"],"provider_calls":result["provider_calls"],
           "llm_calls":result["generation_calls"],"tokens":result["input_tokens"]+result["output_tokens"],
           "execution_authorized":result["execution_authorized"]}),flush=True)

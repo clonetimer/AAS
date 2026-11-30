@@ -124,6 +124,15 @@ def test_real_pinned_solver_uses_both_candidates_without_model(monkeypatch,tmp_p
     assert result["calibration_replays_excluded"]==2
     assert result["recommendation"]["experiment_id"] in result["prospective_experiment_ids"]
     assert result["ranking_score"]["expected_structure_information_gain_bits"]>0
+    family=result["family_analysis"]
+    assert family["prior_family_entropy_bits"]==pytest.approx(1.0)
+    assert family["family_prior_mass"]==pytest.approx({"lagged_response":.5,"saturation":.5})
+    assert family["same_particle_weights"]
+    assert family["observations_used"]==0
+    assert len(family["ranked_experiments"])==len(result["prospective_experiment_ids"])
+    assert all(0<=row["expected_family_information_gain_bits"]<=1.0+1e-8 for row in family["ranked_experiments"])
+    assert family["one_step_budget_frontier"][0]["best_experiment_id"] is None
+    assert not family["execution_authorized"]
     assert result["portfolio_receipt"]["merge_report"]["family_prior_mass"]=={"lagged_response":.5,"saturation":.5}
     assert result["binding"]["candidate_to_family"]=={"H1":"lagged_response","H2":"saturation"}
     review=c.plan(plan_request())

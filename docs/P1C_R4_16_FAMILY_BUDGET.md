@@ -1,0 +1,7 @@
+# P1-C R4.16 — Family discrimination and one-step budget planning
+
+R4.15 exact head d9b0cfa full CI passed; 353 Linux contracts; 29/32 authored cases retain the entire same-pair competing set, 4/32 have a supported joint solver, 25/32 need a solver, 3/32 require clarification. No claim of independent expert validation.
+
+R4.16 adds an optional family partition to the existing pinned DOR/ISGN numerical worker, restricted to prior-predictive safe simulation probes and no observations. The same particle IDs, parameters, weights and likelihood bank are retained; only structure labels are grouped for the objective. Compare original structure information gain to family information gain; family entropy bounds the latter. Same worker invocation, no extra model calls, no changes to legacy recommendation. Compute the best one-step affordable EIG frontier from the ranked experiments, not a cumulative/multi-step curve or observed fault detection rate. Validate group priors, entropy, experiment costs, rankings and frontier in the parent process. Report both synthetic portfolio and a targeted synthetic nuisance-vs-family example (unequal particle counts, equal family mass). No LLM call, real physical data, automatic experiments, or main merge.
+
+R4.15 numeric model quality gate remains: building both banks does not prove either model true. A positive expected gain is conditional on the declared model bank and cost schedule. No production promotion; further independent replay and multi-step budget evaluation needed.
