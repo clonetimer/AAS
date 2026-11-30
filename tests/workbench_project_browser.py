@@ -12,7 +12,7 @@ from tests.test_diagnostic_design_p1 import require_runtime
 from tests.test_diagnostic_design_p1b import relation_csv
 
 from tests.diagnostic_project_flow import (
-    API, click_save, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
+    API, click_save, project_tools, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
 )
 
 CREDENTIALS = {"username": "fixture-admin", "password": "Fixture-password-123"}
@@ -58,7 +58,7 @@ def open_workbench(browser, url, errors, first=False):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "/index.html#mechanism-workbench", wait_until="domcontentloaded")
     frame = page.frame_locator("#workspace")
-    expect(frame.locator("#projectList")).to_be_visible(timeout=15000)
+    expect(frame.locator("#projectHeading")).to_be_visible(timeout=15000)
     return context, page, frame
 
 
@@ -96,10 +96,13 @@ def test_diagnostic_project_resume_and_export(tmp_path, monkeypatch):
             page.on("request", lambda req: stage_posts.append(req.url) if req.method == "POST" and API in req.url else None)
             reopen(frame, project_id)
             expect(frame.locator("#projectDetection")).to_be_visible(timeout=15000)
+            expect(frame.get_by_role("tab", name="特征与数据")).to_have_attribute("aria-selected", "true")
+            frame.get_by_role("tab", name="排查计划").click()
             expect(frame.locator("#planPanel")).to_be_visible()
             expect(frame.locator("#algorithmRequirements tr")).to_have_count(11)
             expect(frame.locator("#evidenceRows tr")).to_have_count(4)
             expect(frame.locator("#documentText")).to_have_value(document)
+            project_tools(frame)
             with page.expect_download() as download:
                 frame.locator("#exportProject").click()
             export = artifacts / "synthetic-diagnostic-project.json"
@@ -174,6 +177,7 @@ def test_stale_window_cannot_overwrite_project(tmp_path):
         assert conflict.value.status == 409
         expect(stale_frame.locator("#projectStatus")).to_contain_text("已有更新")
         expect(stale_frame.locator("#goal")).to_have_value("旧窗口的编辑")
+        project_tools(stale_frame)
         with stale_page.expect_download() as download:
             stale_frame.locator("#exportProject").click()
         saved_file = tmp_path / "after-conflict.json"

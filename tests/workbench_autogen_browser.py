@@ -23,6 +23,7 @@ def test_workbench_autogen_baseline_browser(tmp_path,monkeypatch):
         f.locator("#authorized").check();f.locator("#observable").check();f.locator("#analyze").click()
         expect(f.locator("#reviewControls")).to_be_visible(timeout=15000)
         f.locator("#action").select_option("COMPARE");f.locator("#confirm").check();f.locator("#makePlan").click()
+        f.get_by_role("tab", name="特征与数据").click()
         expect(f.locator("#algorithmPanel")).to_be_visible(timeout=15000)
         expect(f.locator("#algorithmCompile")).to_be_disabled()
         f.locator("#algorithmConfirm").check();f.locator("#algorithmCompile").click()
@@ -47,10 +48,14 @@ def test_workbench_autogen_baseline_browser(tmp_path,monkeypatch):
         page.reload()
         expect(f.locator("#mechanismPrefillPanel")).to_be_visible(timeout=15000)
         expect(f.locator("#applyMechanismPrefill")).to_be_disabled()
+        example_loader=f.locator("#loadProjectTelemetry")
+        expect(example_loader).to_be_enabled()
         f.locator("#file").set_input_files(str(wrong));f.locator("#inspect").click()
         expect(f.locator("#applyMechanismPrefill")).to_be_enabled(timeout=15000)
         f.locator("#applyMechanismPrefill").click()
         expect(f.locator("#mechanismPrefillStatus")).to_contain_text("未修改表单")
+        expect(example_loader).to_be_disabled()
+        assert f.locator("#file").evaluate("el => el.files[0].name") == wrong.name
         expect(f.locator("#equipment")).to_have_value("")
         def keep_detection_draft(dialog):
             assert "当前检测方案尚未保存" in dialog.message
@@ -64,7 +69,15 @@ def test_workbench_autogen_baseline_browser(tmp_path,monkeypatch):
         assert sample.value.suggested_filename=="project-telemetry.csv"
         sample.value.save_as(str(src))
         assert src.read_bytes().splitlines()[0]==b"time_s,command_u,response_y,mode,label"
-        f.locator("#file").set_input_files(str(src));f.locator("#inspect").click()
+        # The user explicitly clears the unmatched file before loading the built-in one.
+        f.locator("#file").set_input_files([])
+        expect(example_loader).to_be_enabled()
+        with page.expect_response(lambda res: res.url.endswith("/diagnostic-design/examples/project-telemetry.csv")) as loaded:
+            example_loader.click()
+        assert loaded.value.ok and loaded.value.body() == src.read_bytes()
+        expect(f.locator("#fileStatus")).to_contain_text("480 行")
+        assert f.locator("#file").evaluate("el => el.files[0].name") == src.name
+        expect(f.locator("#equipment")).to_have_value("")
         expect(f.locator("#applyMechanismPrefill")).to_be_enabled(timeout=15000)
         f.locator("#applyMechanismPrefill").click()
         expect(f.locator("#mechanismPrefillStatus")).to_contain_text("未启动训练")
@@ -101,6 +114,7 @@ def test_workbench_autogen_baseline_browser(tmp_path,monkeypatch):
         fresh.reload()
         expect(fresh_frame.locator("#file")).to_be_enabled()
         expect(fresh_frame.locator("#mechanismPrefillPanel")).to_be_hidden()
+        expect(fresh_frame.locator("#loadProjectTelemetry")).to_be_hidden()
         # The server commits the attachment even if its response is lost. Re-read
         # the committed report before advancing the bookmark to the new revision.
         def lose_attachment_response(route):
@@ -115,6 +129,7 @@ def test_workbench_autogen_baseline_browser(tmp_path,monkeypatch):
         fresh.goto(source_url)
         expect(fresh_frame.locator("#mechanismPrefillStatus")).to_contain_text("已更新")
         expect(fresh_frame.locator("#applyMechanismPrefill")).to_be_disabled()
+        expect(fresh_frame.locator("#loadProjectTelemetry")).to_be_hidden()
         fresh_frame.locator("#returnToMechanismProject").click()
         expect(fresh_frame.locator("#projectDetection")).to_be_visible()
         assert not errors,errors

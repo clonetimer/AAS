@@ -56,6 +56,7 @@ def test_p1_browser_end_to_end(tmp_path):
         assert report['final_scored'] is False and report['source_receipt']['fit_calls']==3
         page.reload(wait_until='domcontentloaded')
         expect(f.locator('#projects')).to_contain_text('卫星 A / 飞轮1',timeout=15000)
+        f.locator('#dd-tab-projects').click()
         f.get_by_role('button',name='查看',exact=True).click()
         expect(f.locator('#designReport')).to_be_visible(timeout=15000)
         expect(f.locator('#designStart')).to_be_disabled()

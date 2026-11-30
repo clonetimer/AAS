@@ -45,6 +45,7 @@ def test_p2a_frozen_browser(tmp_path):
         with page.expect_download() as d:f.locator("#exportFrozenModel").click()
         d.value.save_as(str(evidence/"model.zip"))
         with zipfile.ZipFile(evidence/"model.zip") as z:assert z.testzip() is None
+        f.locator("#dd-tab-replay").click()
         f.locator("#replayFile").set_input_files(str(new));f.locator("#replayConfirm").check()
         expect(f.locator("#replayStart")).to_be_enabled();f.locator("#replayStart").click()
         expect(f.locator("#replayReport")).to_be_visible(timeout=60000)
@@ -60,7 +61,10 @@ def test_p2a_frozen_browser(tmp_path):
         (evidence/"fixture-final.json").write_text(json.dumps(state["final"],indent=2,ensure_ascii=False),encoding="utf-8")
         (evidence/"fixture-replay.json").write_text(json.dumps(rep,indent=2,ensure_ascii=False),encoding="utf-8")
         page.reload(wait_until="domcontentloaded");expect(f.locator("#projects")).to_contain_text("飞轮回放夹具",timeout=15000)
-        f.get_by_role("button",name="查看",exact=True).click();expect(f.locator("#finalReport")).to_be_visible(timeout=15000)
+        f.locator("#dd-tab-projects").click()
+        f.get_by_role("button",name="查看",exact=True).click()
+        f.locator("#dd-tab-replay").click()
+        expect(f.locator("#finalReport")).to_be_visible(timeout=15000)
         f.get_by_role("button",name="查看回放",exact=True).click();expect(f.locator("#replayRows tr")).to_have_count(10)
         assert not errors,errors
         browser.close()

@@ -143,12 +143,16 @@ async function open(id,source=null,onReturn=null){
   try{const r=await api('/api/v2/diagnostic-design/runtime');if(e!==epoch)return;configured=r.configured;text('designRuntime',r.message,!r.configured);await load(e);}
   catch(err){if(e===epoch)text('designProgress',err.message,true);}
 }
-$('designStart').addEventListener('click',async()=>{
-  if(!project||busy||!configured)return;const e=epoch;busy=true;updateButton(false);text('designProgress','正在提交冻结项目…');
-  try{const r=await post('/api/v2/diagnostic-design/start',{id:project});if(e!==epoch)return;task=r.task_id;poll(e);}
-  catch(err){if(e===epoch){busy=false;updateButton(true);text('designProgress',err.message,true);}}
-});
+async function start(id){
+  if(id!==project||!project)return false;
+  if(report||busy)return true;
+  if(!configured||$('designStart').disabled)return false;
+  const e=epoch;busy=true;updateButton(false);text('designProgress','正在提交冻结项目…');
+  try{const r=await post('/api/v2/diagnostic-design/start',{id:project});if(e!==epoch)return false;task=r.task_id;poll(e);return true;}
+  catch(err){if(e===epoch){busy=false;updateButton(true);text('designProgress',err.message,true);}return false;}
+}
+$('designStart').addEventListener('click',()=>start(project));
 $('designCancel').addEventListener('click',async()=>{if(!task)return;try{await post('/api/task-cancel',{task_id:task,confirm:true});$('designCancel').hidden=true;}catch(e){text('designProgress',e.message,true);}});
 $('designTraceChoice').addEventListener('change',draw);
-window.AASDiagnosticRun={open,close,errorMetric};
+window.AASDiagnosticRun={open,close,start,errorMetric};
 })();

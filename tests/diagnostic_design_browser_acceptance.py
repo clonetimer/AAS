@@ -54,9 +54,11 @@ def test_browser_csv_xlsx_and_frozen_project(tmp_path):
         page.screenshot(path=str(evidence/'02-frozen-audit.png'),full_page=True)
         page.reload(wait_until='domcontentloaded')
         expect(f.locator('#projects')).to_contain_text('卫星A / 飞轮1',timeout=15000)
+        f.locator('#dd-tab-projects').click()
         f.get_by_role('button',name='查看',exact=True).click()
         expect(f.locator('#savedDetail')).to_contain_text('区分正常机动和异常')
         # Actual XLSX upload, explicit sheet selection, then audit.
+        f.locator('#dd-tab-import').click()
         f.locator('#file').set_input_files(str(excel));f.locator('#inspect').click()
         expect(f.locator('#fileStatus')).to_contain_text('多个工作表',timeout=15000)
         f.locator('#sheet').select_option('遥测');f.locator('#inspect').click()

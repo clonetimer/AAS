@@ -2,6 +2,15 @@ name: P1-C P4 Windows diagnostic project portable delivery
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/visualization/diagnostic-*'
+      - 'web/visualization/mechanism-*'
+      - 'web/visualization/workbench-tabs.*'
+      - 'tests/diagnostic_cases_browser.py'
+      - 'tests/diagnostic_portable_acceptance.py'
+      - '.github/workflows/diagnostic-portable-delivery.yml'
   push:
     branches: ['feat/zero-code-diagnosis-p1c', 'feat/zero-code-diagnosis-p2b']
 permissions:

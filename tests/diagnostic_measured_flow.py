@@ -76,6 +76,7 @@ def run_hydraulic_replay(page, url, evidence):
     frame.locator("#finalStart").click()
     expect(frame.locator("#finalReport")).to_be_visible(timeout=120000)
     expect(frame.locator("#finalSummary")).to_contain_text("无已知异常样本")
+    frame.locator("#dd-tab-replay").click()
     frame.locator("#replayFile").set_input_files(str(paths[1]))
     frame.locator("#replayConfirm").check()
     frame.locator("#replayStart").click()

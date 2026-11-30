@@ -41,6 +41,7 @@ def test_mechanism_workbench_product_path(tmp_path,monkeypatch):
         d.value.save_as(str(evidence/"mechanism-review.md"))
         assert "未执行实验" in (evidence/"mechanism-review.md").read_text(encoding="utf-8")
         page.screenshot(path=str(evidence/"review.png"),full_page=True)
+        f.locator("#goEvidence").click()
         expect(f.locator("#evidencePanel")).to_be_visible()
         with page.expect_download() as sample_download:f.locator("#downloadReplayExample").click()
         sample_path=evidence/"synthetic-replay-not-measured.csv"
@@ -84,6 +85,7 @@ def test_mechanism_workbench_product_path(tmp_path,monkeypatch):
         assert numeric["numerical_result"]["family_analysis"]["prior_family_entropy_bits"]>0
         f.locator("#evidenceResult").scroll_into_view_if_needed()
         page.screenshot(path=str(evidence/"evidence-result.png"),full_page=True)
+        f.get_by_role("tab", name="设备资料").click()
         f.locator("#goal").fill("新目标")
         expect(f.locator("#planPanel")).to_be_hidden()
         expect(f.locator("#reviewPanel")).to_be_hidden()
@@ -119,6 +121,7 @@ def test_measurement_inventory_can_save_draft_and_continue_independently(tmp_pat
         assert "DIRECTION_OR_MAPPING_AMBIGUOUS" not in frame.locator("#reviewPanel").inner_text()
         frame.locator("#editMechanismSource").click()
         expect(frame.locator("#documentText")).to_be_focused()
+        frame.get_by_role("tab", name="核对原因").click()
         with page.expect_response(lambda r:r.url.endswith("/project-save")) as saved:
             frame.locator("#saveDraftAndDetect").click()
         record = saved.value.json()
@@ -127,4 +130,35 @@ def test_measurement_inventory_can_save_draft_and_continue_independently(tmp_pat
         expect(frame.locator("#file")).to_be_enabled()
         expect(frame.locator("#mechanismPrefillPanel")).to_be_hidden()
         expect(frame.locator("#telemetryExampleDownload")).to_have_attribute("href", "diagnostic-design-example.csv")
+        browser.close()
+
+
+def test_bundled_case_runs_and_keeps_edits_local_to_the_draft(tmp_path):
+    from tests.workbench_project_browser import open_workbench
+
+    with design_http_server(tmp_path) as (url, _), sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        errors = []
+        ctx, page, frame = open_workbench(browser, url, errors, first=True)
+        page.set_viewport_size({"width": 390, "height": 844})
+        expect(frame.get_by_role("tab", name="核对原因")).to_be_disabled()
+        with page.expect_response(lambda r: r.url.endswith("/mechanism-workbench/analyze")) as analyzed:
+            frame.get_by_role("button", name="运行执行器案例").click()
+        assert analyzed.value.ok
+        result = analyzed.value.json()
+        assert len(result["groups"][0]["candidates"]) == 2
+        expect(frame.get_by_role("tab", name="核对原因")).to_be_focused()
+        expect(frame.get_by_role("tabpanel")).to_have_count(1)
+        expect(frame.locator("#candidateList")).to_contain_text("command_u")
+        expect(frame.locator("#confirm")).not_to_be_checked()
+        page.keyboard.press("Home")
+        expect(frame.locator("#equipment")).to_have_value("合成执行器示例（非实测）")
+        frame.locator("#goal").fill("我自己的测试目标")
+        expect(frame.locator("#authorized")).not_to_be_checked()
+        expect(frame.get_by_role("tab", name="核对原因")).to_be_disabled()
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        frame.get_by_role("button", name="运行执行器案例").click()
+        expect(frame.locator("#goal")).to_have_value("我自己的测试目标")
+        assert ctx.request.get(url + "/api/v2/diagnostic-design/mechanism-workbench/projects").json()["projects"] == []
+        assert not errors, errors
         browser.close()

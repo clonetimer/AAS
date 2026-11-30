@@ -12,7 +12,7 @@ from tests.diagnostic_design_http_fixture import design_http_server
 def set_details_open(details, opened):
     """Set a disclosure panel to a known state instead of blindly toggling it."""
     if details.evaluate("(node) => node.open") != opened:
-        details.locator("summary").click()
+        details.locator(":scope > summary").click()
     assert details.evaluate("(node) => node.open") is opened
 
 @pytest.mark.parametrize('strategy',['legacy','retrieval'])
@@ -32,6 +32,12 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         f.locator("#file").set_input_files(str(src));f.locator("#inspect").click()
         expect(f.locator("#fileStatus")).to_contain_text("480 行",timeout=15000)
         m=metadata()
+        assistant=f.locator("#mechanismAssistant")
+        expect(assistant).to_be_visible()
+        expect(f.locator("#plannerAsk")).to_be_hidden()
+        set_details_open(assistant, True)
+        expect(f.locator("#laggedSolver")).to_be_hidden()
+        expect(f.locator("#plannerAvailability")).to_be_hidden()
         for field in ("equipment","goal","mechanism"):f.locator("#"+field).fill(m[field])
         if strategy=="retrieval":
             set_details_open(f.locator("#documentRetrieval"), True)
@@ -52,6 +58,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         f.get_by_label("选择 rw_temp",exact=True).check();f.get_by_label("rw_temp 单位",exact=True).fill("°C")
         f.locator("#observable").check();f.locator("#embargo").fill("2")
         if strategy=="retrieval":
+            set_details_open(f.locator("#assistantSimulationTools"), True)
             set_details_open(f.locator("#activeDiscovery"), True)
             example=Path(__file__).resolve().parents[1]/"web/visualization/active-discovery-synthetic-example.json"
             f.locator("#activeDiscoveryFile").set_input_files(str(example))
@@ -102,6 +109,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             expect(f.locator("#modelPortfolioStatus")).to_contain_text("模型 Token 0")
             assert len(calls)==calls_before_portfolio
             set_details_open(f.locator("#modelPortfolio"), False)
+            set_details_open(f.locator("#assistantSimulationTools"), False)
         if strategy=="retrieval":
             set_details_open(f.locator("#documentRetrieval"), True)
             f.locator("#documentText").fill("背景资料。\n\n"+m["mechanism"]+"\n\n附录说明。")
@@ -147,6 +155,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         f.locator("#plannerPanel").scroll_into_view_if_needed();page.screenshot(path=str(evidence/"01-proposed-relation-fixture.png"))
         if strategy=="retrieval":
             f.locator("#mechanism").fill(m["mechanism"]+"；输入增大后，输出在上下限附近呈现饱和平台")
+            set_details_open(f.locator("#documentRetrieval"), True)
             f.locator("#hypothesisExpand").click()
             expect(f.locator("#hypothesisResults")).to_be_visible(timeout=15000)
             expect(f.locator("#hypothesisResults")).to_contain_text("affine_response")
@@ -201,6 +210,7 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
         expect(f.locator("#relationDriver")).to_have_value("rw_speed")
         expect(f.locator("#relationResponse")).to_have_value("rw_temp")
         expect(f.locator("#relationConfirmed")).not_to_be_checked()
+        expect(f.locator("#relationConfirmed")).to_be_focused()
         f.locator("#relationConfirmed").check()
         # A change to a factual input invalidates the previous approved proof.
         f.locator("#goal").fill("另一个检测目标");expect(f.locator("#relationConfirmed")).not_to_be_checked()
@@ -241,4 +251,50 @@ def test_p1c_planner_browser(tmp_path,monkeypatch,strategy):
             assert provenance["evidence_spans"] and provenance["semantic_truth_verified"] is False
         (evidence/"integration-report.json").write_text(json.dumps({"llm_transport":"SYNTHETIC_FIXTURE","project":project,"report":report,"generation_requests":len(calls)},indent=2,ensure_ascii=False),encoding="utf-8")
         assert not errors,errors
+        browser.close()
+
+
+def test_clarify_mechanism_in_place_without_a_model(tmp_path, monkeypatch):
+    """A clarification should preserve the source and require an explicit second check."""
+    monkeypatch.setenv("AAS_PLANNER_PROVIDER", "disabled")
+    monkeypatch.setenv("AAS_PLANNER_STRATEGY", "adaptive")
+    with design_http_server(tmp_path) as (url, _), sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        credentials = {"username": "assistant-tester", "password": "Fixture-password-123"}
+        for action in ("setup", "login"):
+            assert page.request.post(url + "/api/auth/" + action, data=credentials).ok
+        page.goto(url + "/index.html#diagnostic-design")
+        f = page.frame_locator("#workspace")
+        f.locator("#file").set_input_files({
+            "name": "flywheel.csv", "mimeType": "text/csv", "buffer": relation_csv(),
+        })
+        f.locator("#inspect").click()
+        source = "合成飞轮有两个测点，分别记录转速和温度。"
+        m = metadata()
+        for name in ("equipment", "goal"):
+            f.locator("#" + name).fill(m[name])
+        f.locator("#mechanism").fill(source)
+        for channel in m["observations"]:
+            name = channel["name"]
+            f.get_by_label("选择 " + name, exact=True).check()
+            f.get_by_label(name + " 单位", exact=True).fill(channel["unit"])
+        f.locator("#observable").check()
+        set_details_open(f.locator("#mechanismAssistant"), True)
+        f.locator("#plannerAsk").click()
+        expect(f.locator("#plannerAnswer")).to_be_visible()
+        expect(f.locator("#plannerQuestions")).to_contain_text("同一采样时刻")
+        expect(f.locator("#plannerUsage")).to_be_hidden()
+        expect(f.locator("#plannerQuestions blockquote").first).to_be_hidden()
+        f.locator("#plannerQuestions summary").first.click()
+        expect(f.locator("#plannerQuestions blockquote").first).to_contain_text(source)
+        f.locator("#plannerAnswer").fill(m["mechanism"])
+        f.get_by_role("button", name="补入机理说明").click()
+        expect(f.locator("#mechanism")).to_have_value(source + "\n" + m["mechanism"])
+        expect(f.locator("#plannerResults")).to_be_hidden()
+        expect(f.locator("#plannerAsk")).to_be_focused()
+        f.locator("#plannerAsk").click()
+        expect(f.get_by_role("button", name="采用此建议（仍需确认）")).to_be_visible()
+        expect(f.locator("#plannerUsage")).to_contain_text("输入 Token 0")
+        expect(f.locator("#relationConfirmed")).not_to_be_checked()
         browser.close()

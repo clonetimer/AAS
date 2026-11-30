@@ -9,6 +9,16 @@ let epoch=0,draft=null,request=null,review=null,busy=false,reviewEpoch=0,reviewR
 let algorithmEpoch=0,algorithmBusy=false,algorithmResult=null;
 let replayEpoch=0,replayMode=null,replayText='',replayRequest=null,replayPreview=null,evidenceResult=null,replayBusy=false;
 let savedProject=null,pendingProjectId=null,savedSignature='',projectBusy=false,projectListRequest=0;
+const panels={review:'reviewPanel', plan:'planPanel', evidence:'evidenceControls', design:'algorithmControls'};
+const tabs=window.AASWorkbenchTabs.create($('mechanismTabs'), key => key==='source'||(panels[key] && !$(panels[key]).hidden));
+let exampleDeclarations=false;
+function syncTabs(){
+  tabs.refresh('source');
+  $('goEvidence').disabled=$('evidenceControls').hidden;
+  $('goDesign').disabled=$('algorithmControls').hidden;
+}
+$('goEvidence').addEventListener('click',()=>tabs.select('evidence',true));
+$('goDesign').addEventListener('click',()=>tabs.select('design',true));
 const STAGE={DRAFT:'资料草稿',REVIEWED:'已审核机理',EVIDENCE_READY:'已完成证据规划',DESIGN_READY:'已生成算法需求',DETECTION_REPORTED:'已关联检测报告'};
 function status(id,message,error=false,technical=''){
   const line=$(id);
@@ -23,13 +33,13 @@ function status(id,message,error=false,technical=''){
 function p(parent,text,cls){const el=document.createElement('p');el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;}
 function text(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;}
 function options(el,rows,blank){el.replaceChildren();if(blank){const o=document.createElement('option');o.value='';o.textContent=blank;el.append(o);}for(const row of rows){const o=document.createElement('option');o.value=row[0];o.textContent=row[1];el.append(o);}}
-function invalidate(){epoch++;reviewEpoch++;draft=null;request=null;review=null;reviewRequest=null;resetEvidence();resetAlgorithm();$('reviewPanel').hidden=true;$('planPanel').hidden=true;$('stepReview').classList.remove('active');$('stepPlan').classList.remove('active');$('confirm').checked=false;$('suggestion').replaceChildren();status('inputStatus','');}
+function invalidate(){epoch++;reviewEpoch++;draft=null;request=null;review=null;reviewRequest=null;resetEvidence();resetAlgorithm();$('reviewPanel').hidden=true;$('planPanel').hidden=true;syncTabs();$('confirm').checked=false;$('suggestion').replaceChildren();status('inputStatus','');}
 function clearReviewedPlan(){
   reviewEpoch++;review=null;reviewRequest=null;resetEvidence();resetAlgorithm();
-  $('planPanel').hidden=true;$('stepPlan').classList.remove('active');status('planStatus','');buttons();
+  $('planPanel').hidden=true;syncTabs();status('planStatus','');buttons();
 }
 function invalidateReview(){$('confirm').checked=false;clearReviewedPlan();}
-function channel(name='',unit=''){const row=document.createElement('div');row.className='mw-channel';const n=document.createElement('input'),u=document.createElement('input'),b=document.createElement('button');n.value=name;n.maxLength=128;n.required=true;n.placeholder='参量名称';n.setAttribute('aria-label','参量名称');u.value=unit;u.maxLength=40;u.required=true;u.placeholder='单位';u.setAttribute('aria-label','工程单位');b.type='button';b.textContent='删除';b.addEventListener('click',()=>{if($('channels').children.length<=2)return;row.remove();invalidate();});row.append(n,u,b);$('channels').append(row);}
+function channel(name='',unit=''){const row=document.createElement('div');row.className='mw-channel';const n=document.createElement('input'),u=document.createElement('input'),b=document.createElement('button');n.value=name;n.maxLength=128;n.required=true;n.placeholder='参量名称';n.setAttribute('aria-label','参量名称');u.value=unit;u.maxLength=40;u.required=true;u.placeholder='单位';u.setAttribute('aria-label','工程单位');b.type='button';b.textContent='删除';b.addEventListener('click',()=>{if($('channels').children.length<=2)return;row.remove();invalidateInput();});row.append(n,u,b);$('channels').append(row);}
 function buttons(){const group=draft&&draft.groups.find(g=>g.id===$('pair').value);const action=$('action').value;$('makePlan').disabled=busy||!group||!$('confirm').checked||!(action==='COMPARE'&&group.candidates.length>=2||action==='FOCUS'&&$('focus').value);$('suggest').disabled=busy||!draft||draft.groups.length!==1||!group||group.candidates.length<2||group.candidates.length>3;projectButtons();}
 function pairChanged(){const g=draft&&draft.groups.find(g=>g.id===$('pair').value);options($('focus'),g?g.candidates.map(c=>[c.id,c.id+' · '+(FAMILY[c.family]||c.family)]):[],'请选择');$('action').value='';$('focusWrap').hidden=true;$('pairNote').textContent=g?'本次保留该参量对的全部 '+g.candidates.length+' 个候选；其余参量对不会被判定为无关。':'请选择本次人工审核的参量对。';$('suggestion').replaceChildren();status('suggestStatus','');invalidateReview();}
 function currentInput(){
@@ -62,7 +72,7 @@ async function apiResponse(op,payload){
 async function api(op,payload){return (await apiResponse(op,payload)).json();}
 function renderDraft(d,selectedGroup=null){
   const ready=d.status==='READY_FOR_OPERATOR_REVIEW';
-  $('reviewPanel').hidden=false;$('stepReview').classList.add('active');$('candidateList').replaceChildren();
+  $('reviewPanel').hidden=false;$('candidateList').replaceChildren();
   $('reviewControls').hidden=!ready;$('clarifyActions').hidden=ready;
   status('reviewStatus',ready?'已找到 '+d.groups.length+' 组参量关系。请核对原文，再选择本次研究范围。':
     d.groups.length?'找到的关系仍有待核对，尚不能生成审核计划。':'这份资料还不足以确定两个参量之间的关系。');
@@ -93,30 +103,75 @@ options($('pair'),d.groups.map(g=>[g.id,g.driver.name+' → '+g.response.name]),
 function reviewFields(){return {reviewed_input_sha256:draft.input_sha256,reviewed_source_sha256:draft.source_receipt_sha256};}
 function describe(t){return t.id+'　'+(TASK[t.kind]||t.kind)+'（'+t.candidate_ids.join('、')+'）'+(t.depends_on.length?'；先完成 '+t.depends_on.join('、'):'');}
 function reqs(t){return (t.requirements||[]).map(k=>CHECK[k]||k);}
-function renderPlan(r){$('planPanel').hidden=false;$('stepPlan').classList.add('active');const mode=r.binding.action==='FOCUS'?'重点研究 '+r.binding.focus_candidate_id+'，保留竞争假设':'比较竞争机理';$('planSummary').textContent=r.group.driver.name+' → '+r.group.response.name+'；'+mode+'。'+(r.other_groups.length?'其余 '+r.other_groups.length+' 组参量关系尚未审核。':'本次范围仅限此参量对。');$('requirements').replaceChildren();for(const c of r.group.candidates){const el=document.createElement('div');el.className='mw-group';text(el,'strong',c.id+' · '+FAMILY[c.family]);p(el,'需要：'+c.simulator_contract.inputs.map(k=>CHECK[k]||k).join('；'));p(el,'区分信号：'+c.simulator_contract.outputs.map(k=>CHECK[k]||k).join('；'),'dd-note');$('requirements').append(el);}
+function renderPlan(r){$('planPanel').hidden=false;const mode=r.binding.action==='FOCUS'?'重点研究 '+r.binding.focus_candidate_id+'，保留竞争假设':'比较竞争机理';$('planSummary').textContent=r.group.driver.name+' → '+r.group.response.name+'；'+mode+'。'+(r.other_groups.length?'其余 '+r.other_groups.length+' 组参量关系尚未审核。':'本次范围仅限此参量对。');$('requirements').replaceChildren();for(const c of r.group.candidates){const el=document.createElement('div');el.className='mw-group';text(el,'strong',c.id+' · '+FAMILY[c.family]);p(el,'需要：'+c.simulator_contract.inputs.map(k=>CHECK[k]||k).join('；'));p(el,'区分信号：'+c.simulator_contract.outputs.map(k=>CHECK[k]||k).join('；'),'dd-note');$('requirements').append(el);}
 $('tasks').replaceChildren();for(const t of r.review_plan.tasks){const li=document.createElement('li');text(li,'strong',describe(t));if(reqs(t).length)p(li,reqs(t).join('；'),'dd-note');$('tasks').append(li);}
 $('handoff').textContent=r.competition_handoff?(r.competition_handoff.competition_result.numerical_adapter_available?'可以规划下一项观测。请准备独立的仿真回放和观测预算；已有遥测时也可以直接准备检测。':'已保留竞争机理。当前组合暂不能自动计算下一项观测，可根据计划继续收集资料。'):'可按计划中的清单核对资料和准备检测数据。';}
 function readable(r){const lines=['# 机理分析与观测规划（人工审核计划）','',r.metadata.equipment,'目标：'+r.metadata.goal,'参量对：'+r.group.driver.name+' ('+r.group.driver.unit+') → '+r.group.response.name+' ('+r.group.response.unit+')','研究方式：'+(r.binding.action==='COMPARE'?'比较竞争机理':'重点研究 '+r.binding.focus_candidate_id),'','## 候选与依据'];for(const c of r.group.candidates){lines.push('- '+c.id+' '+FAMILY[c.family]+'；'+(SCOPE[c.scope]||c.scope));for(const e of c.evidence)lines.push('  - '+e.id+' '+e.text);lines.push('  - 数据要求：'+c.simulator_contract.inputs.map(k=>CHECK[k]||k).join('；'));}
 lines.push('','## 审核任务');for(const t of r.review_plan.tasks){lines.push('- '+describe(t));if(reqs(t).length)lines.push('  - '+reqs(t).join('；'));}lines.push('','## 范围与限制','未审核的其他参量对：'+(r.other_groups.map(g=>g.driver.name+' → '+g.response.name).join('；')||'无其他已提取参量对'),'不代表故障根因、完整目标覆盖或物理真实性。未执行实验或训练。','审核回执 SHA-256：'+r.binding_sha256);return lines.join('\n')+'\n';}
 function download(filename,content,type){const url=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('inputs').addEventListener('input',invalidate);
-$('addChannel').addEventListener('click',()=>{if($('channels').children.length<24){channel();invalidate();}});
-$('editMechanismSource').addEventListener('click',()=>$('documentText').focus());
-$('example').addEventListener('click',()=>{
+function invalidateInput(){
+  status('mechanismCaseStatus','');
+  if(exampleDeclarations){
+    $('authorized').checked=false;
+    $('observable').checked=false;
+    exampleDeclarations=false;
+  }
   invalidate();
+}
+$('inputs').addEventListener('input',event=>{
+  if(event.target===$('authorized')||event.target===$('observable'))invalidate();
+  else invalidateInput();
+});
+$('addChannel').addEventListener('click',()=>{if($('channels').children.length<24){channel();invalidateInput();}});
+$('editMechanismSource').addEventListener('click',()=>{
+  tabs.select('source');
+  $('documentText').focus();
+});
+function useExample(run){
+  if(busy||projectBusy||algorithmBusy||replayBusy||!canDiscardChanges())return;
+  startBlankProject();
+  $('projectTools').open=false;
   $('equipment').value=mechanismExample.equipment;
   $('goal').value='调查 response_y 在输入变化后的响应。';
   $('documentText').value=mechanismExample.document;
   $('timeColumn').value='time_s';$('contextColumn').value='mode';$('labelColumn').value='label';
   $('channels').replaceChildren();for(const o of mechanismExample.observations)channel(o.name,o.unit);
-  $('authorized').checked=false;$('observable').checked=false;
-  status('inputStatus','已载入合成示例及配套遥测列名。请核对设备资料和可测参量，再提取候选机理。');
+  // These declarations only apply to the bundled, synthetic document and signals.
+  exampleDeclarations=run;
+  $('authorized').checked=run;
+  $('observable').checked=run;
+  status('inputStatus',run?'正在分析合成执行器资料…':'已载入示例。核对参量后，点击「提取候选机理」。');
   projectButtons();
+  status('mechanismCaseStatus',run?'正在提取案例中的候选原因…':'资料已载入，可在下方查看或修改。');
+  if(run)$('inputs').requestSubmit();
+}
+$('example').addEventListener('click',()=>useExample(false));
+$('runMechanismExample').addEventListener('click',()=>useExample(true));
+$('inputs').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(busy)return;
+  invalidate();
+  const e=epoch;
+  try{
+    request=collect();busy=true;buttons();$('analyze').disabled=true;
+    status('inputStatus','正在本机提取原文依据…');
+    const result=await api('analyze',request);
+    if(e!==epoch)return;
+    status('mechanismCaseStatus','');
+    draft=result;renderDraft(result);syncTabs();tabs.select('review',true);
+    status('inputStatus',result.status==='READY_FOR_OPERATOR_REVIEW'?'已提取候选机理。':'请补充资料，或保存草稿后单独检测。',false,'本机提取，模型调用 0 次。');
+  }catch(err){
+    if(e===epoch){
+      status('inputStatus',err.message,true);
+      if(exampleDeclarations)status('mechanismCaseStatus',err.message,true);
+    }
+  }finally{
+    busy=false;$('analyze').disabled=false;buttons();
+  }
 });
-$('inputs').addEventListener('submit',async ev=>{ev.preventDefault();if(busy)return;invalidate();const e=epoch;try{request=collect();busy=true;buttons();$('analyze').disabled=true;status('inputStatus','正在本机提取原文依据…');const d=await api('analyze',request);if(e!==epoch)return;draft=d;renderDraft(d);status('inputStatus',d.status==='READY_FOR_OPERATOR_REVIEW'?'已提取候选机理，请向下核对原文。':'请按下方提示补充资料，或保存草稿后单独检测。',false,'本机提取，模型调用 0 次。');}catch(err){if(e===epoch)status('inputStatus',err.message,true);}finally{busy=false;$('analyze').disabled=false;buttons();}});
 $('pair').addEventListener('change',pairChanged);$('action').addEventListener('change',()=>{$('focusWrap').hidden=$('action').value!=='FOCUS';$('focus').value='';invalidateReview();});$('focus').addEventListener('change',invalidateReview);$('confirm').addEventListener('change',clearReviewedPlan);
 $('suggest').addEventListener('click',async()=>{if(!draft||busy)return;const e=epoch;busy=true;buttons();status('suggestStatus','正在请求本机模型的研究方向建议…');try{const data=await api('suggest',{...request,...reviewFields()});if(e!==epoch)return;const s=data.suggestion;$('suggestion').replaceChildren();const ids=s.focus_candidate_ids||[];const label=s.action==='COMPARE'?'建议比较竞争机理':s.action==='FOCUS'?'建议重点研究 '+ids.join('、'):'暂不能确定研究方向，请人工选择或补充信息';p($('suggestion'),label+'。这不是机理证据。','dd-note');status('suggestStatus','模型调用 '+s.generation_calls+' 次；输入/输出 Token：'+(s.usage.input_tokens??'未知')+' / '+(s.usage.output_tokens??'未知')+'。未自动采用。');}catch(err){if(e===epoch)status('suggestStatus',err.message,true);}finally{busy=false;buttons();}});
-$('makePlan').addEventListener('click',async()=>{if(busy||!draft||!$('confirm').checked)return;clearReviewedPlan();const e=epoch,q=reviewEpoch;busy=true;buttons();status('planStatus','正在重新校验原文和审核选择…');try{const rr={...request,...reviewFields(),group_id:$('pair').value,action:$('action').value,focus_candidate_id:$('action').value==='FOCUS'?$('focus').value:null,operator_review_confirmed:true};const r=await api('review',rr);if(e!==epoch||q!==reviewEpoch)return;review=r;reviewRequest=rr;renderPlan(r);openEvidence(r);openAlgorithm(r);status('planStatus','已生成审核计划，可继续准备观测或检测数据。',false,'模型调用 0 次，未执行实验。');}catch(err){if(e===epoch&&q===reviewEpoch)status('planStatus',err.message,true);}finally{busy=false;buttons();}});
+$('makePlan').addEventListener('click',async()=>{if(busy||!draft||!$('confirm').checked)return;clearReviewedPlan();const e=epoch,q=reviewEpoch;busy=true;buttons();status('planStatus','正在重新校验原文和审核选择…');try{const rr={...request,...reviewFields(),group_id:$('pair').value,action:$('action').value,focus_candidate_id:$('action').value==='FOCUS'?$('focus').value:null,operator_review_confirmed:true};const r=await api('review',rr);if(e!==epoch||q!==reviewEpoch)return;review=r;reviewRequest=rr;renderPlan(r);openEvidence(r);openAlgorithm(r);syncTabs();tabs.select('plan',true);status('planStatus','已生成审核计划，可继续准备观测或检测数据。',false,'模型调用 0 次，未执行实验。');}catch(err){if(e===epoch&&q===reviewEpoch)status('planStatus',err.message,true);}finally{busy=false;buttons();}});
 $('downloadText').addEventListener('click',()=>{if(review)download('机理分析与观测计划.md',readable(review),'text/markdown;charset=utf-8');});
 $('downloadJson').addEventListener('click',()=>{if(review)download('mechanism-review.json',JSON.stringify(review,null,2),'application/json');});
 
@@ -288,6 +343,8 @@ function projectButtons(){
   const hasDraft=!!($('equipment').value.trim()||$('goal').value.trim()||$('documentText').value.trim());
   $('saveProject').disabled=locked||!hasDraft||!changed;
   $('newProject').disabled=locked;
+  $('example').disabled=locked;
+  $('runMechanismExample').disabled=locked;
   $('openProject').disabled=locked||!$('projectList').value;
   $('projectList').disabled=projectBusy;
   $('refreshProjects').disabled=projectBusy;
@@ -376,8 +433,10 @@ function fillProjectInput(input){
   while($('channels').children.length<2)channel();
 }
 function restoreProject(record){
+  status('mechanismCaseStatus','');
   invalidate();
   fillProjectInput(record.draft_input);
+  exampleDeclarations=mechanismExample.matches(record.draft_input);
   const rr=record.review_request,r=record.review;
   if(rr&&r){
     request=record.draft_input;
@@ -406,7 +465,9 @@ function restoreProject(record){
     algorithmResult=record.design;renderAlgorithm(algorithmResult);
     status('algorithmStatus','已恢复保存的算法设计需求。');
   }
-  showSavedProject(record);buttons();replayButtons();algorithmButtons();
+  showSavedProject(record);buttons();replayButtons();algorithmButtons();syncTabs();
+  $('projectTools').open=false;
+  tabs.select(record.design?'design':record.evidence?'evidence':record.review?'plan':'source');
 }
 function canDiscardChanges(){
   return savedSignature===snapshotSignature()||window.confirm('当前项目有未保存的更改。放弃这些更改并继续？');
@@ -437,10 +498,17 @@ async function openProject(id){
   }catch(err){status('projectStatus','打开项目失败：'+err.message,true);}
   finally{setProjectBusy(false);}
 }
+function startBlankProject(){
+  exampleDeclarations=false;
+  status('mechanismCaseStatus','');
+  invalidate();fillProjectInput(null);showSavedProject(null);
+  tabs.select('source');
+  $('projectList').value='';projectButtons();status('projectStatus','已新建空白项目。');
+}
 $('newProject').addEventListener('click',()=>{
   if(!canDiscardChanges())return;
-  invalidate();fillProjectInput(null);showSavedProject(null);
-  $('projectList').value='';projectButtons();status('projectStatus','已新建空白项目。');
+  startBlankProject();
+  $('projectTools').open=false;
   $('equipment').focus();
 });
 $('projectList').addEventListener('change',projectButtons);

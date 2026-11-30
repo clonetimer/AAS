@@ -40,6 +40,8 @@ REQUIRED_FILES = {
     "scripts/server/diagnostic_workbench_projects.py", "scripts/server/diagnostic_workbench_detection.py",
     "web/visualization/mechanism-workbench.html", "web/visualization/diagnostic-design.html",
     "web/visualization/diagnostic-design-example.csv", "web/visualization/mechanism-example.js",
+    "web/visualization/workbench-tabs.js", "web/visualization/workbench-tabs.css",
+    "web/visualization/diagnostic-tabs.js", "web/visualization/diagnostic-cases.js",
     "web/visualization/workbench-route.js", "web/visualization/examples/uci-hydraulic/source.txt",
     "web/visualization/examples/uci-hydraulic/cycle-1788.csv", "web/visualization/examples/uci-hydraulic/cycle-1921.csv",
     "web/visualization/model-portfolio-synthetic-example.json",

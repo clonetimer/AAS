@@ -11,7 +11,13 @@ def click_save(page, frame):
     return saved.value.json()
 
 
+def project_tools(frame):
+    if not frame.locator("#projectTools").evaluate("element => element.open"):
+        frame.locator("#projectHeading").click()
+
+
 def reopen(frame, project_id):
+    project_tools(frame)
     frame.locator("#projectList").select_option(project_id)
     frame.locator("#openProject").click()
 
@@ -35,6 +41,7 @@ def run_review_evidence_design(page, frame, draft):
     expect(frame.locator("#planPanel")).to_be_visible()
     reviewed = click_save(page, frame)
     assert reviewed["stage"] == "REVIEWED" and reviewed["evidence"] is None
+    frame.get_by_role("tab", name="观测建议").click()
     frame.locator("#replayDemo").click()
     frame.locator("#replayAuthorized").check()
     frame.locator("#replayPreview").click()
@@ -43,6 +50,7 @@ def run_review_evidence_design(page, frame, draft):
     expect(frame.locator("#replayStatus")).to_contain_text("已计算下一项观测建议", timeout=90000)
     evidence = click_save(page, frame)
     assert evidence["stage"] == "EVIDENCE_READY" and evidence["design"] is None
+    frame.get_by_role("tab", name="特征与数据").click()
     frame.locator("#algorithmConfirm").check()
     frame.locator("#algorithmCompile").click()
     expect(frame.locator("#algorithmStatus")).to_contain_text("已生成检测所需", timeout=30000)

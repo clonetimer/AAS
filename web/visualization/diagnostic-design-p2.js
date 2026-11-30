@@ -5,7 +5,11 @@ const labels={max_zscore:'统计偏差检测',pca_residual:'PCA 残差检测',is
 let project=null,dev=null,task=null,timer=null,epoch=0,busy=false,state=null,ready=false;
 function text(id,v,error=false){$(id).textContent=v;$(id).classList.toggle('dd-error',error);}
 function end(){if(timer)clearTimeout(timer);timer=null;}
-function close(){epoch++;end();project=dev=task=state=null;busy=ready=false;$('frozenPanel').hidden=true;$('replayPanel').hidden=true;$('finalReport').hidden=true;$('replayReport').hidden=true;}
+function showCancel(cancellable){
+ $('frozenCancel').hidden=!cancellable || task?.type!=='final';
+ $('replayCancel').hidden=!cancellable || task?.type!=='replay';
+}
+function close(){showCancel(false);epoch++;end();project=dev=task=state=null;busy=ready=false;$('frozenPanel').hidden=true;$('replayPanel').hidden=true;$('finalReport').hidden=true;$('replayReport').hidden=true;}
 async function api(path,opts={}){
  const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...opts});if(r.status===401){window.top.location.href='/';throw new Error('会话已过期');}
  const j=await r.json();if(!r.ok)throw new Error(j.error||'请求失败');return j;
@@ -56,7 +60,7 @@ async function refresh(e){
  }
  const active=f.status==='running'?{...f,type:'final'}:r.replays.find(x=>x.status==='running');
  busy=!!active;task=active?{id:active.task_id,type:active.type==='final'?'final':'replay',replay_id:active.id}:null;
- $('frozenCancel').hidden=!active;
+ showCancel(!!active);
  controls();if(active){end();poll(e);}
  else if(locked&&!completed)text('frozenProgress','上次留出任务未完成，只能重试已锁定候选。');
 }
@@ -66,11 +70,12 @@ async function poll(e){
  try{
   const r=await api('/api/task-status?task_id='+encodeURIComponent(current.id));if(e!==epoch)return;
   text(current.type==='final'?'frozenProgress':'replayProgress',r.message+' · '+r.progress+'%');
-  $('frozenCancel').hidden=!r.cancellable;
+  showCancel(r.cancellable);
   if(['completed','failed','cancelled','interrupted'].includes(r.status)){
-    task=null;busy=false;$('frozenCancel').hidden=true;await refresh(e);
+    task=null;busy=false;showCancel(false);await refresh(e);
     if(e!==epoch)return;
     if(r.status==='completed'){text(current.type==='final'?'frozenProgress':'replayProgress',current.type==='final'?'留出检验已完成。':'历史回放已完成。');
+      if(current.type==='final' && window.AASDetectionTabs.current==='compare') window.AASDetectionTabs.select('replay',true);
       if(current.replay_id){const q=await api(query('replay-result')+'&replay_id='+encodeURIComponent(current.replay_id));if(e===epoch)showReplay(q);}
     }else text(current.type==='final'?'frozenProgress':'replayProgress',r.error||r.message,true);
   }else timer=setTimeout(()=>poll(e),700);
@@ -107,6 +112,17 @@ $('replayStart').addEventListener('click',async()=>{
  try{const r=await api(base+'replay',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-AAS-Design-Metadata':enc(JSON.stringify({id:project,filename:f.name,format:{encoding:'auto',delimiter:'auto',sheet:$('replaySheet').value||null},confirm:true}))},body:f});if(e!==epoch)return;task={id:r.task_id,type:'replay',replay_id:r.replay_id};poll(e);}
  catch(err){if(e===epoch){busy=false;controls();text('replayProgress',err.message,true);}}
 });
-$('frozenCancel').addEventListener('click',async()=>{if(!task)return;try{await api('/api/task-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task_id:task.id,confirm:true})});$('frozenCancel').hidden=true;}catch(e){text('frozenProgress',e.message,true);}});
+async function cancelTask(){
+ if(!task)return;
+ const running=task;
+ try{
+  await api('/api/task-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task_id:running.id,confirm:true})});
+  if(task===running)showCancel(false);
+ }catch(err){
+  if(task===running)text(running.type==='replay'?'replayProgress':'frozenProgress',err.message,true);
+ }
+}
+$('frozenCancel').addEventListener('click',cancelTask);
+$('replayCancel').addEventListener('click',cancelTask);
 window.AASFrozenRun={open,close};
 })();
