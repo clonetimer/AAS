@@ -173,12 +173,28 @@
       available();
     }
   }
+  function updateCaseFiles() {
+    const sample=cases[$('detectionCase').value];
+    const link=$('telemetryExampleDownload'),kind=$('telemetryExampleKind'),help=$('telemetryExampleHelp'),replay=$('telemetryReplayDownload');
+    if(sample===cases.rig){
+      link.href='examples/uci-hydraulic/cycle-1788.csv';link.download='cycle-1788.csv';link.textContent='下载正常参照 CSV';
+      kind.textContent='液压台架实测 · 130 bar 正常周期';
+      help.textContent='正常参照：time_s（秒）、FS1/FS2（L/min）、state_label。采样率 10 Hz，600 行。另一个 115 bar 降压周期用于锁定模型后的独立回放。';
+      replay.hidden=false;replay.href='examples/uci-hydraulic/cycle-1921.csv';replay.download='cycle-1921.csv';replay.textContent='下载 115 bar 降压回放 CSV';
+    }else{
+      link.href='diagnostic-design-example.csv';link.download='diagnostic-design-example.csv';link.textContent='下载飞轮示例遥测';
+      kind.textContent='飞轮练习（合成数据）';
+      help.textContent='飞轮练习使用 rw_speed（rpm）和 rw_temp（°C）。时间选 time_s，工况选 mode，异常标签选 label，隔离 2 秒。';
+      replay.hidden=true;replay.removeAttribute('href');
+    }
+  }
   $('detectionCase').addEventListener('change', () => {
     const sample = cases[$('detectionCase').value];
     $('caseDescription').textContent = sample.description;
     $('loadFlywheelCase').textContent = sample === cases.wheel ? '用案例试用机理助手' : '载入案例设置';
-    caseStatus('');
+    updateCaseFiles();caseStatus('');
   });
+  updateCaseFiles();
   for (const id of ['audit', 'freeze', 'designStart']) {
     $(id).addEventListener('click', () => { if (!preparing) caseStatus(''); });
   }
