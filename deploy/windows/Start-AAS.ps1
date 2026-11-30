@@ -8,7 +8,6 @@ $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $portable = Test-Path -LiteralPath (Join-Path $Root 'portable-diagnostic.json') -PathType Leaf
 $launchUrl = "http://127.0.0.1:$Port/"
-if ($portable) { $launchUrl += '?start=mechanism-workbench' }
 $entry = Join-Path $Root 'scripts\visualization_server.py'
 $python = Join-Path $Root '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) { $python = Join-Path $Root '.python38\python.exe' }

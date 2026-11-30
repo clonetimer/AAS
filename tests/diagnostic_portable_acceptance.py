@@ -217,8 +217,12 @@ def browser_session(browser, app):
 
 
 def login(page, app, username, setup=False, screenshot=None):
-    progress("Browser: opening mechanism workbench and signing in")
-    page.goto(app.url + "/?start=mechanism-workbench", wait_until="domcontentloaded")
+    progress("Browser: choosing intelligent diagnosis on the ordinary launcher homepage")
+    page.goto(app.url + "/", wait_until="domcontentloaded")
+    expect(page.locator('.task-entry[data-module="diagnostic-design"]')).to_contain_text("传统故障检测")
+    mechanism = page.locator('.task-entry[data-module="mechanism-workbench"]')
+    expect(mechanism).to_contain_text("智能诊断")
+    mechanism.click()
     if setup:
         expect(page.locator("#accessTitle")).to_contain_text("初始化管理员", timeout=15000)
     page.locator("#loginUser").fill(username)

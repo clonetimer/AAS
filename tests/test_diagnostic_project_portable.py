@@ -35,7 +35,8 @@ def test_launcher_overrides_host_providers_without_changing_conventional_install
     # An installation can separately opt into the existing model suggestion feature.
     assert "AAS_PLANNER_" not in body and "OPENAI_API_KEY" not in body
     assert "if ($portable) { $argumentLine = '-B ' + $argumentLine }" in start
-    assert "?start=mechanism-workbench" in start
+    assert '$launchUrl = "http://127.0.0.1:$Port/"' in start
+    assert "$launchUrl +=" not in start
 
 
 def test_exact_providers_prepared_and_integrity_checked(tmp_path):
