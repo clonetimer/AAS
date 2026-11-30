@@ -5,13 +5,14 @@ const FAMILY={tracking_difference:'跟踪偏差',affine_response:'线性响应',
 const SCOPE={all:'全适用范围',conditional:'条件约束',lagged:'动态响应',unknown:'适用范围待核对'};
 const TASK={review_hypothesis:'核对候选机理及来源',review_conflicting_evidence:'核对冲突证据',review_shared_observations:'统一核对观测条件',prepare_relation_reference:'准备正常参照数据',prepare_offline_solver_inputs:'准备离线求解器输入',review_missing_solver:'补充审核过的求解器',review_joint_discrimination:'审核联合机理辨识方案'};
 const CHECK={verify_channel_direction_and_units:'核对参量方向和单位',verify_normal_reference_and_context:'确认正常参照与适用工况',separate_train_validation_calibration:'隔离训练、校准与验证场景',exclude_labels_final_and_hidden_truth:'排除标签、最终留出和隐藏真值',review_both_solver_contracts:'审核两种求解器',identical_heldout_scenarios:'采用相同独立验证场景',family_specific_admission_before_comparison:'先通过各机理的独立准入检查',truth_free_simulation_bank_and_budget:'准备无隐藏真值的仿真样本及预算',time_aligned_command_measurement:'同步指令和测量',same_engineering_unit:'相同工程单位',normal_input_output_pairs:'正常输入输出样本',input_range:'覆盖输入范围',time_history:'完整时间序列',sampling_interval:'真实采样间隔',lagged_input_output_pairs:'滞后输入输出样本',monotonic_input_output_sweeps:'单调升降程输入输出',lower_and_upper_plateau_coverage:'覆盖上下饱和平台',linear_interior:'覆盖线性区间',up_down_sweep_history:'升降程历史',direction_of_travel:'运动方向',context_labels:'工况标识',stratified_normal_replay:'分工况正常回放',operator_defined_observables:'人工确认观测量',tracking_error:'跟踪误差',linear_residual:'线性残差',lag_response:'动态响应',saturation_plateau:'饱和平台',directional_hysteresis:'方向相关迟滞',context_shift:'工况变化'};
-let epoch=0,draft=null,request=null,review=null,busy=false,reviewEpoch=0;
+let epoch=0,draft=null,request=null,review=null,busy=false,reviewEpoch=0,reviewRequest=null;
+let replayEpoch=0,replayMode=null,replayText='',replayRequest=null,replayPreview=null,evidenceResult=null,replayBusy=false;
 function status(id,s,error=false){$(id).textContent=s;$(id).classList.toggle('dd-error',error);}
 function p(parent,text,cls){const el=document.createElement('p');el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;}
 function text(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;}
 function options(el,rows,blank){el.replaceChildren();if(blank){const o=document.createElement('option');o.value='';o.textContent=blank;el.append(o);}for(const row of rows){const o=document.createElement('option');o.value=row[0];o.textContent=row[1];el.append(o);}}
-function invalidate(){epoch++;reviewEpoch++;draft=null;request=null;review=null;$('reviewPanel').hidden=true;$('planPanel').hidden=true;$('stepReview').classList.remove('active');$('stepPlan').classList.remove('active');$('confirm').checked=false;$('suggestion').replaceChildren();status('inputStatus','');}
-function invalidateReview(){reviewEpoch++;review=null;$('planPanel').hidden=true;$('stepPlan').classList.remove('active');$('confirm').checked=false;status('planStatus','');buttons();}
+function invalidate(){epoch++;reviewEpoch++;draft=null;request=null;review=null;reviewRequest=null;resetEvidence();$('reviewPanel').hidden=true;$('planPanel').hidden=true;$('stepReview').classList.remove('active');$('stepPlan').classList.remove('active');$('confirm').checked=false;$('suggestion').replaceChildren();status('inputStatus','');}
+function invalidateReview(){reviewEpoch++;review=null;reviewRequest=null;resetEvidence();$('planPanel').hidden=true;$('stepPlan').classList.remove('active');$('confirm').checked=false;status('planStatus','');buttons();}
 function channel(name='',unit=''){const row=document.createElement('div');row.className='mw-channel';const n=document.createElement('input'),u=document.createElement('input'),b=document.createElement('button');n.value=name;n.maxLength=128;n.required=true;n.placeholder='参量名称';n.setAttribute('aria-label','参量名称');u.value=unit;u.maxLength=40;u.required=true;u.placeholder='单位';u.setAttribute('aria-label','工程单位');b.type='button';b.textContent='删除';b.addEventListener('click',()=>{if($('channels').children.length<=2)return;row.remove();invalidate();});row.append(n,u,b);$('channels').append(row);}
 function buttons(){const group=draft&&draft.groups.find(g=>g.id===$('pair').value);const action=$('action').value;$('makePlan').disabled=busy||!group||!$('confirm').checked||!(action==='COMPARE'&&group.candidates.length>=2||action==='FOCUS'&&$('focus').value);$('suggest').disabled=busy||!draft||draft.groups.length!==1||!group||group.candidates.length<2||group.candidates.length>3;}
 function pairChanged(){const g=draft&&draft.groups.find(g=>g.id===$('pair').value);options($('focus'),g?g.candidates.map(c=>[c.id,c.id+' · '+(FAMILY[c.family]||c.family)]):[],'请选择');$('action').value='';$('focusWrap').hidden=true;$('pairNote').textContent=g?'本次保留该参量对的全部 '+g.candidates.length+' 个候选；其余参量对不会被判定为无关。':'请选择本次人工审核的参量对。';$('suggestion').replaceChildren();status('suggestStatus','');invalidateReview();}
@@ -35,10 +36,100 @@ $('inputs').addEventListener('input',invalidate);
 $('addChannel').addEventListener('click',()=>{if($('channels').children.length<24){channel();invalidate();}});
 $('example').addEventListener('click',()=>{invalidate();$('equipment').value='合成执行器示例（非实测）';$('goal').value='调查 response_y 在输入变化后的响应。';$('documentText').value='command_u 到 response_y 的响应存在动态滞后。\n\ncommand_u 到 response_y 的响应存在双侧饱和平台。';$('timeColumn').value='time_s';$('contextColumn').value='mode';$('labelColumn').value='';$('channels').replaceChildren();channel('command_u','V');channel('response_y','N');$('authorized').checked=false;$('observable').checked=false;status('inputStatus','合成示例已载入，请确认两项授权/观测声明。');});
 $('inputs').addEventListener('submit',async ev=>{ev.preventDefault();if(busy)return;invalidate();const e=epoch;try{request=collect();busy=true;$('analyze').disabled=true;status('inputStatus','正在本机提取原文依据…');const d=await api('analyze',request);if(e!==epoch)return;draft=d;renderDraft(d);status('inputStatus','提取完成；模型调用 0 次。');}catch(err){if(e===epoch)status('inputStatus',err.message,true);}finally{busy=false;$('analyze').disabled=false;buttons();}});
-$('pair').addEventListener('change',pairChanged);$('action').addEventListener('change',()=>{$('focusWrap').hidden=$('action').value!=='FOCUS';$('focus').value='';invalidateReview();});$('focus').addEventListener('change',invalidateReview);$('confirm').addEventListener('change',()=>{reviewEpoch++;review=null;$('planPanel').hidden=true;$('stepPlan').classList.remove('active');buttons();});
+$('pair').addEventListener('change',pairChanged);$('action').addEventListener('change',()=>{$('focusWrap').hidden=$('action').value!=='FOCUS';$('focus').value='';invalidateReview();});$('focus').addEventListener('change',invalidateReview);$('confirm').addEventListener('change',()=>{reviewEpoch++;review=null;reviewRequest=null;resetEvidence();$('planPanel').hidden=true;$('stepPlan').classList.remove('active');buttons();});
 $('suggest').addEventListener('click',async()=>{if(!draft||busy)return;const e=epoch;busy=true;buttons();status('suggestStatus','正在请求本机模型的研究方向建议…');try{const data=await api('suggest',{...request,...reviewFields()});if(e!==epoch)return;const s=data.suggestion;$('suggestion').replaceChildren();const ids=s.focus_candidate_ids||[];const label=s.action==='COMPARE'?'建议比较竞争机理':s.action==='FOCUS'?'建议重点研究 '+ids.join('、'):'暂不能确定研究方向，请人工选择或补充信息';p($('suggestion'),label+'。这不是机理证据。','dd-note');status('suggestStatus','模型调用 '+s.generation_calls+' 次；输入/输出 Token：'+(s.usage.input_tokens??'未知')+' / '+(s.usage.output_tokens??'未知')+'。未自动采用。');}catch(err){if(e===epoch)status('suggestStatus',err.message,true);}finally{busy=false;buttons();}});
-$('makePlan').addEventListener('click',async()=>{if(busy||!draft||!$('confirm').checked)return;const e=epoch,q=reviewEpoch;busy=true;buttons();status('planStatus','正在重新校验原文和审核选择…');try{const r=await api('review',{...request,...reviewFields(),group_id:$('pair').value,action:$('action').value,focus_candidate_id:$('action').value==='FOCUS'?$('focus').value:null,operator_review_confirmed:true});if(e!==epoch||q!==reviewEpoch)return;review=r;renderPlan(r);status('planStatus','审核计划已生成；模型调用 0 次，未执行实验。');}catch(err){if(e===epoch&&q===reviewEpoch)status('planStatus',err.message,true);}finally{busy=false;buttons();}});
+$('makePlan').addEventListener('click',async()=>{if(busy||!draft||!$('confirm').checked)return;const e=epoch,q=reviewEpoch;busy=true;buttons();status('planStatus','正在重新校验原文和审核选择…');try{const rr={...request,...reviewFields(),group_id:$('pair').value,action:$('action').value,focus_candidate_id:$('action').value==='FOCUS'?$('focus').value:null,operator_review_confirmed:true};const r=await api('review',rr);if(e!==epoch||q!==reviewEpoch)return;review=r;reviewRequest=rr;renderPlan(r);openEvidence(r);status('planStatus','审核计划已生成；模型调用 0 次，未执行实验。');}catch(err){if(e===epoch&&q===reviewEpoch)status('planStatus',err.message,true);}finally{busy=false;buttons();}});
 $('downloadText').addEventListener('click',()=>{if(review)download('机理诊断审核计划.md',readable(review),'text/markdown;charset=utf-8');});
 $('downloadJson').addEventListener('click',()=>{if(review)download('mechanism-review.json',JSON.stringify(review,null,2),'application/json');});
+
+const CSV_COLUMNS=['role','scenario_id','experiment_id','sweep_direction','time_s','input','output','initial_input','initial_output','repeats','unit_cost','driver_name','driver_unit','response_name','response_unit'];
+const ROLE={TRAIN:'训练',VALIDATION:'验证',CALIBRATION:'校准回放',PROBE:'前瞻候选'};
+const num=x=>typeof x==='number'&&Number.isFinite(x)?Number(x.toPrecision(6)).toString():'—';
+function replayButtons(){
+  $('replayPreview').disabled=replayBusy||!review||!reviewRequest||!replayMode||!$('replayAuthorized').checked;
+  $('replayRun').disabled=replayBusy||!replayPreview||!replayPreview.runtime_files_available||!$('replayConfirm').checked;
+}
+function clearPreview(){
+  replayEpoch++;replayRequest=null;replayPreview=null;evidenceResult=null;
+  $('replayReview').hidden=true;$('evidenceResult').hidden=true;$('replayConfirm').checked=false;
+  status('replayStatus','');replayButtons();
+}
+function resetEvidence(){
+  clearPreview();replayMode=null;replayText='';$('replayFile').value='';$('replayAuthorized').checked=false;
+  $('evidencePanel').hidden=true;$('evidenceControls').hidden=true;$('replaySource').textContent='尚未选择仿真回放。';replayButtons();
+}
+function openEvidence(r){
+  resetEvidence();$('evidencePanel').hidden=false;
+  const ready=r.binding.action==='COMPARE'&&r.competition_handoff?.competition_result?.numerical_adapter_available===true;
+  $('evidenceScope').textContent=ready?'已审核同一参量对：'+r.group.driver.name+' ('+r.group.driver.unit+') → '+r.group.response.name+' ('+r.group.response.unit+')。':'当前只支持已审核的动态滞后与静态双侧饱和竞争比较。其他机理保留审核计划，不强行数值求解。';
+  $('evidenceControls').hidden=!ready;
+  $('replayDemo').hidden=!(ready&&r.metadata.equipment==='合成执行器示例（非实测）'&&r.group.driver.name==='command_u'&&r.group.response.name==='response_y');
+}
+function csvCell(v){return '"'+String(v).replace(/"/g,'""')+'"';}
+$('replayTemplate').addEventListener('click',()=>{
+  if(!review)return;
+  const pair=[review.group.driver.name,review.group.driver.unit,review.group.response.name,review.group.response.unit];
+  const rows=[['TRAIN','train_01','','INCREASING','','','','','','','',...pair],['VALIDATION','validation_01','','DECREASING','','','','','','','',...pair],['CALIBRATION','calibration_01','cal_01','INCREASING','','','','','','','',...pair],['PROBE','','probe_01','DECREASING','','','','','','','',...pair]];
+  download('仿真回放填写模板.csv','\ufeff'+CSV_COLUMNS.join(',')+'\n'+rows.map(r=>r.map(csvCell).join(',')).join('\n')+'\n','text/csv;charset=utf-8');
+});
+$('replayDemo').addEventListener('click',()=>{
+  clearPreview();replayMode='SYNTHETIC_DEMO';replayText='';$('replayFile').value='';$('replayAuthorized').checked=false;
+  $('replaySource').textContent='合成示例（非实测，仅验证工作流程）；不会用于真实设备故障结论。';replayButtons();
+});
+$('replayFile').addEventListener('change',async()=>{
+  clearPreview();replayMode=null;replayText='';$('replayAuthorized').checked=false;replayButtons();
+  const q=replayEpoch,file=$('replayFile').files[0];if(!file)return;
+  try{if(file.size===0||file.size>1500000)throw Error('CSV 必须非空且不超过 1.5 MB');
+      const bytes=await file.arrayBuffer();const content=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+      if(q!==replayEpoch)return;replayText=content;replayMode='USER_DECLARED_SIMULATION';$('replaySource').textContent='用户声明的离线仿真：'+file.name+'。来源未经独立核实。';
+  }catch(e){if(q===replayEpoch){$('replaySource').textContent='未能读取 UTF-8 CSV';status('replayStatus',e.message,true);}}
+  finally{replayButtons();}
+});
+['replayDelay','replayBudget','replayAuthorized'].forEach(id=>$(id).addEventListener('input',clearPreview));
+$('replayConfirm').addEventListener('change',()=>{evidenceResult=null;$('evidenceResult').hidden=true;replayButtons();});
+function cell(tr,value){text(tr,'td',String(value));}
+function renderPreview(v){
+  $('replayReview').hidden=false;
+  $('replaySummary').textContent='训练 '+v.counts.TRAIN+' 组 · 验证 '+v.counts.VALIDATION+' 组 · 校准 '+v.counts.CALIBRATION+' 组 · 前瞻候选 '+v.counts.PROBE+' 组；采样间隔 '+num(v.sampling_interval_s)+' 秒；预算 '+num(v.remaining_budget)+'，可负担候选 '+v.budget_eligible_probes+' 项。预检不拟合模型。';
+  $('replayScenes').replaceChildren();for(const s of v.scenes){const tr=document.createElement('tr');cell(tr,ROLE[s.role]+' / '+s.id);cell(tr,s.direction==='INCREASING'?'升程':'降程');cell(tr,s.samples);cell(tr,num(s.input_min)+' ～ '+num(s.input_max));cell(tr,s.output_min===null?'未观测':num(s.output_min)+' ～ '+num(s.output_max));cell(tr,num(s.cost));$('replayScenes').append(tr);}
+  $('runtimeStatus').textContent=v.runtime_files_available?'已找到校验过的数值组件文件；实际运行仍需验证 Python 与依赖。':'缺少离线 DOR/ISGN 组件或 Python 3.11；可保留审核计划，暂不能计算。请联系管理员安装数值组件。';
+}
+$('replayPreview').addEventListener('click',async()=>{
+  if($('replayPreview').disabled)return;clearPreview();const q=replayEpoch;
+  if($('replayBudget').value===''||!$('replayBudget').checkValidity()){status('replayStatus','请输入有效的非负预算',true);return;}
+  const req={schema:'AAS-WORKBENCH-EVIDENCE-REQUEST/1',review_request:reviewRequest,reviewed_plan_sha256:review.binding_sha256,data_mode:replayMode,csv_text:replayText,max_delay_samples:Number($('replayDelay').value),remaining_budget:Number($('replayBudget').value),data_authorized:true};
+  replayBusy=true;replayButtons();status('replayStatus','正在检查回放结构、场景隔离与预算…');
+  try{const v=await api('evidence-preview',req);if(q!==replayEpoch)return;replayRequest=req;replayPreview=v;renderPreview(v);status('replayStatus','预检通过；未拟合、未调用模型或 DOR。');}
+  catch(e){if(q===replayEpoch)status('replayStatus',e.message,true);}
+  finally{replayBusy=false;replayButtons();}
+});
+function renderEvidence(out){
+  const r=out.numerical_result;const a=r.family_analysis;$('evidenceResult').hidden=false;$('evidenceSummary').replaceChildren();$('evidenceRows').replaceChildren();$('evidenceFrontier').replaceChildren();
+  p($('evidenceSummary'),out.preview.data_mode==='SYNTHETIC_DEMO'?'合成示例结果（非实测）。':'用户声明的离线仿真回放（来源未经独立核实）。','dd-note');
+  for(const [family,state] of Object.entries(r.portfolio_receipt.adapter_statuses)){p($('evidenceSummary'),(FAMILY[family]||family)+'：'+(state.status==='READY'?'数值粒子库已建立（不代表机理成立）':'未通过求解合同：'+(state.reason||'请补充数据')));}
+  if(!a){p($('evidenceSummary'),'无法联合比较两种机理，未生成下一观测建议。');$('evidenceRank').hidden=true;return;}
+  $('evidenceRank').hidden=false;
+  const best=a.best_utility_per_cost_experiment_id;
+  text($('evidenceSummary'),'strong',best?'类别辨识优先建议：'+best:'预算内没有正类别信息增益候选');
+  p($('evidenceSummary'),'模型结构级建议：'+(r.recommendation?.experiment_id||'无')+'。二者目标不同，不应混同为故障根因。');
+  p($('evidenceSummary'),'当前仅计算前瞻期望收益：类别先验熵 '+num(a.prior_family_entropy_bits)+' bit；排除 '+r.calibration_replays_excluded+' 组校准观测，未向 DOR 输入已获取观测。','dd-note');
+  p($('evidenceSummary'),'未验证真实机理或完整假设空间；类别按数值适配器分组，包含饱和适配器内的线性参考。','dd-note');
+  const structures=new Map((r.active_discovery.ranked_experiments||[]).map(s=>[s.experiment_id,s]));
+  for(const x of a.ranked_experiments){const tr=document.createElement('tr');cell(tr,x.experiment_id);cell(tr,num(x.cost));cell(tr,num(x.expected_family_information_gain_bits));cell(tr,num(x.utility_per_cost));cell(tr,num(structures.get(x.experiment_id)?.expected_structure_information_gain_bits));$('evidenceRows').append(tr);}
+  text($('evidenceFrontier'),'strong','单步预算与期望类别辨识收益');
+  for(const x of a.one_step_budget_frontier)p($('evidenceFrontier'),'预算 '+num(x.budget)+'：'+(x.best_experiment_id||'无有效候选')+'；'+num(x.best_expected_family_information_gain_bits)+' bit','dd-note');
+  p($('evidenceFrontier'),'这是单次下一观测的预算曲线，不是多轮实际诊断成功率。','dd-note');
+}
+$('replayRun').addEventListener('click',async()=>{
+  if($('replayRun').disabled)return;const q=replayEpoch;replayBusy=true;evidenceResult=null;$('evidenceResult').hidden=true;replayButtons();
+  status('replayStatus','正在本机拟合已审核的候选，并进行 DOR/ISGN 离线规划…');
+  try{const out=await api('evidence-run',{...replayRequest,reviewed_preview_sha256:replayPreview.binding_sha256,operator_review_confirmed:true});
+      if(q!==replayEpoch||!$('replayConfirm').checked)return;evidenceResult=out;renderEvidence(out);
+      status('replayStatus','离线计算完成；DOR 调用 '+out.provider_calls+' 次，模型 Token 0，未执行实验。');
+  }catch(e){if(q===replayEpoch)status('replayStatus',e.message,true);}
+  finally{replayBusy=false;replayButtons();}
+});
+$('downloadEvidence').addEventListener('click',()=>{if(evidenceResult)download('mechanism-evidence-plan.json',JSON.stringify(evidenceResult,null,2),'application/json');});
+
 channel();channel();
 })();

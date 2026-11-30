@@ -56,4 +56,30 @@
 <div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">继续进行异常检测设计</a></div>
 <p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。这里不会自动提交到其他项目，也不会保存用户原文到数据库。</p>
 </section>
+<section class="dd-panel" id="evidencePanel" hidden>
+<h2>4. 规划下一项离线观测</h2>
+<p id="evidenceScope" class="dd-note"></p>
+<div id="evidenceControls" hidden>
+<p>使用相同参量对的正常仿真回放，比较动态滞后与双侧静态饱和。不会启动设备或仿真实验。</p>
+<div class="mw-actions"><button type="button" id="replayTemplate">下载 CSV 表头模板</button><button type="button" id="replayDemo" hidden>使用合成回放示例</button></div>
+<label>仿真回放 CSV（UTF-8，最大 1.5 MB）<input type="file" id="replayFile" accept=".csv,text/csv"></label>
+<details class="dd-result-note"><summary>如何准备回放数据</summary>
+<p>表头必须与模板一致。每行是一个采样点；按组填写角色、唯一场景/实验编号、升降程、秒级时间、输入和输出；参量名称/单位每行必须与审核计划一致。</p>
+<ul><li>TRAIN：至少6组正常训练场景；VALIDATION：至少8组独立验证场景。每类至少2组升程和2组降程。</li><li>CALIBRATION：至少2组独立校准回放（升、降各一），填写 scenario_id、experiment_id、输出、初始状态、重复次数和单次成本。</li><li>PROBE：至少2组尚未观测的候选曲线（升、降各一），填写 experiment_id、初始状态、重复次数和单次成本；scenario_id 与 output 必须留空。</li></ul>
+<p>TRAIN/VALIDATION 的 experiment_id、initial_input、initial_output、repeats、unit_cost 留空。所有场景均匀采样、间隔一致，每组32～512点；不得放入标签、最终留出或隐藏真值。升降程用 INCREASING/DECREASING。校准与候选实验合计最多8组。成本采用用户统一的相对成本单位，不是货币。</p>
+</details>
+<div class="dd-grid"><label>最大整数时延（采样点）<select id="replayDelay"><option>1</option><option>2</option><option selected>3</option></select></label><label>后续候选观测预算<input type="number" id="replayBudget" min="0" max="1000000" step="any" value="2"></label></div>
+<p id="replaySource" class="dd-note">尚未选择仿真回放。</p>
+<label class="dd-check"><input type="checkbox" id="replayAuthorized"> 我有权使用回放资料，确认场景独立、参量和单位一致；不含标签、隐藏真值或最终留出，候选曲线仅供安全离线仿真。</label>
+<button type="button" id="replayPreview" class="primary" disabled>检查回放与预算</button>
+<p id="replayStatus" role="status" aria-live="polite"></p>
+<div id="replayReview" hidden><h3>回放预检</h3><p id="replaySummary"></p>
+<div class="dd-table-scroll"><table><thead><tr><th>角色 / 编号</th><th>方向</th><th>采样点</th><th>输入范围</th><th>输出范围</th><th>成本</th></tr></thead><tbody id="replayScenes"></tbody></table></div>
+<p id="runtimeStatus" class="dd-note"></p>
+<label class="dd-check"><input id="replayConfirm" type="checkbox"> 我已核对上述回放、场景隔离、候选曲线与预算；同意本机进行离线数值计算，不执行候选实验。</label>
+<button type="button" id="replayRun" class="primary" disabled>计算下一观测建议</button></div>
+<div id="evidenceResult" hidden><h3>离线证据规划结果</h3><div id="evidenceSummary"></div>
+<div class="dd-table-scroll"><table id="evidenceRank"><thead><tr><th>候选实验</th><th>成本</th><th>类别增益 (bit)</th><th>类别增益 / 成本</th><th>结构增益 (bit)</th></tr></thead><tbody id="evidenceRows"></tbody></table></div>
+<div id="evidenceFrontier"></div><button type="button" id="downloadEvidence">导出数值规划回执（JSON）</button></div>
+</div></section>
 </main></body></html>

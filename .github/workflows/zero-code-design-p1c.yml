@@ -20,6 +20,8 @@ on:
       - 'tests/test_p1c_r423_factored_heads.py'
       - '.gitattributes'
       - 'scripts/server/diagnostic_mechanism_workbench.py'
+      - 'scripts/server/diagnostic_workbench_evidence.py'
+      - 'tests/test_p1c_workbench_evidence.py'
       - 'tests/test_p1c_mechanism_workbench.py'
       - 'tests/mechanism_workbench_browser.py'
       - 'web/visualization/mechanism-workbench.*'
@@ -133,7 +135,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/test_p1c_model_portfolio.py tests/test_p1c_saturation_solver.py tests/test_p1c_lagged_robustness.py tests/test_p1c_lagged_solver.py tests/test_p1c_active_discovery.py tests/test_p1c_dor_bridge.py tests/test_p1c_document_hypothesis.py tests/test_p1c_r410_evidence_first.py tests/test_p1c_r412_grounding.py tests/test_p1c_r413_residual.py tests/test_p1c_r414_adaptive.py tests/test_p1c_r418_intent.py tests/test_p1c_r419_htn.py tests/test_p1c_r419b_stage.py tests/test_p1c_r420_contrastive.py tests/test_p1c_r421_factoring.py tests/test_p1c_r422_lora.py tests/test_p1c_r423_factored_heads.py tests/test_p1c_mechanism_workbench.py tests/test_p1c_r415_competition.py tests/test_p1c_r416_family_budget.py tests/test_diagnostic_mechanism_planner.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python -m pytest -q tests/test_p1c_model_portfolio.py tests/test_p1c_saturation_solver.py tests/test_p1c_lagged_robustness.py tests/test_p1c_lagged_solver.py tests/test_p1c_active_discovery.py tests/test_p1c_dor_bridge.py tests/test_p1c_document_hypothesis.py tests/test_p1c_r410_evidence_first.py tests/test_p1c_r412_grounding.py tests/test_p1c_r413_residual.py tests/test_p1c_r414_adaptive.py tests/test_p1c_r418_intent.py tests/test_p1c_r419_htn.py tests/test_p1c_r419b_stage.py tests/test_p1c_r420_contrastive.py tests/test_p1c_r421_factoring.py tests/test_p1c_r422_lora.py tests/test_p1c_r423_factored_heads.py tests/test_p1c_mechanism_workbench.py tests/test_p1c_workbench_evidence.py tests/test_p1c_r415_competition.py tests/test_p1c_r416_family_budget.py tests/test_diagnostic_mechanism_planner.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
           python -m scripts.benchmark_p1c_r412_grounding --output evidence/r412-grounding.json
           python -m scripts.benchmark_p1c_r413 --preflight-only --output evidence/r413-preflight.json
           python -m scripts.benchmark_p1c_r414 --preflight-only --output evidence/r414-preflight.json

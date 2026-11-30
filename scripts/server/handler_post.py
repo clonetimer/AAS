@@ -76,6 +76,22 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/evidence-preview',
+                           '/api/v2/diagnostic-design/mechanism-workbench/evidence-run'):
+            from scripts.server import diagnostic_workbench_evidence as wb_evidence
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('回放请求超过2 MB或格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('回放请求不完整')
+                payload=discovery.decode(raw)
+                fn=wb_evidence.preview if parsed.path.endswith('/evidence-preview') else wb_evidence.run
+                return main.json_response(self,fn(main.ROOT,payload))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '回放请求或离线计算无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='回放结构或数值组件校验失败，请核对CSV模板及运行环境'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/analyze',
                            '/api/v2/diagnostic-design/mechanism-workbench/suggest',
                            '/api/v2/diagnostic-design/mechanism-workbench/review'):
