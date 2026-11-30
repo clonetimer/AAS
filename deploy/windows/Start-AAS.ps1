@@ -8,17 +8,23 @@ $ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $portable = Test-Path -LiteralPath (Join-Path $Root 'portable-diagnostic.json') -PathType Leaf
 $launchUrl = "http://127.0.0.1:$Port/"
-if ($portable) { $launchUrl += '?start=diagnostic-design' }
+if ($portable) { $launchUrl += '?start=mechanism-workbench' }
 $entry = Join-Path $Root 'scripts\visualization_server.py'
 $python = Join-Path $Root '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) { $python = Join-Path $Root '.python38\python.exe' }
 if ($portable) {
     $python = Join-Path $Root '.python311\python.exe'
+    if (Test-Path -LiteralPath (Join-Path $Root '.aas-project-migration') -PathType Container) {
+        throw '上次项目迁移仍在进行或尚未完成。请在新目录重新运行 Migrate-Projects.cmd 并选择同一原目录，完成后再启动。'
+    }
     if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw '便携版运行环境缺失，请重新完整解压 ZIP。' }
     # Do not use inherited Python/provider overrides or any dependency download.
     Remove-Item Env:PYTHONHOME,Env:PYTHONPATH -ErrorAction SilentlyContinue
     $env:AAS_DESIGN_PYTHON = $python
     $env:AAS_DESIGN_PROVIDER_ROOT = Join-Path $Root 'runtime\diagnostic_design'
+    $env:AAS_DISCOVERY_PROVIDER_ROOT = Join-Path $Root 'runtime\diagnostic_discovery'
+    $env:AAS_WORKBENCH_AUTOGEN_ROOT = Join-Path $Root 'runtime\diagnostic_mechanism_design'
+    $env:PYTHONNOUSERSITE = '1'
     $env:PIP_NO_INDEX = '1'
     $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
     $env:PIP_CONFIG_FILE = 'NUL'
@@ -65,6 +71,7 @@ if (Test-Path -LiteralPath $serviceFile) { Remove-Item -LiteralPath $serviceFile
 $stdout = Join-Path $logDir 'service.stdout.log'
 $stderr = Join-Path $logDir 'service.stderr.log'
 $argumentLine = '"' + $entry + '" --host 127.0.0.1 --port ' + $Port
+if ($portable) { $argumentLine = '-B ' + $argumentLine }
 $process = Start-Process -FilePath $python -ArgumentList $argumentLine -WorkingDirectory $Root -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
 
 $ready = $false

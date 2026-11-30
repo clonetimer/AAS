@@ -11,7 +11,10 @@ from tests.diagnostic_design_http_fixture import design_http_server
 from tests.test_diagnostic_design_p1 import require_runtime
 from tests.test_diagnostic_design_p1b import relation_csv
 
-API = "/api/v2/diagnostic-design/mechanism-workbench/"
+from tests.diagnostic_project_flow import (
+    API, click_save, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
+)
+
 CREDENTIALS = {"username": "fixture-admin", "password": "Fixture-password-123"}
 
 
@@ -59,18 +62,6 @@ def open_workbench(browser, url, errors, first=False):
     return context, page, frame
 
 
-def click_save(page, frame):
-    with page.expect_response(lambda response: response.url.endswith(API + "project-save")) as saved:
-        frame.locator("#saveProject").click()
-    assert saved.value.ok, saved.value.text()
-    return saved.value.json()
-
-
-def reopen(frame, project_id):
-    frame.locator("#projectList").select_option(project_id)
-    frame.locator("#openProject").click()
-
-
 def test_diagnostic_project_resume_and_export(tmp_path, monkeypatch):
     require_runtime()
     monkeypatch.setenv("AAS_PLANNER_PROVIDER", "disabled")
@@ -85,12 +76,7 @@ def test_diagnostic_project_resume_and_export(tmp_path, monkeypatch):
         browser = driver.chromium.launch(headless=True)
         with restarted_server(app_root) as url:
             context, page, frame = open_workbench(browser, url, errors, first=True)
-            frame.locator("#example").click()
-            frame.locator("#labelColumn").fill("label")
-            frame.locator("#authorized").check()
-            document = frame.locator("#documentText").input_value()
-            draft = click_save(page, frame)
-            assert draft["stage"] == "DRAFT" and draft["review"] is None
+            draft, document = save_draft(page, frame)
             project_id = draft["project_id"]
             context.close()
 
@@ -99,50 +85,8 @@ def test_diagnostic_project_resume_and_export(tmp_path, monkeypatch):
             context, page, frame = open_workbench(browser, url, errors)
             reopen(frame, project_id)
             expect(frame.locator("#documentText")).to_have_value(document)
-            frame.locator("#observable").check()
-            frame.locator("#analyze").click()
-            frame.locator("#action").select_option("COMPARE")
-            frame.locator("#confirm").check()
-            frame.locator("#makePlan").click()
-            expect(frame.locator("#planPanel")).to_be_visible()
-            reviewed = click_save(page, frame)
-            assert reviewed["stage"] == "REVIEWED" and reviewed["evidence"] is None
-            frame.locator("#replayDemo").click()
-            frame.locator("#replayAuthorized").check()
-            frame.locator("#replayPreview").click()
-            frame.locator("#replayConfirm").check()
-            frame.locator("#replayRun").click()
-            expect(frame.locator("#replayStatus")).to_contain_text("DOR 调用 1 次", timeout=90000)
-            evidence = click_save(page, frame)
-            assert evidence["stage"] == "EVIDENCE_READY" and evidence["design"] is None
-            frame.locator("#algorithmConfirm").check()
-            frame.locator("#algorithmCompile").click()
-            expect(frame.locator("#algorithmStatus")).to_contain_text("autogen 调用 1 次", timeout=30000)
-            plan = click_save(page, frame)
-            assert plan["project_id"] == project_id and plan["revision"] > draft["revision"]
-            assert plan["review"]["binding"]["candidate_ids"] == ["H1", "H2"]
-            assert plan["design"]["manifest"]["unique_requirement_count"] == 11
-            assert plan["evidence"]["preview"]["data_mode"] == "SYNTHETIC_DEMO"
-
-            frame.locator("#openBaseline").click()
-            frame.locator("#file").set_input_files(str(telemetry))
-            frame.locator("#inspect").click()
-            frame.locator("#applyMechanismPrefill").click()
-            expect(frame.get_by_label("选择 command_u", exact=True)).to_be_checked()
-            frame.locator("#observable").check()
-            frame.locator("#embargo").fill("2")
-            frame.locator("#audit").click()
-            expect(frame.locator("#auditSummary")).to_contain_text("数据检查通过")
-            frame.locator("#normalConfirmed").check()
-            frame.locator("#freeze").click()
-            frame.locator("#designStart").click()
-            expect(frame.locator("#designReport")).to_be_visible(timeout=60000)
-            with page.expect_response(lambda response: response.url.endswith(API + "project-detection")) as attached:
-                frame.locator("#attachProjectDetection").click()
-            assert attached.value.ok, attached.value.text()
-            expect(frame.locator("#projectDetectionStatus")).to_contain_text("已保存到")
-            frame.locator("#returnToReportProject").click()
-            expect(frame.locator("#projectDetection")).to_be_visible()
+            plan = run_review_evidence_design(page, frame, draft)
+            run_and_attach_comparison(page, frame, telemetry)
             context.close()
 
         # Offline reports are still available after restart, with no provider calls on open/export.

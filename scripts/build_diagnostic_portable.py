@@ -6,17 +6,19 @@ lock then installed from local files with --no-index/--require-hashes. The
 result includes the existing AAS server/GUI, not another application.
 """
 from __future__ import annotations
-import argparse,csv,hashlib,io,json,os,math,re,shutil,subprocess,sys,tempfile,urllib.request,zipfile
+import argparse,hashlib,json,os,shutil,subprocess,sys,tempfile,urllib.request,zipfile
 from email.parser import BytesParser
 from pathlib import Path
 from scripts.prepare_diagnostic_design_runtime import prepare
-from scripts.server.diagnostic_design_worker import AUTOGEN_COMMIT,DOR_COMMIT
+from scripts.server import diagnostic_active_discovery as discovery
+from scripts.server import diagnostic_workbench_autogen as mechanism
+from scripts import verify_diagnostic_portable as portable
 from scripts.build_windows_offline_package import normalize_distribution,parse_lock,validate_wheelhouse,sha256_file
 
 PYTHON_URL="https://www.python.org/ftp/python/3.11.9/python-3.11.9-embeddable-amd64.zip"
 PYTHON_SHA="33b448f95fecb7c6f802157dbd5e6b40a2ad9bfc8b95ca634a06ba4073ad1ac0"
 SOURCE_TOP={"core","scripts","detectors","evaluator","runner","src","utils","web","configs","licenses","native_plugins"}
-ROOT_FILES={"config.yaml","README.md","requirements.txt","requirements-diagnostic-design-runtime.txt","requirements-diagnostic-portable-lock.txt"}
+ROOT_FILES={portable.GUIDE,"config.yaml","README.md","requirements.txt","requirements-diagnostic-design-runtime.txt","requirements-diagnostic-portable-lock.txt"}
 DENIED_NAMES={".aas_admin.json",".aas-service.json",".aas-install.json",".env"}
 DENIED_EXT={".db",".sqlite",".sqlite3",".pkl",".pickle",".joblib",".pt",".pth",".onnx",".zip",".whl",".log",".pyc",".pyo",".bak",".dll",".exe"}
 
@@ -54,16 +56,49 @@ def delivery_roster(root):
         seen.add(rel.casefold());result[rel]=p
     return result
 
-def build(source,autogen,dor,output):
+def prepare_project_providers(root, autogen_checkout, mechanism_checkout, dor_checkout):
+    runtime = root/"runtime"
+    prepare(autogen_checkout, dor_checkout, runtime/"diagnostic_design")
+    discovery.prepare(dor_checkout, runtime/"diagnostic_discovery")
+    mechanism.prepare(mechanism_checkout, runtime/"diagnostic_mechanism_design")
+    portable.verify_providers(root)
+
+
+def prepare_project_example(root):
+    # Preserve every sample (including its precision, order and line endings).
+    # Only the two column aliases differ from the existing synthetic exercise.
+    raw = (root/"web/visualization/diagnostic-design-example.csv").read_bytes()
+    header, newline, records = raw.partition(b"\n")
+    if header.rstrip(b"\r") != b"time_s,rw_speed,rw_temp,mode,label" or not records:
+        raise ValueError("unexpected synthetic telemetry example header or missing records")
+    destination = root/"examples/project-telemetry.csv"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(header.replace(b"rw_speed,rw_temp", b"command_u,response_y") + newline + records)
+
+
+GUIDE_TEXT = r"""AAS 诊断项目 Windows 离线便携版 P4
+
+1. 完整解压 ZIP 到新的本机可写目录，打开其中的 AAS 文件夹。保留原来的安装目录。
+2. 首次启动前可双击「验证完整性.cmd」。从旧版迁移时，请先停止两套服务，在新目录首次启动前运行 Migrate-Projects.cmd，选择原 AAS 文件夹。
+3. 双击 Start-AAS.cmd，在浏览器创建本机管理员账号并登录「机理诊断规划」。可保存设备和资料草稿、审核机理、预检回放、运行 DOR 离线规划、编译 autogen 设计需求。
+4. 合成练习可从工作台载入合成执行器，审核竞争机理，按需使用内置合成回放。生成需求后保存项目并交接到异常检测，选用 examples/project-telemetry.csv 完成开发验证，将报告写回当前项目。示例仅用于学习，源自原有合成练习的同一批数值样本。
+5. 双击 Stop-AAS.cmd 停止服务。再次从同一目录启动可继续已保存的项目。项目 JSON 包含已授权设备原文和当前回执，交付前请核对接收范围。
+6. 逐项操作、数据位置、备份迁移、故障排查与人工验收请见 docs\P1C_PRODUCT_R1_P4_WINDOWS.md。
+
+适用 Windows x64，需已安装浏览器。压缩包含固定版本 Python 3.11.9、依赖和三组本地算法组件，目标机无需另装 Python 或联网安装。系统可能需要 VC++ 运行库。此版本供地面离线研究试用；软件流程验证与独立设备效果验证分开记录。
+"""
+
+
+def build(source,autogen,dor,output,*,autogen_mechanism):
     if os.name!="nt" or sys.version_info[:2]!=(3,11):raise ValueError("Windows CPython 3.11 build host required")
     source=Path(source).resolve();output=Path(output).resolve()
     if output.exists():raise FileExistsError(output)
     commit=git("rev-parse","HEAD",cwd=source).decode().strip()
-    lock=source/"requirements-diagnostic-portable-lock.txt"
-    required=dict(parse_lock(lock))
     with tempfile.TemporaryDirectory(prefix="aas-portable-build-") as td:
         tmp=Path(td);root=tmp/"AAS";root.mkdir()
         count=source_files(source,root,commit)
+        lock=root/"requirements-diagnostic-portable-lock.txt"
+        required=dict(parse_lock(lock))
         python_zip=tmp/"python.zip"
         with urllib.request.urlopen(PYTHON_URL,timeout=90) as r,python_zip.open("wb") as f:shutil.copyfileobj(r,f)
         if sha256_file(python_zip)!=PYTHON_SHA:raise ValueError("official CPython archive SHA-256 mismatch")
@@ -93,16 +128,22 @@ def build(source,autogen,dor,output):
         # Start-AAS.cmd and bundled python only, never those wrappers.
         for p in (site/"bin",site/"Scripts"):
             if p.exists():shutil.rmtree(p)
-        prepare(autogen,dor,root/"runtime/diagnostic_design")
-        for name in ("Start-AAS.ps1","Start-AAS.cmd","Stop-AAS.ps1","Stop-AAS.cmd"):
+        prepare_project_providers(root, autogen, autogen_mechanism, dor)
+        prepare_project_example(root)
+        for name in ("Start-AAS.ps1","Start-AAS.cmd","Stop-AAS.ps1","Stop-AAS.cmd","Migrate-Projects.cmd"):
             p=root/name;p.write_bytes(git("show",commit+":deploy/windows/"+name,cwd=source))
-        (root/"验证完整性.cmd").write_bytes(b'@echo off\r\n"%~dp0.python311\\python.exe" -B "%~dp0scripts\\verify_diagnostic_portable.py"\r\nif errorlevel 1 echo Verification failed.\r\npause\r\n')
-        (root/"使用说明.txt").write_text("AAS 智能诊断便携版（离线研究候选）\n1. 完整解压到新的本机可写目录，双击 Start-AAS.cmd。\n2. 创建本机管理员账号，自动进入智能诊断设计。上传自有 CSV 或 Excel；首次可下载合成示例练习。\n3. 确认机理与参量、正常时段及数据划分；自动设计、锁定检验、下载模型、新遥测回放。\n4. 关闭网页不会停止服务；双击 Stop-AAS.cmd。备份前请停止服务，保留 datasets、configs、models、outputs。不要覆盖已有目录。\n无需安装 Python 或联网安装依赖。不含示例历史库、预置模型、PyTorch/torchvision；其他 AAS 功能未作本介质完整验收。仅 Windows x64，使用已安装浏览器；可能依赖系统 VC++ 运行库。Python 3.11.9 是固定旧版 Windows 运行时，正式发布前需安全维护审查。仅地面离线，不用于飞行控制。模型及派生数据须保密。\n",encoding="utf-8-sig")
-        if not (root/'web/visualization/diagnostic-design-example.csv').is_file():raise ValueError('missing synthetic example')
-        (root/"runtime/provenance.json").write_text(json.dumps({"python_url":PYTHON_URL,"python_sha256":PYTHON_SHA,"wheel_hashes":receipt,"source_commit":commit,"provider_commits":{"autogen":AUTOGEN_COMMIT,"dor":DOR_COMMIT}},indent=2),encoding="utf-8")
+        (root/"验证完整性.cmd").write_bytes(b'@echo off\r\n"%~dp0.python311\\python.exe" -B "%~dp0scripts\\verify_diagnostic_portable.py"\r\nset RC=%ERRORLEVEL%\r\nif not "%RC%"=="0" echo Verification failed.\r\npause\r\nexit /b %RC%\r\n')
+        (root/"使用说明.txt").write_text(GUIDE_TEXT, encoding="utf-8-sig")
+        provenance = {"python_url": PYTHON_URL, "python_sha256": PYTHON_SHA, "wheel_hashes": receipt,
+                      "source_commit": commit, "provider_commits": portable.PROVIDER_COMMITS,
+                      "provider_blobs": portable.PROVIDER_BLOBS}
+        (root/"runtime/provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
         prune_bytecode(root)
         roster=delivery_roster(root)
-        marker={"schema":"AAS-DIAGNOSTIC-PORTABLE/1","source_commit":commit,"provider_commits":{"autogen":AUTOGEN_COMMIT,"dor":DOR_COMMIT},"packages":required,"scope":"DIAGNOSTIC_DESIGN_ONLY","entries":{name:{"sha256":sha256_file(p),"bytes":p.stat().st_size} for name,p in roster.items()}}
+        marker = {"schema": portable.SCHEMA, "product_name": portable.PRODUCT_NAME,
+                  "product_version": portable.PRODUCT_VERSION, "scope": portable.SCOPE, "source_commit": commit,
+                  "provider_commits": portable.PROVIDER_COMMITS, "packages": required,
+                  "entries": {name: {"sha256": sha256_file(p), "bytes": p.stat().st_size} for name, p in roster.items()}}
         (root/"portable-diagnostic.json").write_text(json.dumps(marker,ensure_ascii=False,indent=2),encoding="utf-8")
         exe=runtime/"python.exe"
         subprocess.check_call([str(exe),"-B","-m","pip","check"],cwd=root,env=env)
@@ -125,9 +166,9 @@ def build(source,autogen,dor,output):
                 with z.open("AAS/"+name) as stream:
                     for block in iter(lambda:stream.read(1024*1024),b""):h.update(block)
                 if h.hexdigest()!=m["sha256"] or z.getinfo("AAS/"+name).file_size!=m["bytes"]:raise ValueError("portable output hash mismatch")
-    return {"status":"BUILT","source_commit":commit,"bytes":output.stat().st_size,"sha256":sha256_file(output),"source_files":count,"manifest_entries":len(marker["entries"]),"wheel_count":len(receipt),"scope":"DIAGNOSTIC_DESIGN_ONLY"}
+    return {"status":"BUILT","source_commit":commit,"bytes":output.stat().st_size,"sha256":sha256_file(output),"source_files":count,"manifest_entries":len(marker["entries"]),"wheel_count":len(receipt),"scope":portable.SCOPE,"product_name":portable.PRODUCT_NAME,"product_version":portable.PRODUCT_VERSION,"provider_commits":portable.PROVIDER_COMMITS}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--source",required=True);p.add_argument("--autogen",required=True);p.add_argument("--dor",required=True);p.add_argument("--out",required=True);p.add_argument("--receipt",required=True)
-    a=p.parse_args();r=build(a.source,a.autogen,a.dor,a.out);Path(a.receipt).write_text(json.dumps(r,indent=2),encoding="utf-8");print(json.dumps(r))
+    p=argparse.ArgumentParser();p.add_argument("--source",required=True);p.add_argument("--autogen",required=True);p.add_argument("--autogen-mechanism",required=True);p.add_argument("--dor",required=True);p.add_argument("--out",required=True);p.add_argument("--receipt",required=True)
+    a=p.parse_args();r=build(a.source,a.autogen,a.dor,a.out,autogen_mechanism=a.autogen_mechanism);Path(a.receipt).write_text(json.dumps(r,indent=2),encoding="utf-8");print(json.dumps(r))
 if __name__=="__main__":main()

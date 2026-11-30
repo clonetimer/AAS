@@ -4,6 +4,8 @@ from pathlib import Path
 def test_home_quick_access_exposes_complete_user_workflow():
     html = (Path(__file__).resolve().parents[1] / "web" / "visualization" / "home.html").read_text(encoding="utf-8")
     expected = {
+        "/index.html#mechanism-workbench": "机理诊断规划",
+        "/index.html#diagnostic-design": "智能诊断设计",
         "/browser.html": "历史遥测数据库",
         "/simulation.html": "故障模拟数据库",
         "/preprocess.html": "数据预处理",

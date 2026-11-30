@@ -4,9 +4,16 @@
   var initialized = false;
   var authenticated = false;
   var setupMode = false;
-  var startDesign = new URLSearchParams(location.search).get('start') === 'diagnostic-design';
-  var designUrl='/index.html#diagnostic-design';
-  if(startDesign){$('heroEnter').href=designUrl;$('heroEnter').textContent='开始智能诊断设计';}
+  var startModule = new URLSearchParams(location.search).get('start');
+  var startLabels = new Map([
+    ['mechanism-workbench', '打开机理诊断项目'],
+    ['diagnostic-design', '开始智能诊断设计']
+  ]);
+  var startUrl = startLabels.has(startModule) ? '/index.html#' + startModule : null;
+  if (startUrl) {
+    $('heroEnter').href = startUrl;
+    $('heroEnter').textContent = startLabels.get(startModule);
+  }
   function nowClock() {
     var date = new Date();
     $('timeText').textContent = date.toLocaleTimeString('zh-CN', {hour12: false});
@@ -21,7 +28,7 @@
   }
   function text(id, value) { $(id).textContent = String(value); }
   function showLogin() { $('loginUser').focus(); $('loginPanel').scrollIntoView({behavior:'smooth',block:'center'}); }
-  $('headerAction').addEventListener('click', function () { if (authenticated) location.href='/index.html'; else showLogin(); });
+  $('headerAction').addEventListener('click', function () { if (authenticated) location.href=startUrl || '/index.html'; else showLogin(); });
   $('heroEnter').addEventListener('click', function (event) { if (!authenticated) { event.preventDefault(); showLogin(); } });
   document.querySelectorAll('.module-card').forEach(function (link) { link.addEventListener('click', function (event) { if (!authenticated) { event.preventDefault(); showLogin(); } }); });
   $('passwordToggle').addEventListener('click', function () {
@@ -58,7 +65,7 @@
       await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:body});
       $('loginPassword').value='';
       renderAccount(await api('/api/auth/status'));
-      if(startDesign&&authenticated){location.replace(designUrl);return;}
+      if(startUrl&&authenticated){location.replace(startUrl);return;}
       await refreshSummary();
     } catch (error) { text('formError',error.message); }
     finally { button.disabled=false; }
@@ -125,7 +132,7 @@
     }
   }
   (async function init(){
-    try {var state=await api('/api/auth/status');renderAccount(state);if(startDesign&&state.authenticated){location.replace(designUrl);return;}if(startDesign)showLogin();await refreshSummary();}
+    try {var state=await api('/api/auth/status');renderAccount(state);if(startUrl&&state.authenticated){location.replace(startUrl);return;}if(startUrl)showLogin();await refreshSummary();}
     catch(error){text('formError','无法连接到服务器：'+error.message);}
   })();
   // 后台标签页不再空转请求；回到前台立即补一次，并在卸载时清掉定时器。
