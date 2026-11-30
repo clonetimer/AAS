@@ -1,0 +1,2887 @@
+{
+  "schema": "AAS-P1C-R422-AUTHORED-SUPERVISION/1",
+  "role": "TRAIN",
+  "scope": "AUTHORED_SYNTHETIC_NOT_INDEPENDENT_EXPERT_REVIEW",
+  "rows": [
+    {
+      "id": "TR01-1",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Study outlet_pressure gradually approaching a steady value after the input step.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR01-2",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Check how outlet_pressure continues changing when the input has already settled.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR01-3",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "调查 outlet_pressure 在输入突变之后逐渐趋近稳态的过程。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR01-4",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Study outlet_pressure flattening at the low and high ends of the input range.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR01-5",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Check outlet_pressure for a constant output level at each extreme input.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR01-6",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "调查 outlet_pressure 在输入上下限附近出现的输出平台。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR01-7",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Design observations to distinguish lagged_response from saturation for outlet_pressure.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR01-8",
+      "role": "TRAIN",
+      "group": "TR01",
+      "device": "hydraulic pressure stage",
+      "pair": [
+        {
+          "name": "valve_current",
+          "unit": "A"
+        },
+        {
+          "name": "outlet_pressure",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Investigate abnormal outlet_pressure; no distinguishing behavior is specified.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "valve_current -> outlet_pressure: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "valve_current -> outlet_pressure: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR02-1",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study joint_position taking different values at identical input on rising and falling sweeps.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR02-2",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Check whether the path traversed changes joint_position for the same input.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR02-3",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "调查 joint_position 在同一输入值下升程与降程输出不一致的现象。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR02-4",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study joint_position having different input-output curves under distinct operating modes.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR02-5",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Check the change in the response law of joint_position when the operating regime changes.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR02-6",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "调查 joint_position 在不同工况下对应同一输入的关系改变。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR02-7",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "比较 joint_position 的两种候选机理（hysteresis 与 context_dependent），并明确区分性证据。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR02-8",
+      "role": "TRAIN",
+      "group": "TR02",
+      "device": "robot joint servo",
+      "pair": [
+        {
+          "name": "joint_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "joint_position",
+          "unit": "deg"
+        }
+      ],
+      "goal": "检查 joint_position 异常，但未提供可区分的表现。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "joint_setpoint -> joint_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "joint_setpoint -> joint_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR03-1",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Study body_temperature changing by equal increments for equal increments of input.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR03-2",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Check the nearly straight static input-output characteristic of body_temperature.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR03-3",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "调查 body_temperature 随输入等比例变化的关系。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR03-4",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Study the difference between body_temperature and its command at the same instant.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR03-5",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Check how far the measured body_temperature deviates from the simultaneous reference.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR03-6",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "调查 body_temperature 与同一时刻指令值的偏差。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR03-7",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Design observations to distinguish affine_response from tracking_difference for body_temperature.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR03-8",
+      "role": "TRAIN",
+      "group": "TR03",
+      "device": "thermal regulation",
+      "pair": [
+        {
+          "name": "temp_reference",
+          "unit": "K"
+        },
+        {
+          "name": "body_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Investigate abnormal body_temperature; no distinguishing behavior is specified.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "temp_reference -> body_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "temp_reference -> body_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR04-1",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Study coolant_temperature gradually approaching a steady value after the input step.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR04-2",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Check how coolant_temperature continues changing when the input has already settled.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR04-3",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "调查 coolant_temperature 在输入突变之后逐渐趋近稳态的过程。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR04-4",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Study coolant_temperature having different input-output curves under distinct operating modes.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR04-5",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Check the change in the response law of coolant_temperature when the operating regime changes.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR04-6",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "调查 coolant_temperature 在不同工况下对应同一输入的关系改变。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR04-7",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "比较 coolant_temperature 的两种候选机理（lagged_response 与 context_dependent），并明确区分性证据。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR04-8",
+      "role": "TRAIN",
+      "group": "TR04",
+      "device": "fluid cooling module",
+      "pair": [
+        {
+          "name": "heater_duty",
+          "unit": "%"
+        },
+        {
+          "name": "coolant_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "检查 coolant_temperature 异常，但未提供可区分的表现。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_duty -> coolant_temperature: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_duty -> coolant_temperature: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR05-1",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "Study bus_voltage flattening at the low and high ends of the input range.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR05-2",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "Check bus_voltage for a constant output level at each extreme input.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR05-3",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "调查 bus_voltage 在输入上下限附近出现的输出平台。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR05-4",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "Study bus_voltage changing by equal increments for equal increments of input.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR05-5",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "Check the nearly straight static input-output characteristic of bus_voltage.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR05-6",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "调查 bus_voltage 随输入等比例变化的关系。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR05-7",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "Design observations to distinguish saturation from affine_response for bus_voltage.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR05-8",
+      "role": "TRAIN",
+      "group": "TR05",
+      "device": "power converter",
+      "pair": [
+        {
+          "name": "load_input",
+          "unit": "A"
+        },
+        {
+          "name": "bus_voltage",
+          "unit": "V"
+        }
+      ],
+      "goal": "Investigate abnormal bus_voltage; no distinguishing behavior is specified.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "load_input -> bus_voltage: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "load_input -> bus_voltage: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR06-1",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study mirror_angle taking different values at identical input on rising and falling sweeps.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR06-2",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Check whether the path traversed changes mirror_angle for the same input.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR06-3",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "调查 mirror_angle 在同一输入值下升程与降程输出不一致的现象。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR06-4",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study the difference between mirror_angle and its command at the same instant.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR06-5",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Check how far the measured mirror_angle deviates from the simultaneous reference.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR06-6",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "调查 mirror_angle 与同一时刻指令值的偏差。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR06-7",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "比较 mirror_angle 的两种候选机理（hysteresis 与 tracking_difference），并明确区分性证据。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR06-8",
+      "role": "TRAIN",
+      "group": "TR06",
+      "device": "optical mount",
+      "pair": [
+        {
+          "name": "mirror_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "mirror_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "检查 mirror_angle 异常，但未提供可区分的表现。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "mirror_setpoint -> mirror_angle: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "mirror_setpoint -> mirror_angle: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR07-1",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Investigate the elapsed time needed for shaft_speed to reach its final level.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR07-2",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "研究 shaft_speed 对输入变化的瞬态响应随时间衰减的过程。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR07-3",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Check the continuing transient of shaft_speed after the command has become constant.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR07-4",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Investigate shaft_speed no longer increasing beyond its upper input threshold and no longer decreasing beyond its lower threshold.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR07-5",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "研究 shaft_speed 在很低和很高的输入下均不再明显改变的现象。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR07-6",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Check the two bounded end regions of the static curve of shaft_speed.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR07-7",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Design observations to distinguish lagged_response from saturation for shaft_speed.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR07-8",
+      "role": "TRAIN",
+      "group": "TR07",
+      "device": "rotating drive",
+      "pair": [
+        {
+          "name": "motor_voltage",
+          "unit": "V"
+        },
+        {
+          "name": "shaft_speed",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Investigate abnormal shaft_speed; no distinguishing behavior is specified.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "motor_voltage -> shaft_speed: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "motor_voltage -> shaft_speed: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR08-1",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Investigate the closed loop in the input-output curve of stroke_position under a forward and reverse sweep.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR08-2",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "研究 stroke_position 对相同输入的响应与之前的运动方向有关的现象。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR08-3",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Check the distinct forward and backward branches of stroke_position at matched excitation.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR08-4",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Investigate how stroke_position depends on the environmental regime even for identical input.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR08-5",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "研究 stroke_position 在两种运行模式下的增益关系变化。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR08-6",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Check the regime-specific input-output mapping of stroke_position.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR08-7",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "比较 stroke_position 的两种候选机理（hysteresis 与 context_dependent），并明确区分性证据。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR08-8",
+      "role": "TRAIN",
+      "group": "TR08",
+      "device": "linear actuator",
+      "pair": [
+        {
+          "name": "stroke_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stroke_position",
+          "unit": "mm"
+        }
+      ],
+      "goal": "检查 stroke_position 异常，但未提供可区分的表现。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "stroke_reference -> stroke_position: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "stroke_reference -> stroke_position: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR09-1",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Investigate the constant static gain and intercept of chamber_temperature over the working range.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR09-2",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "研究 chamber_temperature 在工作区间内近似线性增长的规律。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR09-3",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Check the static proportional relationship of chamber_temperature.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR09-4",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Investigate the pointwise command-minus-measurement error of chamber_temperature.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR09-5",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "研究 chamber_temperature 的实际值与同时刻期望值不一致的问题。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR09-6",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Check the instantaneous tracking error of chamber_temperature against the reference.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR09-7",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Design observations to distinguish affine_response from tracking_difference for chamber_temperature.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR09-8",
+      "role": "TRAIN",
+      "group": "TR09",
+      "device": "test chamber",
+      "pair": [
+        {
+          "name": "air_reference",
+          "unit": "K"
+        },
+        {
+          "name": "chamber_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Investigate abnormal chamber_temperature; no distinguishing behavior is specified.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "air_reference -> chamber_temperature: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "air_reference -> chamber_temperature: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR10-1",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Investigate the elapsed time needed for pump_flow to reach its final level.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR10-2",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "研究 pump_flow 对输入变化的瞬态响应随时间衰减的过程。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR10-3",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Check the continuing transient of pump_flow after the command has become constant.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "TR10-4",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Investigate how pump_flow depends on the environmental regime even for identical input.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR10-5",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "研究 pump_flow 在两种运行模式下的增益关系变化。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR10-6",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Check the regime-specific input-output mapping of pump_flow.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "TR10-7",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "比较 pump_flow 的两种候选机理（lagged_response 与 context_dependent），并明确区分性证据。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR10-8",
+      "role": "TRAIN",
+      "group": "TR10",
+      "device": "pump drive",
+      "pair": [
+        {
+          "name": "pump_power",
+          "unit": "W"
+        },
+        {
+          "name": "pump_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "检查 pump_flow 异常，但未提供可区分的表现。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "pump_power -> pump_flow: A first-order transient response is a supported investigation candidate."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "pump_power -> pump_flow: The response relation may depend on operating context."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR11-1",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "Investigate rail_current no longer increasing beyond its upper input threshold and no longer decreasing beyond its lower threshold.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR11-2",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "研究 rail_current 在很低和很高的输入下均不再明显改变的现象。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR11-3",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "Check the two bounded end regions of the static curve of rail_current.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "TR11-4",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "Investigate the constant static gain and intercept of rail_current over the working range.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR11-5",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "研究 rail_current 在工作区间内近似线性增长的规律。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR11-6",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "Check the static proportional relationship of rail_current.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "TR11-7",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "Design observations to distinguish saturation from affine_response for rail_current.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR11-8",
+      "role": "TRAIN",
+      "group": "TR11",
+      "device": "supply module",
+      "pair": [
+        {
+          "name": "source_setting",
+          "unit": "V"
+        },
+        {
+          "name": "rail_current",
+          "unit": "A"
+        }
+      ],
+      "goal": "Investigate abnormal rail_current; no distinguishing behavior is specified.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "source_setting -> rail_current: A static affine relation is a supported candidate."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_setting -> rail_current: The static characteristic has potential two-sided clipping."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "TR12-1",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Investigate the closed loop in the input-output curve of antenna_azimuth under a forward and reverse sweep.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR12-2",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "研究 antenna_azimuth 对相同输入的响应与之前的运动方向有关的现象。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR12-3",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Check the distinct forward and backward branches of antenna_azimuth at matched excitation.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "TR12-4",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Investigate the pointwise command-minus-measurement error of antenna_azimuth.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR12-5",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "研究 antenna_azimuth 的实际值与同时刻期望值不一致的问题。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR12-6",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Check the instantaneous tracking error of antenna_azimuth against the reference.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "TR12-7",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "比较 antenna_azimuth 的两种候选机理（hysteresis 与 tracking_difference），并明确区分性证据。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "TR12-8",
+      "role": "TRAIN",
+      "group": "TR12",
+      "device": "antenna mechanism",
+      "pair": [
+        {
+          "name": "antenna_cmd",
+          "unit": "deg"
+        },
+        {
+          "name": "antenna_azimuth",
+          "unit": "deg"
+        }
+      ],
+      "goal": "检查 antenna_azimuth 异常，但未提供可区分的表现。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "antenna_cmd -> antenna_azimuth: The candidate model has separate rising and falling branches."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "antenna_cmd -> antenna_azimuth: A time-aligned reference/measurement difference is a supported candidate."
+        }
+      ],
+      "gold": "N"
+    }
+  ]
+}

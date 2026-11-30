@@ -1,0 +1,1447 @@
+{
+  "schema": "AAS-P1C-R422-AUTHORED-SUPERVISION/1",
+  "role": "EVALUATION",
+  "scope": "AUTHORED_SYNTHETIC_NOT_INDEPENDENT_EXPERT_REVIEW",
+  "rows": [
+    {
+      "id": "EV01-1",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "Investigate wheel_rate whose final value is reached only after several sampling intervals.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "EV01-2",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "观察 wheel_rate 在输入保持新水平后仍持续演化直至稳定的情况。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "EV01-3",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "Study the finite relaxation time of wheel_rate following an excitation.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "EV01-4",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "Examine wheel_rate when additional excitation beyond either boundary produces almost no further response.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "EV01-5",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "研究 wheel_rate 在输入区间两侧超出阈值后斜率接近零的关系。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "EV01-6",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "Investigate the upper and lower flat portions of the static characteristic of wheel_rate.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "EV01-7",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "For wheel_rate, request a test that can tell apart the dynamic lag: the output evolves with time after the input changes and the two-sided static saturation: output plateaus at both ends of the input range.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "EV01-8",
+      "role": "EVALUATION",
+      "group": "EV01",
+      "device": "spacecraft reaction actuator",
+      "pair": [
+        {
+          "name": "rw_drive",
+          "unit": "V"
+        },
+        {
+          "name": "wheel_rate",
+          "unit": "rad/s"
+        }
+      ],
+      "goal": "Review the reported abnormal wheel_rate. The report provides no indication which of the listed behaviors to investigate.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "rw_drive -> wheel_rate: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "rw_drive -> wheel_rate: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "EV02-1",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "At matched excitation, examine why returning from a larger input gives a different hinge_displacement than approaching from below.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "EV02-2",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "比较同一输入点从不同历史路径抵达时 hinge_displacement 的响应差异。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "EV02-3",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Study path memory in hinge_displacement during an increasing-decreasing input cycle.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "EV02-4",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Determine why the same excitation yields a different characteristic of hinge_displacement after switching the operating configuration.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "EV02-5",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "研究运行状态改变时 hinge_displacement 的整个输入输出映射发生变化的现象。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "EV02-6",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Examine separate response laws for hinge_displacement at matched inputs but different load regimes.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "EV02-7",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "For hinge_displacement, request a test that can tell apart the hysteresis: different outputs at the same input along different traversal histories and the context dependence: input-output relation differs across operating regimes.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "EV02-8",
+      "role": "EVALUATION",
+      "group": "EV02",
+      "device": "deployment mechanism",
+      "pair": [
+        {
+          "name": "hinge_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "hinge_displacement",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Review the reported abnormal hinge_displacement. The report provides no indication which of the listed behaviors to investigate.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "hinge_reference -> hinge_displacement: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "EV03-1",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Investigate stage_angle when doubling the input increment approximately doubles the output increment.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "EV03-2",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "研究 stage_angle 在有效区间内的输入输出增量比近似保持不变的规律。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "EV03-3",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Examine the nearly invariant slope of the steady characteristic of stage_angle.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "EV03-4",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Examine the contemporaneous discrepancy of stage_angle relative to the requested value of the same physical quantity.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "EV03-5",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "分析在相同采样时刻 stage_angle 的测量值减去目标值后的残差。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "EV03-6",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study the mismatch between the requested and observed stage_angle, aligned sample by sample.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "EV03-7",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "For stage_angle, request a test that can tell apart the affine relation: static approximately constant slope with an optional offset and the tracking difference: simultaneous command and measured response of the same quantity differ.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "EV03-8",
+      "role": "EVALUATION",
+      "group": "EV03",
+      "device": "precision tracking table",
+      "pair": [
+        {
+          "name": "table_reference",
+          "unit": "deg"
+        },
+        {
+          "name": "stage_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Review the reported abnormal stage_angle. The report provides no indication which of the listed behaviors to investigate.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "table_reference -> stage_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "table_reference -> stage_angle: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "EV04-1",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "Investigate panel_temp whose final value is reached only after several sampling intervals.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "EV04-2",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "观察 panel_temp 在输入保持新水平后仍持续演化直至稳定的情况。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "EV04-3",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "Study the finite relaxation time of panel_temp following an excitation.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "EV04-4",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "Determine why the same excitation yields a different characteristic of panel_temp after switching the operating configuration.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "EV04-5",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "研究运行状态改变时 panel_temp 的整个输入输出映射发生变化的现象。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "EV04-6",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "Examine separate response laws for panel_temp at matched inputs but different load regimes.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "EV04-7",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "For panel_temp, request a test that can tell apart the dynamic lag: the output evolves with time after the input changes and the context dependence: input-output relation differs across operating regimes.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "EV04-8",
+      "role": "EVALUATION",
+      "group": "EV04",
+      "device": "thermal radiator module",
+      "pair": [
+        {
+          "name": "heater_setting",
+          "unit": "W"
+        },
+        {
+          "name": "panel_temp",
+          "unit": "K"
+        }
+      ],
+      "goal": "Review the reported abnormal panel_temp. The report provides no indication which of the listed behaviors to investigate.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "heater_setting -> panel_temp: A dynamic settling model is among the documented hypotheses."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "heater_setting -> panel_temp: The manual lists condition-specific response maps as an alternative."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "EV05-1",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Examine delivery_flow when additional excitation beyond either boundary produces almost no further response.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "EV05-2",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "研究 delivery_flow 在输入区间两侧超出阈值后斜率接近零的关系。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "EV05-3",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Investigate the upper and lower flat portions of the static characteristic of delivery_flow.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "EV05-4",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Investigate delivery_flow when doubling the input increment approximately doubles the output increment.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "EV05-5",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "研究 delivery_flow 在有效区间内的输入输出增量比近似保持不变的规律。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "EV05-6",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Examine the nearly invariant slope of the steady characteristic of delivery_flow.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "EV05-7",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "For delivery_flow, request a test that can tell apart the two-sided static saturation: output plateaus at both ends of the input range and the affine relation: static approximately constant slope with an optional offset.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "EV05-8",
+      "role": "EVALUATION",
+      "group": "EV05",
+      "device": "hydraulic supply stage",
+      "pair": [
+        {
+          "name": "pump_setting",
+          "unit": "V"
+        },
+        {
+          "name": "delivery_flow",
+          "unit": "L/min"
+        }
+      ],
+      "goal": "Review the reported abnormal delivery_flow. The report provides no indication which of the listed behaviors to investigate.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pump_setting -> delivery_flow: An approximately straight steady-state characteristic is a possible reference."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "pump_setting -> delivery_flow: A bounded static curve with lower and upper plateaus is also documented."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "EV06-1",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "At matched excitation, examine why returning from a larger input gives a different gimbal_angle than approaching from below.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "EV06-2",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "比较同一输入点从不同历史路径抵达时 gimbal_angle 的响应差异。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "EV06-3",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study path memory in gimbal_angle during an increasing-decreasing input cycle.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "EV06-4",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Examine the contemporaneous discrepancy of gimbal_angle relative to the requested value of the same physical quantity.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "EV06-5",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "分析在相同采样时刻 gimbal_angle 的测量值减去目标值后的残差。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "EV06-6",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Study the mismatch between the requested and observed gimbal_angle, aligned sample by sample.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "EV06-7",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "For gimbal_angle, request a test that can tell apart the hysteresis: different outputs at the same input along different traversal histories and the tracking difference: simultaneous command and measured response of the same quantity differ.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "EV06-8",
+      "role": "EVALUATION",
+      "group": "EV06",
+      "device": "gimbal positioning mechanism",
+      "pair": [
+        {
+          "name": "gimbal_setpoint",
+          "unit": "deg"
+        },
+        {
+          "name": "gimbal_angle",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Review the reported abnormal gimbal_angle. The report provides no indication which of the listed behaviors to investigate.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The manual lists a path-dependent input-output loop as a possible model."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "gimbal_setpoint -> gimbal_angle: The documentation permits a same-quantity command/measurement residual."
+        }
+      ],
+      "gold": "N"
+    }
+  ]
+}
