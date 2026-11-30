@@ -1,0 +1,1447 @@
+{
+  "schema": "AAS-P1C-R422-AUTHORED-SUPERVISION/1",
+  "role": "EVALUATION",
+  "scope": "AUTHORED_SYNTHETIC_NOT_INDEPENDENT_EXPERT_REVIEW",
+  "rows": [
+    {
+      "id": "NV01-1",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Assess hinge_response once the command stops changing: does the response keep approaching equilibrium?",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "NV01-2",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "研究输入已保持恒定后 hinge_response 的过渡过程仍需一定时间才能结束的现象。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "NV01-3",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Examine the relaxation of hinge_response following the imposed step.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "NV01-4",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Examine hinge_response at a fixed input approached alternately from above and below.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "NV01-5",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "比较沿两条不同历史路径到达同一输入时 hinge_response 的输出差别。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "NV01-6",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Investigate the return path of hinge_response relative to its outward path at matched input.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "NV01-7",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Design a measurement sequence for hinge_response that would distinguish a finite transient evolution toward a steady response after excitation from different response branches at matched excitation depending on traversal history.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "NV01-8",
+      "role": "EVALUATION",
+      "group": "NV01",
+      "device": "precision hinge drive",
+      "pair": [
+        {
+          "name": "hinge_drive",
+          "unit": "V"
+        },
+        {
+          "name": "hinge_response",
+          "unit": "deg"
+        }
+      ],
+      "goal": "Only an abnormal hinge_response has been reported. There is no description of how it responds to the input.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "hinge_drive -> hinge_response: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "NV02-1",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Examine outlet_head at a fixed input approached alternately from above and below.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "NV02-2",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "比较沿两条不同历史路径到达同一输入时 outlet_head 的输出差别。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "NV02-3",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Investigate the return path of outlet_head relative to its outward path at matched input.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "H"
+    },
+    {
+      "id": "NV02-4",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Investigate the approximately equal changes in outlet_head produced by equal steps in steady input.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "NV02-5",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "研究工作区间内 outlet_head 的稳态输出增量与输入增量近似保持固定比值的现象。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "NV02-6",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "Examine the almost invariant static slope of outlet_head across its normal working range.",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "NV02-7",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "为 outlet_head 设计能判别两种解释的观测，分别考虑different response branches at matched excitation depending on traversal history与a nearly straight static characteristic with constant slope and possible intercept。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "NV02-8",
+      "role": "EVALUATION",
+      "group": "NV02",
+      "device": "fluid pressure regulator",
+      "pair": [
+        {
+          "name": "pressure_setting",
+          "unit": "V"
+        },
+        {
+          "name": "outlet_head",
+          "unit": "Pa"
+        }
+      ],
+      "goal": "报告仅称 outlet_head 出现异常，尚未给出可以区分两类模型的观测条件。",
+      "options": [
+        {
+          "code": "H",
+          "family": "hysteresis",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on different response branches at matched excitation depending on traversal history."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "pressure_setting -> outlet_head: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "NV03-1",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Investigate the approximately equal changes in deck_temperature produced by equal steps in steady input.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "NV03-2",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "研究工作区间内 deck_temperature 的稳态输出增量与输入增量近似保持固定比值的现象。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "NV03-3",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Examine the almost invariant static slope of deck_temperature across its normal working range.",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "A"
+    },
+    {
+      "id": "NV03-4",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Examine how the complete input-output law of deck_temperature changes when the operating configuration changes.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "NV03-5",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "研究切换运行状态之后 deck_temperature 对同样输入具有不同映射关系的情况。",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "NV03-6",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Study the distinct response map of deck_temperature under each operating regime.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "NV03-7",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "Which additional observation would separate the two documented behaviors of deck_temperature: a nearly straight static characteristic with constant slope and possible intercept; separate input-output mappings associated with different operating configurations?",
+      "options": [
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "NV03-8",
+      "role": "EVALUATION",
+      "group": "NV03",
+      "device": "spacecraft thermal control",
+      "pair": [
+        {
+          "name": "thermal_setting",
+          "unit": "W"
+        },
+        {
+          "name": "deck_temperature",
+          "unit": "K"
+        }
+      ],
+      "goal": "The report mentions both possibilities for deck_temperature, but gives neither a specific behavior to study nor a request to compare them.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "A",
+          "family": "affine_response",
+          "evidence": "thermal_setting -> deck_temperature: An admissible investigation is based on a nearly straight static characteristic with constant slope and possible intercept."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "NV04-1",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "Examine how the complete input-output law of terminal_potential changes when the operating configuration changes.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "NV04-2",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "研究切换运行状态之后 terminal_potential 对同样输入具有不同映射关系的情况。",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "NV04-3",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "Study the distinct response map of terminal_potential under each operating regime.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "C"
+    },
+    {
+      "id": "NV04-4",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "Examine whether further input beyond the two extreme boundaries leaves terminal_potential almost constant.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "NV04-5",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "研究 terminal_potential 在有效输入区间两端斜率接近零、输出停止变化的规律。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "NV04-6",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "Study the nearly horizontal end portions of the steady characteristic of terminal_potential.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "NV04-7",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "Compare candidate descriptions for terminal_potential: separate input-output mappings associated with different operating configurations and a static bounded characteristic with two end plateaus, and identify a discriminating observation.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "NV04-8",
+      "role": "EVALUATION",
+      "group": "NV04",
+      "device": "electric converter",
+      "pair": [
+        {
+          "name": "source_command",
+          "unit": "A"
+        },
+        {
+          "name": "terminal_potential",
+          "unit": "V"
+        }
+      ],
+      "goal": "Investigate an unspecified issue of terminal_potential; no time, range, or operating condition is provided.",
+      "options": [
+        {
+          "code": "C",
+          "family": "context_dependent",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on separate input-output mappings associated with different operating configurations."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "source_command -> terminal_potential: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "NV05-1",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Examine whether further input beyond the two extreme boundaries leaves stage_travel almost constant.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "NV05-2",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "研究 stage_travel 在有效输入区间两端斜率接近零、输出停止变化的规律。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "NV05-3",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Study the nearly horizontal end portions of the steady characteristic of stage_travel.",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "S"
+    },
+    {
+      "id": "NV05-4",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Quantify the contemporaneous discrepancy between stage_travel and its reference at each sampling instant.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "NV05-5",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "计算时间对齐后的 stage_travel 实际测量值与同一物理量期望值之间的残差。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "NV05-6",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "Study the error of stage_travel relative to the command at the very same time.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "NV05-7",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "要求区分 stage_travel 的两种竞争解释：a static bounded characteristic with two end plateaus以及sample-aligned difference between a command and a measured value of the same quantity，不预先选择原因。",
+      "options": [
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "NV05-8",
+      "role": "EVALUATION",
+      "group": "NV05",
+      "device": "electromechanical stage",
+      "pair": [
+        {
+          "name": "stage_reference",
+          "unit": "mm"
+        },
+        {
+          "name": "stage_travel",
+          "unit": "mm"
+        }
+      ],
+      "goal": "资料提及 stage_travel 的两种候选关系，但没有明确希望研究哪种行为或比较两者。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "S",
+          "family": "saturation",
+          "evidence": "stage_reference -> stage_travel: An admissible investigation is based on a static bounded characteristic with two end plateaus."
+        }
+      ],
+      "gold": "N"
+    },
+    {
+      "id": "NV06-1",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Quantify the contemporaneous discrepancy between motor_rate and its reference at each sampling instant.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "NV06-2",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "计算时间对齐后的 motor_rate 实际测量值与同一物理量期望值之间的残差。",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "NV06-3",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Study the error of motor_rate relative to the command at the very same time.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "T"
+    },
+    {
+      "id": "NV06-4",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Assess motor_rate once the command stops changing: does the response keep approaching equilibrium?",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "NV06-5",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "研究输入已保持恒定后 motor_rate 的过渡过程仍需一定时间才能结束的现象。",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "NV06-6",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Examine the relaxation of motor_rate following the imposed step.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "L"
+    },
+    {
+      "id": "NV06-7",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "Plan evidence to tell apart sample-aligned difference between a command and a measured value of the same quantity and a finite transient evolution toward a steady response after excitation for motor_rate.",
+      "options": [
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        },
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        }
+      ],
+      "gold": "X"
+    },
+    {
+      "id": "NV06-8",
+      "role": "EVALUATION",
+      "group": "NV06",
+      "device": "speed control module",
+      "pair": [
+        {
+          "name": "speed_reference",
+          "unit": "rpm"
+        },
+        {
+          "name": "motor_rate",
+          "unit": "rpm"
+        }
+      ],
+      "goal": "The objective says to choose one explanation of motor_rate, without specifying a distinguishing phenomenon.",
+      "options": [
+        {
+          "code": "T",
+          "family": "tracking_difference",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on sample-aligned difference between a command and a measured value of the same quantity."
+        },
+        {
+          "code": "L",
+          "family": "lagged_response",
+          "evidence": "speed_reference -> motor_rate: An admissible investigation is based on a finite transient evolution toward a steady response after excitation."
+        }
+      ],
+      "gold": "N"
+    }
+  ]
+}
