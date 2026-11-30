@@ -20,7 +20,7 @@ def test_p1_browser_end_to_end(tmp_path):
             assert r.ok,r.text()
         page.goto(url+'/index.html#diagnostic-design',wait_until='domcontentloaded')
         f=page.frame_locator('#workspace')
-        expect(f.get_by_role('heading',name='设计异常检测算法')).to_be_visible(timeout=15000)
+        expect(f.get_by_role('heading',level=1,exact=True,name='遥测异常检测与回放')).to_be_visible(timeout=15000)
         f.locator('#file').set_input_files(str(src));f.locator('#inspect').click()
         expect(f.locator('#fileStatus')).to_contain_text('400 行',timeout=15000)
         f.locator('#equipment').fill('卫星 A / 飞轮1')

@@ -187,6 +187,7 @@ def server_restart_diagnostic(stage: str, task_type: str = 'training') -> dict[s
         'batch_import': ('批量导入', '重新预检后提交批量导入'),
         'csv_import': ('CSV 导入', '重新选择文件并提交导入'),
         'preprocess': ('数据预处理', '重新选择数据并提交预处理'),
+        'diagnostic_design': ('遥测异常检测与回放', '返回遥测异常检测与回放'),
     }
     label, recovery_label = workflow.get(task_type, workflow['training'])
     return _diagnostic('server_restart', stage, '服务重启导致任务中断',

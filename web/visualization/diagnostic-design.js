@@ -895,7 +895,7 @@ function renderSourceProject(saved,applied=false){
     design_binding_sha256:saved.design.binding_sha256},prefill:d,applied};
   mechanismPrefill=d;
   $('mechanismPrefillNote').textContent='先选择遥测文件，再点击“带入已审核参量”。刷新后请重新选择文件。完成比较后，可将结果保存到此项目。';
-  $('mechanismPrefillSummary').textContent='机理项目「'+saved.equipment+'」 · 版本 '+saved.revision+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ');
+  $('mechanismPrefillSummary').textContent='机理分析项目「'+saved.equipment+'」 · 版本 '+saved.revision+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ');
   $('applyMechanismPrefill').disabled=!inspected;
   const report=$('savedSourceReport');
   report.hidden=!saved.detection_report;
@@ -918,10 +918,10 @@ async function loadSourceProject(id,version){
   updateTelemetryExample({});
   setStatus('mechanismPrefillStatus','正在读取来源项目…');
   try{
-    if(!validId||!Number.isSafeInteger(version)||version<1)throw new Error('项目链接不完整。请从机理诊断项目重新进入。');
+    if(!validId||!Number.isSafeInteger(version)||version<1)throw new Error('项目链接不完整。请从机理分析项目重新进入。');
     const saved=await api('/api/v2/diagnostic-design/mechanism-workbench/project?id='+encodeURIComponent(id));
     if(saved.project_id!==id||saved.revision!==version||!saved.design?.baseline_prefill)
-      throw new Error('项目已更新，或当前版本没有已审核的设计。请返回机理诊断项目，核对后再继续检测。');
+      throw new Error('项目已更新，或当前版本没有已审核的设计。请返回机理分析项目，核对后再继续检测。');
     renderSourceProject(saved);
     sourceAddress(id,version);
   }catch(err){

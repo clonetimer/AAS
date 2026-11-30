@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>传统故障检测 · AAS</title>
+<title>遥测异常检测与回放 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
 <script src="diagnostic-design-p2.js" defer></script>
 <script src="diagnostic-design-run.js" defer></script>
@@ -12,20 +12,20 @@
 </head>
 <body>
 <main class="dd-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 传统故障检测</p><h1>设计异常检测算法</h1><p>导入设备遥测，核对参量和正常时段后，即可比较异常检测方案。</p></div><a class="dd-link" href="/" target="_top">返回首页</a></header>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断工作台</p><h1>遥测异常检测与回放</h1><p>导入历史遥测，用正常时段建立检测基线。在验证时段比较各方案，再用锁定的模型回放新遥测，查看每个时刻的判定。</p></div><a class="dd-link" href="/" target="_top">返回首页</a></header>
 <div class="dd-steps" aria-label="当前流程"><span class="active">1　导入遥测</span><span id="step2">2　确认机理与参量</span><span id="step3">3　审查并冻结</span></div>
 <p class="dd-boundary">仅用于地面离线设计和历史数据分析，不连接在轨控制系统，不自动取得上线资格。</p>
 <section class="dd-panel" aria-label="开始使用" style="margin-top:12px">
 <div class="dd-section-head"><h2>开始使用</h2><a href="#projects" class="dd-link">打开已有项目</a></div>
-<p>还没有遥测文件？先打开<a id="mechanismRouteLink" class="dd-link" href="index.html#mechanism-workbench" target="_top">机理诊断规划</a>，从设备资料生成审核计划和数据需求。</p>
+<p>还没有遥测文件？先打开<a id="mechanismRouteLink" class="dd-link" href="index.html#mechanism-workbench" target="_top">机理分析与观测规划</a>，从设备资料梳理可能原因和观测需求。</p>
 <p id="telemetryExampleRow"><a id="telemetryExampleDownload" class="dd-link" href="diagnostic-design-example.csv" download="diagnostic-design-example.csv">下载示例遥测</a> <span id="telemetryExampleKind">飞轮练习（合成数据）</span></p>
 <p id="telemetryExampleHelp" class="dd-note">飞轮练习使用 rw_speed（rpm）和 rw_temp（°C）。时间选 time_s，工况选 mode，异常标签选 label，隔离 2 秒。</p>
 </section>
 <section class="dd-panel" id="mechanismPrefillPanel" hidden>
-<h2>从机理规划继续</h2><p id="mechanismPrefillSummary"></p>
-<p class="dd-note" id="mechanismPrefillNote">本次从旧版工作台临时带入了设备和参量。先检查遥测文件，再核对单位和正常时段。如需将比较结果存回原项目，请从已保存的机理项目重新进入。</p>
+<h2>从「机理分析与观测规划」继续</h2><p id="mechanismPrefillSummary"></p>
+<p class="dd-note" id="mechanismPrefillNote">本次从旧版工作台临时带入了设备和参量。先检查遥测文件，再核对单位和正常时段。如需将比较结果存回原项目，请从已保存的机理分析项目重新进入。</p>
 <button type="button" id="applyMechanismPrefill" disabled>带入已审核参量</button><button type="button" id="discardMechanismPrefill">取消交接</button>
-<button type="button" id="returnToMechanismProject" hidden>返回机理诊断项目</button>
+<button type="button" id="returnToMechanismProject" hidden>返回机理分析项目</button>
 <a id="savedSourceReport" class="dd-link" target="_blank" rel="noopener" hidden>查看此项目已保存的检测报告</a>
 <p id="mechanismPrefillStatus" role="status" aria-live="polite"></p>
 </section>
@@ -142,17 +142,17 @@
 <div id="projects" aria-live="polite">正在读取…</div><div id="savedDetail" hidden></div>
 </section>
 <section id="designRunPanel" class="dd-panel" hidden>
-  <h2>4. 自动设计异常检测算法</h2>
+  <h2>4. 比较异常检测算法</h2>
   <p id="designRuntime" role="status"></p>
   <p>对可信正常遥测进行建模。系统自动比较候选、按工况校准并处理不确定性。人工确认的关系可生成残差候选，与原始统计候选对照；不读取最终留出做模型评分。</p>
-  <button id="designStart" class="primary" disabled>自动设计异常检测算法</button>
+  <button id="designStart" class="primary" disabled>训练并比较检测算法</button>
   <button id="designCancel" hidden>取消任务</button>
   <p id="designProgress" role="status" aria-live="polite"></p>
   <div id="designReport" hidden>
     <h3>开发验证结果</h3>
     <p class="dd-note">仅在开发验证有充分标签和一致判定范围、存在唯一优势时推荐后续检验；DOR 在候选不一致或工况参考不足时保留未决。统计单位为遥测行，不是独立故障事件。</p>
     <div class="dd-result-note"><strong>本轮推荐</strong><p id="designRecommendation"></p></div><div id="mechanismReceipt" class="dd-note"></div>
-    <div class="dd-table-scroll"><table><thead><tr><th>诊断方案</th><th>判定覆盖率</th><th>误报</th><th>漏报</th><th>未决（异常）</th><th>拟合 / 评分秒数</th><th>可用工况参考</th></tr></thead><tbody id="designMetrics"></tbody></table></div>
+    <div class="dd-table-scroll"><table><thead><tr><th>检测方案</th><th>判定覆盖率</th><th>误报</th><th>漏报</th><th>未决（异常）</th><th>拟合 / 评分秒数</th><th>可用工况参考</th></tr></thead><tbody id="designMetrics"></tbody></table></div>
     <h3>开发验证参考曲线</h3>
     <label>查看候选（仅查看，不改变设计）<select id="designTraceChoice"></select></label>
     <p class="dd-note">经验 p 值越小，越偏离相应工况下的正常参考；虚线为 0.10。空白区间表示没有可用参考。不是故障概率。</p>
@@ -161,10 +161,10 @@
     <div id="designWarnings"></div>
     <p id="designProvenance" class="dd-note"></p>
     <section id="projectDetectionPanel" class="dd-result-note" hidden>
-      <h3 id="projectDetectionTitle">关联机理诊断项目</h3>
+      <h3 id="projectDetectionTitle">关联机理分析项目</h3>
       <p id="projectDetectionStatus" role="status" aria-live="polite"></p>
       <button type="button" id="attachProjectDetection" disabled>将开发验证比较保存到项目</button>
-      <button type="button" id="returnToReportProject">返回机理诊断项目</button>
+      <button type="button" id="returnToReportProject">返回机理分析项目</button>
     </section>
   </div>
 </section>
@@ -188,7 +188,7 @@
   </div>
 </section>
 <section id="replayPanel" class="dd-panel" hidden>
-  <h2>6. 用已保存的算法检测新遥测</h2>
+  <h2>6. 用锁定的模型回放新遥测</h2>
   <p>使用已锁定的模型及原校准参考，不重新训练。不计算新文件的监督性能；工况未覆盖时保留未决。</p>
   <p id="replaySchema" class="dd-note"></p>
   <label>选择遥测 CSV / Excel（最多5000行、8 MB）<input id="replayFile" type="file" accept=".csv,.xlsx"></label>

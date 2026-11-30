@@ -143,7 +143,7 @@ def test_stale_window_cannot_overwrite_project(tmp_path):
             dialogs.append(dialog.message)
             dialog.dismiss()
         page.once("dialog", keep_draft)
-        frame.get_by_role("link", name="打开独立异常检测设计").first.click()
+        frame.get_by_role("link", name="遥测异常检测与回放", exact=True).first.click()
         expect(page).to_have_url(url + "/index.html#mechanism-workbench")
         expect(frame.locator("#equipment")).to_have_value("并行保存示例")
         assert len(dialogs) == 1 and "未保存" in dialogs[0]

@@ -217,11 +217,11 @@ def browser_session(browser, app):
 
 
 def login(page, app, username, setup=False, screenshot=None):
-    progress("Browser: choosing intelligent diagnosis on the ordinary launcher homepage")
+    progress("Browser: choosing mechanism analysis and observation planning on the launcher homepage")
     page.goto(app.url + "/", wait_until="domcontentloaded")
-    expect(page.locator('.task-entry[data-module="diagnostic-design"]')).to_contain_text("传统故障检测")
+    expect(page.locator('.task-entry[data-module="diagnostic-design"]')).to_contain_text("遥测异常检测与回放")
     mechanism = page.locator('.task-entry[data-module="mechanism-workbench"]')
-    expect(mechanism).to_contain_text("智能诊断")
+    expect(mechanism).to_contain_text("机理分析与观测规划")
     mechanism.click()
     if setup:
         expect(page.locator("#accessTitle")).to_contain_text("初始化管理员", timeout=15000)

@@ -2,16 +2,16 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能诊断 · 机理诊断规划 · AAS</title>
+<title>机理分析与观测规划 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
 <link rel="stylesheet" href="mechanism-workbench.css">
 <script src="mechanism-example.js" defer></script>
 <script src="mechanism-workbench.js" defer></script>
 </head>
 <body><main class="dd-shell mw-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></header>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断工作台</p><h1>机理分析与观测规划</h1><p>从设备资料中找出候选原因和原文依据。核对后，规划下一步观测，整理所需特征和数据。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">遥测异常检测与回放</a></header>
 <section class="dd-panel mw-project" id="savedProjects" aria-labelledby="projectHeading">
-<div class="dd-section-head"><h2 id="projectHeading">诊断项目</h2><button type="button" id="newProject">新建项目</button></div>
+<div class="dd-section-head"><h2 id="projectHeading">机理分析项目</h2><button type="button" id="newProject">新建项目</button></div>
 <label for="projectList">已保存的项目</label>
 <div class="mw-project-picker"><select id="projectList"><option value="">正在读取项目…</option></select><button type="button" id="openProject" disabled>打开项目</button><button type="button" id="refreshProjects">刷新列表</button></div>
 <p class="dd-note" id="projectIdentity">当前为新项目。</p>
@@ -52,7 +52,7 @@
 <div id="clarifyActions" hidden>
 <button type="button" id="editMechanismSource">返回补充设备资料</button>
 <button type="button" id="saveDraftAndDetect" data-save-independent>保存草稿后单独检测遥测</button>
-<p class="dd-note">独立检测的报告保存在检测工作台。可稍后回到本项目继续补充资料。</p>
+<p class="dd-note">单独检测的报告保存在「遥测异常检测与回放」。可稍后回到本项目补充资料。</p>
 </div>
 <div id="reviewControls" hidden>
 <label>本次核对哪两个参量？<select id="pair"></select></label>
@@ -68,10 +68,10 @@
 </div>
 </section>
 <section class="dd-panel" id="planPanel" hidden>
-<h2>本次诊断计划</h2><p id="planSummary"></p>
+<h2>本次排查计划</h2><p id="planSummary"></p>
 <div id="requirements"></div><ol id="tasks" class="mw-tasks"></ol>
 <p id="handoff" class="dd-note"></p>
-<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></div>
+<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">遥测异常检测与回放</a></div>
 <p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。如需在本机保留本次进度，请点击“保存当前项目”。</p>
 </section>
 <section class="dd-panel" id="evidencePanel" hidden>
@@ -101,11 +101,11 @@
 <div id="evidenceFrontier"></div><button type="button" id="downloadEvidence">导出数值规划回执（JSON）</button></div>
 </div></section>
 <section class="dd-panel" id="algorithmPanel" hidden>
-<h2>5. 准备检测算法设计</h2>
+<h2>5. 整理检测所需的特征和数据</h2>
 <p id="algorithmScope"></p>
 <div id="algorithmControls" hidden>
-<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我确认使用已审核的机理，在本机生成所需特征和数据清单。模型训练在检测工作台单独进行。</label>
-<button type="button" id="algorithmCompile" class="primary" disabled>生成算法设计需求</button>
+<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我确认使用已审核的机理，在本机生成所需特征和数据清单。模型训练在「遥测异常检测与回放」中单独进行。</label>
+<button type="button" id="algorithmCompile" class="primary" disabled>生成特征与数据清单</button>
 <p id="algorithmStatus" role="status" aria-live="polite"></p>
 <div id="algorithmResult" hidden>
 <p id="algorithmSummary"></p><div id="algorithmCandidates"></div>

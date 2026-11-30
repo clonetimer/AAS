@@ -27,7 +27,7 @@ def test_browser_csv_xlsx_and_frozen_project(tmp_path):
         page.goto(url+'/index.html#diagnostic-design',wait_until='domcontentloaded')
         expect(page.locator('[data-key="diagnostic-design"]')).to_have_class('wb-nav-item active')
         f=page.frame_locator('#workspace')
-        expect(f.get_by_role('heading',name='设计异常检测算法')).to_be_visible(timeout=15000)
+        expect(f.get_by_role('heading',level=1,exact=True,name='遥测异常检测与回放')).to_be_visible(timeout=15000)
         expect(f.locator('#file')).to_be_enabled(timeout=15000)
         f.locator('#file').set_input_files(str(csv))
         f.locator('#inspect').click()
