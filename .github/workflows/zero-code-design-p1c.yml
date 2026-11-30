@@ -14,6 +14,7 @@ on:
       - 'scripts/server/diagnostic_active_discovery.py'
       - 'tests/test_p1c_r416_family_budget.py'
       - 'scripts/benchmark_p1c_r416_family_budget.py'
+      - 'scripts/benchmark_p1c_r417_multistep_budget.py'
       - 'tests/test_p1c_r415_competition.py'
       - 'scripts/benchmark_p1c_r415_competition.py'
       - 'tests/test_p1c_r414_adaptive.py'
@@ -112,6 +113,7 @@ jobs:
           python -m scripts.benchmark_p1c_prior_predictive_portfolio --output evidence/prior-predictive-portfolio.json
           python -m scripts.benchmark_p1c_r415_competition --output evidence/r415-competition.json
           python -m scripts.benchmark_p1c_r416_family_budget --output evidence/r416-family-budget.json
+          "$AAS_DESIGN_PYTHON" -m scripts.benchmark_p1c_r417_multistep_budget --output evidence/r417-multistep-budget.json
           python - <<'PY'
           import shutil
           shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
