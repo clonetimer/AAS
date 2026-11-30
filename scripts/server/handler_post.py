@@ -76,6 +76,17 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path == '/api/v2/diagnostic-design/mechanism-workbench/evidence-example':
+            from scripts.server import diagnostic_workbench_evidence as wb_evidence
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=512 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('合成示例下载请求无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('合成示例下载请求不完整')
+                return main.json_response(self,wb_evidence.sample_file(discovery.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'合成示例下载请求无效'},400)
         if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/evidence-preview',
                            '/api/v2/diagnostic-design/mechanism-workbench/evidence-run'):
             from scripts.server import diagnostic_workbench_evidence as wb_evidence

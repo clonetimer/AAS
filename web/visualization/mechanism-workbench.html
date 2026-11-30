@@ -61,7 +61,7 @@
 <p id="evidenceScope" class="dd-note"></p>
 <div id="evidenceControls" hidden>
 <p>使用相同参量对的正常仿真回放，比较动态滞后与双侧静态饱和。不会启动设备或仿真实验。</p>
-<div class="mw-actions"><button type="button" id="replayTemplate">下载 CSV 表头模板</button><button type="button" id="replayDemo" hidden>使用合成回放示例</button></div>
+<div class="mw-actions"><button type="button" id="replayTemplate">下载 CSV 表头模板</button><button type="button" id="replayDemo" hidden>使用合成回放示例</button><button type="button" id="downloadReplayExample" hidden>下载完整合成 CSV（非实测）</button></div>
 <label>仿真回放 CSV（UTF-8，最大 1.5 MB）<input type="file" id="replayFile" accept=".csv,text/csv"></label>
 <details class="dd-result-note"><summary>如何准备回放数据</summary>
 <p>表头必须与模板一致。每行是一个采样点；按组填写角色、唯一场景/实验编号、升降程、秒级时间、输入和输出；参量名称/单位每行必须与审核计划一致。</p>

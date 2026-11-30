@@ -44,6 +44,18 @@ $('downloadJson').addEventListener('click',()=>{if(review)download('mechanism-re
 
 const CSV_COLUMNS=['role','scenario_id','experiment_id','sweep_direction','time_s','input','output','initial_input','initial_output','repeats','unit_cost','driver_name','driver_unit','response_name','response_unit'];
 const ROLE={TRAIN:'训练',VALIDATION:'验证',CALIBRATION:'校准回放',PROBE:'前瞻候选'};
+const VALIDATION_LABEL={
+  DISTRIBUTION_SHIFT_SUSPECTED_REVIEW_REQUIRED:'验证场景可能存在分布变化，需要审核',
+  SUPPORTED_SATURATION_PREDICTIVE_GAIN:'饱和模型通过本族预测增益检查',
+  SUPPORTED_PREDICTIVE_GAIN:'通过本族预测增益检查',
+  PROVISIONAL_PREDICTIVE_GAIN_SMALL_N:'验证场景偏少，预测增益仅为初步证据'
+};
+const CROSS_LABEL={
+  ONLY_ONE_CANDIDATE_PASSES_WITHIN_FAMILY_GATES_NOT_CROSS_FAMILY_IDENTIFIED:'仅一个模型通过本族检查，尚不能确定跨机理优胜者',
+  NO_CANDIDATE_PASSES_WITHIN_FAMILY_GATES:'没有模型通过本族检查',
+  MULTIPLE_CANDIDATES_NOT_DISCRIMINATED:'多个候选尚不能有效区分',
+  CROSS_FAMILY_WINNER_SEPARATED:'当前配对验证中存在可区分的模型优势，仍不代表真实物理机理'
+};
 const num=x=>typeof x==='number'&&Number.isFinite(x)?Number(x.toPrecision(6)).toString():'—';
 function replayButtons(){
   $('replayPreview').disabled=replayBusy||!review||!reviewRequest||!replayMode||!$('replayAuthorized').checked;
@@ -63,7 +75,7 @@ function openEvidence(r){
   const ready=r.binding.action==='COMPARE'&&r.competition_handoff?.competition_result?.numerical_adapter_available===true;
   $('evidenceScope').textContent=ready?'已审核同一参量对：'+r.group.driver.name+' ('+r.group.driver.unit+') → '+r.group.response.name+' ('+r.group.response.unit+')。':'当前只支持已审核的动态滞后与静态双侧饱和竞争比较。其他机理保留审核计划，不强行数值求解。';
   $('evidenceControls').hidden=!ready;
-  $('replayDemo').hidden=!(ready&&r.metadata.equipment==='合成执行器示例（非实测）'&&r.group.driver.name==='command_u'&&r.group.response.name==='response_y');
+  $('replayDemo').hidden=!(ready&&r.metadata.equipment==='合成执行器示例（非实测）'&&r.group.driver.name==='command_u'&&r.group.response.name==='response_y');$('downloadReplayExample').hidden=$('replayDemo').hidden;
 }
 function csvCell(v){return '"'+String(v).replace(/"/g,'""')+'"';}
 $('replayTemplate').addEventListener('click',()=>{
@@ -71,6 +83,13 @@ $('replayTemplate').addEventListener('click',()=>{
   const pair=[review.group.driver.name,review.group.driver.unit,review.group.response.name,review.group.response.unit];
   const rows=[['TRAIN','train_01','','INCREASING','','','','','','','',...pair],['VALIDATION','validation_01','','DECREASING','','','','','','','',...pair],['CALIBRATION','calibration_01','cal_01','INCREASING','','','','','','','',...pair],['PROBE','','probe_01','DECREASING','','','','','','','',...pair]];
   download('仿真回放填写模板.csv','\ufeff'+CSV_COLUMNS.join(',')+'\n'+rows.map(r=>r.map(csvCell).join(',')).join('\n')+'\n','text/csv;charset=utf-8');
+});
+$('downloadReplayExample').addEventListener('click',async()=>{
+  const button=$('downloadReplayExample');button.disabled=true;
+  try{const data=await api('evidence-example',{schema:'AAS-WORKBENCH-SYNTHETIC-CSV-REQUEST/1'});
+      if(data.data_mode!=='SYNTHETIC_DEMO'||typeof data.csv_text!=='string')throw Error('合成示例回执无效');
+      download('synthetic-replay-not-measured.csv',data.csv_text,'text/csv;charset=utf-8');
+  }catch(e){status('replayStatus',e.message,true);}finally{button.disabled=false;}
 });
 $('replayDemo').addEventListener('click',()=>{
   clearPreview();replayMode='SYNTHETIC_DEMO';replayText='';$('replayFile').value='';$('replayAuthorized').checked=false;
@@ -106,12 +125,16 @@ $('replayPreview').addEventListener('click',async()=>{
 function renderEvidence(out){
   const r=out.numerical_result;const a=r.family_analysis;$('evidenceResult').hidden=false;$('evidenceSummary').replaceChildren();$('evidenceRows').replaceChildren();$('evidenceFrontier').replaceChildren();
   p($('evidenceSummary'),out.preview.data_mode==='SYNTHETIC_DEMO'?'合成示例结果（非实测）。':'用户声明的离线仿真回放（来源未经独立核实）。','dd-note');
-  for(const [family,state] of Object.entries(r.portfolio_receipt.adapter_statuses)){p($('evidenceSummary'),(FAMILY[family]||family)+'：'+(state.status==='READY'?'数值粒子库已建立（不代表机理成立）':'未通过求解合同：'+(state.reason||'请补充数据')));}
+  for(const [family,state] of Object.entries(r.portfolio_receipt.adapter_statuses)){p($('evidenceSummary'),(FAMILY[family]||family)+'：'+(state.status==='READY'?'数值粒子库已建立（不代表机理成立）；验证：'+(VALIDATION_LABEL[state.validation_status]||state.validation_status||'待审核'):'未通过求解合同：'+(state.reason||'请补充数据')));}
+  const cross=r.portfolio_receipt.cross_family_validation;
+  if(cross)p($('evidenceSummary'),'跨机理验证：'+(CROSS_LABEL[cross.selection_status]||cross.selection_status||'待审核'));
+  if(r.active_discovery?.advisory?.identifiability_status==='HYPOTHESIS_CLASS_INADEQUATE')p($('evidenceSummary'),'重要限制：候选机理空间尚不完整，数值排序不能作为确定故障根因的依据。','dd-note');
   if(!a){p($('evidenceSummary'),'无法联合比较两种机理，未生成下一观测建议。');$('evidenceRank').hidden=true;return;}
   $('evidenceRank').hidden=false;
   const best=a.best_utility_per_cost_experiment_id;
   text($('evidenceSummary'),'strong',best?'类别辨识优先建议：'+best:'预算内没有正类别信息增益候选');
   p($('evidenceSummary'),'模型结构级建议：'+(r.recommendation?.experiment_id||'无')+'。二者目标不同，不应混同为故障根因。');
+  if(a.ranked_experiments.length>1){const delta=a.ranked_experiments[0].utility_per_cost-a.ranked_experiments[1].utility_per_cost;p($('evidenceSummary'),'类别排序前两项的单位成本收益差：'+num(delta)+' bit / 成本单位；仅按本次计算排序，未验证排名稳健性。','dd-note');}
   p($('evidenceSummary'),'当前仅计算前瞻期望收益：类别先验熵 '+num(a.prior_family_entropy_bits)+' bit；排除 '+r.calibration_replays_excluded+' 组校准观测，未向 DOR 输入已获取观测。','dd-note');
   p($('evidenceSummary'),'未验证真实机理或完整假设空间；类别按数值适配器分组，包含饱和适配器内的线性参考。','dd-note');
   const structures=new Map((r.active_discovery.ranked_experiments||[]).map(s=>[s.experiment_id,s]));

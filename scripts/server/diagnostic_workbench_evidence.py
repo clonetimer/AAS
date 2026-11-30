@@ -167,6 +167,18 @@ def demo_csv():
     return out.getvalue()
 
 
+def sample_file(request):
+    if (not isinstance(request,dict) or set(request)!={"schema"}
+        or request["schema"]!="AAS-WORKBENCH-SYNTHETIC-CSV-REQUEST/1"):
+        raise ValueError("合成示例下载请求无效")
+    raw=demo_csv()
+    return {"schema":"AAS-WORKBENCH-SYNTHETIC-CSV/1","data_mode":"SYNTHETIC_DEMO",
+            "filename":"synthetic-replay-not-measured.csv","csv_text":raw,
+            "csv_sha256":hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+            "source_independently_verified":False,"physical_truth_verified":False,
+            "generation_calls":0,"provider_calls":0,"execution_authorized":False}
+
+
 def _provider_available(root):
     path=Path(os.environ.get("AAS_DISCOVERY_PROVIDER_ROOT") or Path(root)/"runtime/diagnostic_discovery")
     executable=Path(os.environ.get("AAS_DESIGN_PYTHON") or sys.executable)

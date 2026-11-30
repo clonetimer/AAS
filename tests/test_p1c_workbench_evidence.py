@@ -85,3 +85,13 @@ def test_actual_csv_demo_to_dor(tmp_path,monkeypatch):
     assert actual["family_analysis"]["prior_family_entropy_bits"]==pytest.approx(1)
     assert actual["family_analysis"]["best_utility_per_cost_experiment_id"]
     assert all(x["cost"]<=q["remaining_budget"] for x in actual["family_analysis"]["ranked_experiments"])
+
+
+def test_full_synthetic_csv_download_is_labelled_and_not_a_calculation(monkeypatch):
+    monkeypatch.setattr(e.c,"run",lambda *a,**k:pytest.fail("download reached provider"))
+    out=e.sample_file({"schema":"AAS-WORKBENCH-SYNTHETIC-CSV-REQUEST/1"})
+    assert out["data_mode"]=="SYNTHETIC_DEMO" and out["filename"]=="synthetic-replay-not-measured.csv"
+    assert out["csv_text"]==e.demo_csv()
+    assert out["provider_calls"]==out["generation_calls"]==0
+    assert not out["physical_truth_verified"] and not out["execution_authorized"]
+    with pytest.raises(ValueError):e.sample_file({"schema":"AAS-WORKBENCH-SYNTHETIC-CSV-REQUEST/1","path":"/tmp/data.csv"})
