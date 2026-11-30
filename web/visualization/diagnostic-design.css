@@ -17,3 +17,5 @@
 
 .dd-case-feedback { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--brand); background: var(--accent); }
 .dd-case-feedback button { margin-left: 4px; }
+
+.dd-replay-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.dd-replay-filters [aria-pressed=true]{border-color:var(--brand);color:var(--brand);font-weight:700}.dd-replay-filters .dd-note{margin:0;flex:1 1 100%}
