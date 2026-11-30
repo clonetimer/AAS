@@ -76,6 +76,23 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/analyze',
+                           '/api/v2/diagnostic-design/mechanism-workbench/suggest',
+                           '/api/v2/diagnostic-design/mechanism-workbench/review'):
+            from scripts.server import diagnostic_mechanism_workbench as workbench
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('机理工作台请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('机理工作台请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                fn={'analyze':workbench.analyze,'suggest':workbench.suggest,'review':workbench.review}[parsed.path.rsplit('/',1)[1]]
+                return main.json_response(self,fn(payload))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '机理工作台请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='机理工作台请求或审核回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
         if parsed.path in ('/api/v2/diagnostic-design/competition-plan','/api/v2/diagnostic-design/competition-evidence'):
             from scripts.server import diagnostic_competition_planner as competition
             from scripts.server import diagnostic_active_discovery as discovery

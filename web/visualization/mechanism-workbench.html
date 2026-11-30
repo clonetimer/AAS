@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>机理诊断规划 · AAS</title>
+<link rel="stylesheet" href="diagnostic-design.css">
+<link rel="stylesheet" href="mechanism-workbench.css">
+<script src="mechanism-workbench.js" defer></script>
+</head>
+<body><main class="dd-shell mw-shell">
+<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断规划</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">进入异常检测设计</a></header>
+<div class="dd-steps"><span id="stepInput" class="active">1　输入资料</span><span id="stepReview">2　核对机理</span><span id="stepPlan">3　生成计划</span></div>
+<p class="dd-boundary">离线诊断方案审核工具。候选不等于真实故障；不自动运行实验、训练算法或控制设备。</p>
+<form id="inputs">
+<section class="dd-panel">
+<div class="dd-section-head"><h2>设备与诊断目标</h2><button id="example" type="button">载入合成示例</button></div>
+<label>设备名称<input id="equipment" required maxlength="120" placeholder="例如：电液伺服执行器"></label>
+<label>想研究什么？<textarea id="goal" required maxlength="1200" rows="3" placeholder="写明希望研究的响应参量和现象；可直接使用参量原始名称。"></textarea></label>
+<label>设备资料 / 机理说明<textarea id="documentText" required maxlength="40000" rows="7" placeholder="粘贴已授权的技术资料。请写明输入、响应、适用条件和机理描述。"></textarea></label>
+<p class="dd-note">本机提取原文依据。暂不需要上传遥测数据或真实故障标签。</p>
+<h3>可观测参量</h3>
+<p class="dd-note">填写实际可取得的参量名称及工程单位。至少两项。时间、工况和标签列仅作元数据隔离，不是模型输入。</p>
+<div class="mw-channel-head"><span>参量名称</span><span>工程单位</span><span></span></div>
+<div id="channels"></div><button id="addChannel" type="button">＋ 添加参量</button>
+<div class="dd-grid">
+<label>时间列名称<input id="timeColumn" required maxlength="128" placeholder="例如 time_s"></label>
+<label>工况列（可空）<input id="contextColumn" maxlength="128" placeholder="例如 mode"></label>
+</div>
+<label>标签列（可空，不使用其内容）<input id="labelColumn" maxlength="128"></label>
+<label class="dd-check"><input id="authorized" type="checkbox" required> 我有权使用所提供的设备资料。</label>
+<label class="dd-check"><input id="observable" type="checkbox" required> 上述参量在诊断时可观测，不包含隐藏真值或未来数据；名称、单位已核对。</label>
+<button class="primary" id="analyze" type="submit">提取候选机理</button>
+<p id="inputStatus" role="status" aria-live="polite"></p>
+</section>
+</form>
+<section class="dd-panel" id="reviewPanel" hidden>
+<h2>核对候选机理</h2><p id="reviewStatus" role="status"></p>
+<div id="candidateList"></div>
+<div id="reviewControls" hidden>
+<label>本次规划参量对<select id="pair"></select></label>
+<p class="dd-note" id="pairNote"></p>
+<button type="button" id="suggest">可选：让本机模型建议研究方向</button>
+<p class="dd-note">模型建议属于实验能力，最多一次本机调用。不会自动选择机理或修改计划，不使用云模型。</p>
+<p id="suggestStatus" role="status" aria-live="polite"></p><div id="suggestion"></div>
+<label>本次研究方式<select id="action"><option value="">请选择</option><option value="FOCUS">重点研究一个机理，保留竞争假设</option><option value="COMPARE">比较竞争机理，规划区分性证据</option></select></label>
+<label id="focusWrap" hidden>重点机理<select id="focus"></select></label>
+<label class="dd-check"><input id="confirm" type="checkbox"> 我已审核原文、参量方向、单位及适用范围；本次只审核选定参量对的方案，不代表完整诊断结论。</label>
+<button type="button" class="primary" id="makePlan" disabled>生成审核计划</button>
+<p id="planStatus" role="status" aria-live="polite"></p>
+</div>
+</section>
+<section class="dd-panel" id="planPanel" hidden>
+<h2>本次诊断计划</h2><p id="planSummary"></p>
+<div id="requirements"></div><ol id="tasks" class="mw-tasks"></ol>
+<p id="handoff" class="dd-note"></p>
+<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">继续进行异常检测设计</a></div>
+<p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。这里不会自动提交到其他项目，也不会保存用户原文到数据库。</p>
+</section>
+</main></body></html>
