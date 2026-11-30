@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#091423" />
   <title>智能故障检测算法评估系统 · 首页</title>
   <link rel="stylesheet" href="home.css" />
+  <script src="workbench-route.js" defer></script>
   <script src="home.js" defer></script>
 <link rel="icon" type="image/x-icon" href="favicon.ico"></head>
 <body>
@@ -14,7 +15,7 @@
     <header class="topbar">
       <a class="identity" href="/" aria-label="返回首页">
         <span class="identity-logo">A<span>◆</span>S</span>
-        <span><strong>智能故障检测算法评估系统</strong><small>Intelligent Fault Diagnosis & Evaluation</small></span>
+        <span><strong>智能故障检测算法评估系统</strong></span>
       </a>
       <div class="header-right">
         <div class="clock"><span id="timeText">--:--:--</span><small id="dateText">—</small></div>
@@ -24,28 +25,31 @@
     </header>
 
     <main>
-      <div class="eyebrow"><span class="eyebrow-line"></span> INTELLIGENT DIAGNOSTICS · DATA INTELLIGENCE <span class="eyebrow-index">SYSTEM OVERVIEW / 01</span></div>
       <section class="hero-layout" aria-labelledby="heroTitle">
-        <div class="hero-panel">
-          <div class="hero-copy">
-            <div class="pill"><span class="pulse"></span> 故障检测 · 模型训练 · 评估验证</div>
-            <h1 id="heroTitle">让数据更清晰<span>，</span><br/>让诊断更可靠<span class="period">.</span></h1>
-            <p>从多特征遥测数据到故障检测模型，统一管理数据资产、训练任务与评价结果。用可追溯的工作流，连接每一步分析。</p>
-            <div class="hero-cta">
-              <a id="heroEnter" class="primary-cta" href="/index.html">进入评估工作台 <span>↗</span></a>
-              <a class="quiet-cta" href="#overview">查看系统概览 <span>↓</span></a>
-            </div>
+        <div class="entry-panel">
+          <h1 id="heroTitle">从哪种资料开始？</h1>
+          <div class="entry-list">
+            <a id="heroEnter" class="task-entry" data-module="diagnostic-design" href="/index.html#diagnostic-design">
+              <small>传统故障检测</small>
+              <strong>已有遥测数据</strong>
+              <span>导入 CSV 或 Excel，比较检测算法，查看异常。</span>
+              <b>开始异常检测 <i aria-hidden="true">→</i></b>
+            </a>
+            <a class="task-entry entry-mechanism" data-module="mechanism-workbench" href="/index.html#mechanism-workbench">
+              <small>智能诊断</small>
+              <strong>已有设备资料</strong>
+              <span>从设备说明中梳理可能的故障原因，保存诊断项目。</span>
+              <b>开始机理诊断 <i aria-hidden="true">→</i></b>
+            </a>
           </div>
-          <div class="orbital" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orbit-center"><span class="orbital-mark">AAS</span><small>INTELLIGENCE</small></div><div class="orbit-node n1"></div><div class="orbit-node n2"></div><div class="orbit-node n3"></div><div class="orbit-caption">SIGNAL · ANALYSIS · INSIGHT</div></div>
-          <div class="hero-footer"><span><i class="mini-cyan"></i> 数据驱动分析</span><span><i class="mini-purple"></i> 多维特征建模</span><span><i class="mini-blue"></i> 可信评估流程</span></div>
+          <a class="runner-shortcut" data-module="runner" href="/index.html#runner">手动选择算法训练与评估 →</a>
         </div>
 
         <aside class="access-panel" id="loginPanel" aria-labelledby="accessTitle">
-          <div class="panel-heading"><span class="panel-kicker">ACCESS PORTAL</span><span class="panel-index">↗ 02</span></div>
           <div class="access-icon"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="6" y="12" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M10 12V8a4 4 0 0 1 8 0v4" stroke="currentColor" stroke-width="1.8"/><path d="M14 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
           <h2 id="accessTitle">欢迎使用系统</h2>
-          <p id="accessDesc" class="access-description">登录后查看真实的系统数据与分析任务。</p>
-          <form id="authForm" autocomplete="on">
+          <p id="accessDesc" class="access-description">使用本机账号继续。</p>
+          <form id="authForm" method="post" action="/api/auth/login" autocomplete="on">
             <label for="loginUser">管理员账号</label>
             <div class="field"><span class="field-icon">◉</span><input id="loginUser" name="username" type="text" minlength="3" maxlength="32" autocomplete="username" required placeholder="请输入用户名" /></div>
             <label for="loginPassword">登录密码</label>
@@ -58,25 +62,24 @@
             <a class="submit-button signed-enter" href="/index.html">打开评估工作台 <span>→</span></a>
             <button id="logoutBtn" class="logout-link" type="button">退出当前账号</button>
           </div>
-          <div class="access-foot"><span class="privacy-dot"></span><span id="accessFootText">本机账号验证 · 会话访问控制</span></div>
         </aside>
       </section>
 
       <section id="overview" class="overview-section" aria-labelledby="overviewTitle">
-        <div class="section-top"><div><span class="section-index">01 / PLATFORM OVERVIEW</span><h2 id="overviewTitle">系统运行概览</h2><p>展示当前工作空间的真实数据资产与任务状态</p></div><span id="lastSync" class="sync-pill">等待登录以加载数据</span></div>
+        <div class="section-top"><div><h2 id="overviewTitle">系统运行概览</h2><p>展示当前工作空间的真实数据资产与任务状态</p></div><span id="lastSync" class="sync-pill">等待登录以加载数据</span></div>
         <div class="metric-grid">
-          <article class="metric"><div class="metric-top"><span>遥测数据库</span><span class="metric-symbol">▤</span></div><strong id="countDatabases">—</strong><div class="metric-foot"><span>DATABASES</span><span class="metric-note">当前规范遥测库</span></div></article>
-          <article class="metric"><div class="metric-top"><span>逻辑参量</span><span class="metric-symbol">▥</span></div><strong id="countTables">—</strong><div class="metric-foot"><span>LOGICAL CHANNELS</span><span class="metric-note" id="countClean">等待加载</span></div></article>
-          <article class="metric"><div class="metric-top"><span>已保存模型</span><span class="metric-symbol">⬡</span></div><strong id="countModels">—</strong><div class="metric-foot"><span>MODELS</span><span class="metric-note" id="countPublished">等待加载</span></div></article>
-          <article class="metric"><div class="metric-top"><span>运行中任务</span><span class="metric-symbol">⌁</span></div><strong id="countRunning">—</strong><div class="metric-foot"><span>ACTIVE TASKS</span><span class="metric-note" id="countCompleted">等待加载</span></div></article>
+          <article class="metric"><div class="metric-top"><span>遥测数据库</span><span class="metric-symbol">▤</span></div><strong id="countDatabases">—</strong><div class="metric-foot"><span class="metric-note">当前规范遥测库</span></div></article>
+          <article class="metric"><div class="metric-top"><span>逻辑参量</span><span class="metric-symbol">▥</span></div><strong id="countTables">—</strong><div class="metric-foot"><span class="metric-note" id="countClean">等待加载</span></div></article>
+          <article class="metric"><div class="metric-top"><span>已保存模型</span><span class="metric-symbol">⬡</span></div><strong id="countModels">—</strong><div class="metric-foot"><span class="metric-note" id="countPublished">等待加载</span></div></article>
+          <article class="metric"><div class="metric-top"><span>运行中任务</span><span class="metric-symbol">⌁</span></div><strong id="countRunning">—</strong><div class="metric-foot"><span class="metric-note" id="countCompleted">等待加载</span></div></article>
         </div>
       </section>
 
       <section class="insights-layout" aria-label="资产分析和工作流程">
-        <article class="glass-panel distribution"><div class="card-head"><div><span class="section-index">DATA DISTRIBUTION</span><h3>数据资源分布</h3></div><span class="tiny-detail">按分系统统计参量数量</span></div><div id="databaseChart" class="bar-chart"><div class="empty-message">登录后查看逻辑参量分布</div></div><div class="chart-footer"><span><i></i> 逻辑参量</span><span id="chartFoot">数据来自本地 SQLite</span></div></article>
+        <article class="glass-panel distribution"><div class="card-head"><div><h3>数据资源分布</h3></div><span class="tiny-detail">按分系统统计参量数量</span></div><div id="databaseChart" class="bar-chart"><div class="empty-message">登录后查看逻辑参量分布</div></div><div class="chart-footer"><span><i></i> 逻辑参量</span><span id="chartFoot">当前历史遥测库</span></div></article>
         <article class="glass-panel health-panel">
           <div class="card-head">
-            <div><span class="section-index">TASK STATUS</span><h3>任务执行状态</h3></div>
+            <div><h3>任务执行状态</h3></div>
             <span class="status-bullet"></span>
           </div>
           <div class="health-content">
@@ -94,18 +97,20 @@
         </article>
       </section>
 
-      <section class="modules" aria-labelledby="moduleTitle"><div class="section-top"><div><span class="section-index">02 / QUICK ACCESS</span><h2 id="moduleTitle">常用功能入口</h2><p>从数据准备、故障模拟到算法训练、结果追溯</p></div></div>
+      <section class="modules" aria-labelledby="moduleTitle"><div class="section-top"><div><h2 id="moduleTitle">常用功能入口</h2><p>从数据准备、故障模拟到算法训练、结果追溯</p></div></div>
       <div class="module-grid">
-        <a href="/browser.html" class="module-card"><span class="module-icon">▤</span><span class="module-number">01</span><strong>历史遥测数据库</strong><p>查询、筛选、导入历史遥测与质量信息</p><span class="module-arrow">↗</span></a>
-        <a href="/simulation.html" class="module-card"><span class="module-icon">⌁</span><span class="module-number">02</span><strong>故障模拟数据库</strong><p>导入独立 CSV，按帧叠加故障并导出</p><span class="module-arrow">↗</span></a>
-        <a href="/preprocess.html" class="module-card"><span class="module-icon">⚙</span><span class="module-number">03</span><strong>数据预处理</strong><p>处理历史参量或本地 CSV，检查质量并导出</p><span class="module-arrow">↗</span></a>
-        <a href="/runner.html" class="module-card"><span class="module-icon">◇</span><span class="module-number">04</span><strong>算法训练与评估</strong><p>导入训练/测试 CSV，训练、发布与验证模型</p><span class="module-arrow">↗</span></a>
-        <a href="/reports.html" class="module-card"><span class="module-icon">▥</span><span class="module-number">05</span><strong>实验结果与导出</strong><p>查看任务状态、曲线、指标与诊断报告</p><span class="module-arrow">↗</span></a>
-        <a href="/plugins.html" class="module-card"><span class="module-icon">⌘</span><span class="module-number">06</span><strong>检测算法管理</strong><p>查看算法、配置参数与管理扩展</p><span class="module-arrow">↗</span></a>
-        <a href="/monitor.html" class="module-card"><span class="module-icon">▦</span><span class="module-number">07</span><strong>软件性能监控</strong><p>查看 CPU、内存、磁盘、任务与服务状态</p><span class="module-arrow">↗</span></a>
+        <a href="/browser.html" data-module="browser" class="module-card"><span class="module-icon">▤</span><strong>历史遥测数据库</strong><p>查询、筛选、导入历史遥测与质量信息</p><span class="module-arrow">↗</span></a>
+        <a href="/simulation.html" data-module="simulation" class="module-card"><span class="module-icon">⌁</span><strong>故障模拟数据库</strong><p>导入独立 CSV，按帧叠加故障并导出</p><span class="module-arrow">↗</span></a>
+        <a href="/preprocess.html" data-module="preprocess" class="module-card"><span class="module-icon">⚙</span><strong>数据预处理</strong><p>处理历史参量或本地 CSV，检查质量并导出</p><span class="module-arrow">↗</span></a>
+        <a href="/index.html#mechanism-workbench" data-module="mechanism-workbench" class="module-card"><span class="module-icon">◇</span><strong>智能诊断</strong><p>从设备资料建立项目，审核可能的故障原因并查看检测报告</p><span class="module-arrow">↗</span></a>
+        <a href="/index.html#diagnostic-design" data-module="diagnostic-design" class="module-card"><span class="module-icon">◇</span><strong>传统故障检测</strong><p>上传遥测，比较异常检测算法并回放检测结果</p><span class="module-arrow">↗</span></a>
+        <a href="/runner.html" data-module="runner" class="module-card"><span class="module-icon">◇</span><strong>算法训练与评估</strong><p>导入训练/测试 CSV，训练、发布与验证模型</p><span class="module-arrow">↗</span></a>
+        <a href="/reports.html" data-module="reports" class="module-card"><span class="module-icon">▥</span><strong>实验结果与导出</strong><p>查看任务状态、曲线、指标与诊断报告</p><span class="module-arrow">↗</span></a>
+        <a href="/plugins.html" data-module="plugins" class="module-card"><span class="module-icon">⌘</span><strong>检测算法管理</strong><p>查看算法、配置参数与管理扩展</p><span class="module-arrow">↗</span></a>
+        <a href="/monitor.html" data-module="monitor" class="module-card"><span class="module-icon">▦</span><strong>软件性能监控</strong><p>查看 CPU、内存、磁盘、任务与服务状态</p><span class="module-arrow">↗</span></a>
       </div></section>
     </main>
-    <footer><span>© AAS · 智能故障检测算法评估系统</span><span>DATA · MODEL · EVALUATION</span><a href="/index.html">工作台 ↗</a></footer>
+    <footer><span>© AAS · 智能故障检测算法评估系统</span><a href="/index.html">工作台 ↗</a></footer>
   </div>
 </body>
 </html>

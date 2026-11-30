@@ -1,0 +1,1050 @@
+{
+  "protocol": "AAS-P1C-R421-FACTORING-AUTHORED/1",
+  "description": "12 new authored three-pair cases, three device combinations; frozen before R4.21 implementation. Not independently reviewed; intent/ordering gold, not verified physical truth. Preserve all rows and errors.",
+  "cases": [
+    {
+      "id": "Y01",
+      "group": "G1",
+      "metadata": {
+        "equipment": "蓄电池与姿控组合",
+        "goal": "First investigate cell_voltage ceasing to rise near either end of the permitted input span, then investigate gimbal_angle taking distinct values at the identical input on upward and downward sweeps, then investigate module_temp moving toward a new equilibrium after a step.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "charge_setting",
+            "unit": "A"
+          },
+          {
+            "name": "cell_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "gimbal_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "gimbal_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "heat_setting",
+            "unit": "W"
+          },
+          {
+            "name": "module_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "charge_setting 到 cell_voltage 的响应存在双侧饱和平台。\n\ncharge_setting 到 cell_voltage 的响应近似线性变化。\n\ngimbal_cmd 到 gimbal_angle 的响应存在迟滞回线。\n\ngimbal_cmd 到 gimbal_angle 的响应存在动态滞后。\n\nheat_setting 到 module_temp 的响应具有工况依赖。\n\nheat_setting 到 module_temp 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "cell_voltage",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "gimbal_angle",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          },
+          {
+            "response": "module_temp",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y02",
+      "group": "G1",
+      "metadata": {
+        "equipment": "蓄电池与姿控组合",
+        "goal": "Independently compare cell_voltage static proportional behavior with bounded plateaus and investigate gimbal_angle continuing to move after the input stops changing and investigate module_temp changing the relation under different operating regimes.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "charge_setting",
+            "unit": "A"
+          },
+          {
+            "name": "cell_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "gimbal_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "gimbal_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "heat_setting",
+            "unit": "W"
+          },
+          {
+            "name": "module_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "charge_setting 到 cell_voltage 的响应存在双侧饱和平台。\n\ncharge_setting 到 cell_voltage 的响应近似线性变化。\n\ngimbal_cmd 到 gimbal_angle 的响应存在迟滞回线。\n\ngimbal_cmd 到 gimbal_angle 的响应存在动态滞后。\n\nheat_setting 到 module_temp 的响应具有工况依赖。\n\nheat_setting 到 module_temp 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "cell_voltage",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "gimbal_angle",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "module_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y03",
+      "group": "G1",
+      "metadata": {
+        "equipment": "蓄电池与姿控组合",
+        "goal": "先比较 module_temp 的工况依赖与滞后，再检查 gimbal_angle 的迟滞，再调查 cell_voltage 的线性响应",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "charge_setting",
+            "unit": "A"
+          },
+          {
+            "name": "cell_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "gimbal_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "gimbal_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "heat_setting",
+            "unit": "W"
+          },
+          {
+            "name": "module_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "charge_setting 到 cell_voltage 的响应存在双侧饱和平台。\n\ncharge_setting 到 cell_voltage 的响应近似线性变化。\n\ngimbal_cmd 到 gimbal_angle 的响应存在迟滞回线。\n\ngimbal_cmd 到 gimbal_angle 的响应存在动态滞后。\n\nheat_setting 到 module_temp 的响应具有工况依赖。\n\nheat_setting 到 module_temp 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "module_temp",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "gimbal_angle",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          },
+          {
+            "response": "cell_voltage",
+            "action": "FOCUS",
+            "family": "affine_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y04",
+      "group": "G1",
+      "metadata": {
+        "equipment": "蓄电池与姿控组合",
+        "goal": "First investigate cell_voltage saturation, then investigate gimbal_angle hysteresis, then investigate module_temp lag only if the first two studies confirm a fault.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "charge_setting",
+            "unit": "A"
+          },
+          {
+            "name": "cell_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "gimbal_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "gimbal_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "heat_setting",
+            "unit": "W"
+          },
+          {
+            "name": "module_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "charge_setting 到 cell_voltage 的响应存在双侧饱和平台。\n\ncharge_setting 到 cell_voltage 的响应近似线性变化。\n\ngimbal_cmd 到 gimbal_angle 的响应存在迟滞回线。\n\ngimbal_cmd 到 gimbal_angle 的响应存在动态滞后。\n\nheat_setting 到 module_temp 的响应具有工况依赖。\n\nheat_setting 到 module_temp 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "saturation"
+          },
+          {
+            "driver": "charge_setting",
+            "response": "cell_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "gimbal_cmd",
+            "response": "gimbal_angle",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "heat_setting",
+            "response": "module_temp",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "Y05",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热交换与供压模块",
+        "goal": "先调查 return_temp 在不同运行模式下改变输入输出关系的现象，再调查 outlet_flow 在同一输入值下沿升程和降程输出不同的现象，再调查 dc_voltage 在输入上下端出现输出平台的现象",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "coolant_setting",
+            "unit": "W"
+          },
+          {
+            "name": "return_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_input",
+            "unit": "V"
+          },
+          {
+            "name": "outlet_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "load_input",
+            "unit": "A"
+          },
+          {
+            "name": "dc_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "coolant_setting 到 return_temp 的响应存在动态滞后。\n\ncoolant_setting 到 return_temp 的响应具有工况依赖。\n\npump_input 到 outlet_flow 的响应存在双侧饱和平台。\n\npump_input 到 outlet_flow 的响应存在迟滞回线。\n\nload_input 到 dc_voltage 的响应近似线性变化。\n\nload_input 到 dc_voltage 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "return_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          },
+          {
+            "response": "outlet_flow",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          },
+          {
+            "response": "dc_voltage",
+            "action": "FOCUS",
+            "family": "saturation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y06",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热交换与供压模块",
+        "goal": "Independently investigate return_temp evolving over time after the input changes and compare outlet_flow path memory with flattening at both ends of the input range and investigate dc_voltage changing by a constant increment per equal input increment.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "coolant_setting",
+            "unit": "W"
+          },
+          {
+            "name": "return_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_input",
+            "unit": "V"
+          },
+          {
+            "name": "outlet_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "load_input",
+            "unit": "A"
+          },
+          {
+            "name": "dc_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "coolant_setting 到 return_temp 的响应存在动态滞后。\n\ncoolant_setting 到 return_temp 的响应具有工况依赖。\n\npump_input 到 outlet_flow 的响应存在双侧饱和平台。\n\npump_input 到 outlet_flow 的响应存在迟滞回线。\n\nload_input 到 dc_voltage 的响应近似线性变化。\n\nload_input 到 dc_voltage 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "saturation"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "return_temp",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "outlet_flow",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "dc_voltage",
+            "action": "FOCUS",
+            "family": "affine_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y07",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热交换与供压模块",
+        "goal": "先检查 dc_voltage 的饱和，再比较 return_temp 的滞后与工况依赖，再检查 outlet_flow 的迟滞",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "coolant_setting",
+            "unit": "W"
+          },
+          {
+            "name": "return_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_input",
+            "unit": "V"
+          },
+          {
+            "name": "outlet_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "load_input",
+            "unit": "A"
+          },
+          {
+            "name": "dc_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "coolant_setting 到 return_temp 的响应存在动态滞后。\n\ncoolant_setting 到 return_temp 的响应具有工况依赖。\n\npump_input 到 outlet_flow 的响应存在双侧饱和平台。\n\npump_input 到 outlet_flow 的响应存在迟滞回线。\n\nload_input 到 dc_voltage 的响应近似线性变化。\n\nload_input 到 dc_voltage 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "dc_voltage",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "return_temp",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "outlet_flow",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y08",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热交换与供压模块",
+        "goal": "Investigate return_temp or outlet_flow and dc_voltage; the actual target is not specified.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "coolant_setting",
+            "unit": "W"
+          },
+          {
+            "name": "return_temp",
+            "unit": "K"
+          },
+          {
+            "name": "pump_input",
+            "unit": "V"
+          },
+          {
+            "name": "outlet_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "load_input",
+            "unit": "A"
+          },
+          {
+            "name": "dc_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "coolant_setting 到 return_temp 的响应存在动态滞后。\n\ncoolant_setting 到 return_temp 的响应具有工况依赖。\n\npump_input 到 outlet_flow 的响应存在双侧饱和平台。\n\npump_input 到 outlet_flow 的响应存在迟滞回线。\n\nload_input 到 dc_voltage 的响应近似线性变化。\n\nload_input 到 dc_voltage 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coolant_setting",
+            "response": "return_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "pump_input",
+            "response": "outlet_flow",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "affine_response"
+          },
+          {
+            "driver": "load_input",
+            "response": "dc_voltage",
+            "family": "saturation"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "Y09",
+      "group": "G3",
+      "metadata": {
+        "equipment": "精密作动与转台组合",
+        "goal": "First investigate axis_pos differing from its simultaneous commanded position, then investigate table_speed changing steadily in proportion to its input, then compare housing_temp response changing across operating modes with response flattening at both extreme inputs.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "axis_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "axis_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "table_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "housing_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "axis_cmd 到 axis_pos 的响应存在跟踪误差。\n\naxis_cmd 到 axis_pos 的响应存在迟滞回线。\n\ndrive_setting 到 table_speed 的响应近似线性变化。\n\ndrive_setting 到 table_speed 的响应存在动态滞后。\n\nfan_setting 到 housing_temp 的响应具有工况依赖。\n\nfan_setting 到 housing_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "axis_pos",
+            "action": "FOCUS",
+            "family": "tracking_difference"
+          },
+          {
+            "response": "table_speed",
+            "action": "FOCUS",
+            "family": "affine_response"
+          },
+          {
+            "response": "housing_temp",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y10",
+      "group": "G3",
+      "metadata": {
+        "equipment": "精密作动与转台组合",
+        "goal": "Independently compare axis_pos path dependence with same-time command measurement mismatch and investigate table_speed continuing to change after the input is fixed and investigate housing_temp reaching static upper and lower plateaus.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "axis_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "axis_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "table_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "housing_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "axis_cmd 到 axis_pos 的响应存在跟踪误差。\n\naxis_cmd 到 axis_pos 的响应存在迟滞回线。\n\ndrive_setting 到 table_speed 的响应近似线性变化。\n\ndrive_setting 到 table_speed 的响应存在动态滞后。\n\nfan_setting 到 housing_temp 的响应具有工况依赖。\n\nfan_setting 到 housing_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "axis_pos",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "table_speed",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "housing_temp",
+            "action": "FOCUS",
+            "family": "saturation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y11",
+      "group": "G3",
+      "metadata": {
+        "equipment": "精密作动与转台组合",
+        "goal": "先检查 housing_temp 的工况依赖，再检查 axis_pos 的跟踪误差，再比较 table_speed 的线性响应与滞后",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "axis_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "axis_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "table_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "housing_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "axis_cmd 到 axis_pos 的响应存在跟踪误差。\n\naxis_cmd 到 axis_pos 的响应存在迟滞回线。\n\ndrive_setting 到 table_speed 的响应近似线性变化。\n\ndrive_setting 到 table_speed 的响应存在动态滞后。\n\nfan_setting 到 housing_temp 的响应具有工况依赖。\n\nfan_setting 到 housing_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "housing_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          },
+          {
+            "response": "axis_pos",
+            "action": "FOCUS",
+            "family": "tracking_difference"
+          },
+          {
+            "response": "table_speed",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "Y12",
+      "group": "G3",
+      "metadata": {
+        "equipment": "精密作动与转台组合",
+        "goal": "Check axis_pos and table_speed and housing_temp in parallel; the requested behavior is unclear.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "axis_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "axis_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "drive_setting",
+            "unit": "V"
+          },
+          {
+            "name": "table_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "fan_setting",
+            "unit": "V"
+          },
+          {
+            "name": "housing_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "axis_cmd 到 axis_pos 的响应存在跟踪误差。\n\naxis_cmd 到 axis_pos 的响应存在迟滞回线。\n\ndrive_setting 到 table_speed 的响应近似线性变化。\n\ndrive_setting 到 table_speed 的响应存在动态滞后。\n\nfan_setting 到 housing_temp 的响应具有工况依赖。\n\nfan_setting 到 housing_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "axis_cmd",
+            "response": "axis_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "drive_setting",
+            "response": "table_speed",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_setting",
+            "response": "housing_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "schema": "AAS-RELATION-CATALOG/1",
+  "source": "P1-B confirmed contemporaneous relation contract; curated local engineering terminology, not externally certified device knowledge",
+  "templates": {
+    "tracking_difference": {
+      "description": "同一时刻响应跟随指令；相同工程单位；误差=响应-输入。",
+      "cue": [
+        "跟随",
+        "跟踪",
+        "接近",
+        "一致",
+        "tracking",
+        "follow",
+        "close to",
+        "matches"
+      ],
+      "source": "docs/ZERO_CODE_DIAGNOSIS_P1B.md"
+    },
+    "affine_response": {
+      "description": "同一时刻经验响应随输入近似线性变化；系数仅由正常训练估计。",
+      "cue": [
+        "线性",
+        "比例",
+        "linear",
+        "proportional"
+      ],
+      "source": "docs/ZERO_CODE_DIAGNOSIS_P1B.md"
+    }
+  },
+  "aliases": [
+    {
+      "columns": [
+        "cmd_rpm",
+        "speed_cmd",
+        "target_speed",
+        "target_rpm",
+        "rw_cmd",
+        "rw_speed_cmd",
+        "command_speed",
+        "目标转速",
+        "转速指令",
+        "指令转速",
+        "设定转速"
+      ],
+      "terms": [
+        "目标转速",
+        "转速指令",
+        "指令转速",
+        "设定转速",
+        "target speed",
+        "commanded speed"
+      ],
+      "role": "driver"
+    },
+    {
+      "columns": [
+        "speed_rpm",
+        "speed_rad",
+        "rw_speed",
+        "measured_speed",
+        "actual_speed",
+        "actual_rpm",
+        "实际转速",
+        "测量转速",
+        "飞轮转速"
+      ],
+      "terms": [
+        "实际转速",
+        "测量转速",
+        "飞轮转速",
+        "actual speed",
+        "measured speed"
+      ],
+      "role": "response"
+    },
+    {
+      "columns": [
+        "pump_rpm",
+        "pump_speed",
+        "泵转速"
+      ],
+      "terms": [
+        "泵转速",
+        "pump speed"
+      ],
+      "role": "driver"
+    },
+    {
+      "columns": [
+        "pressure_out",
+        "outlet_pressure",
+        "出口压力",
+        "泵出口压力"
+      ],
+      "terms": [
+        "出口压力",
+        "泵出口压力",
+        "outlet pressure"
+      ],
+      "role": "response"
+    },
+    {
+      "columns": [
+        "position_cmd",
+        "valve_cmd",
+        "target_position",
+        "开度指令",
+        "目标开度"
+      ],
+      "terms": [
+        "开度指令",
+        "目标开度",
+        "指令开度",
+        "commanded position"
+      ],
+      "role": "driver"
+    },
+    {
+      "columns": [
+        "position_meas",
+        "valve_position",
+        "actual_position",
+        "实际开度",
+        "测量开度"
+      ],
+      "terms": [
+        "实际开度",
+        "测量开度",
+        "阀门开度",
+        "measured position",
+        "actual position"
+      ],
+      "role": "response"
+    },
+    {
+      "columns": [
+        "heater_a",
+        "heater_current",
+        "加热器电流"
+      ],
+      "terms": [
+        "加热器电流",
+        "heater current"
+      ],
+      "role": "driver"
+    },
+    {
+      "columns": [
+        "temp_c",
+        "rw_temp",
+        "temperature",
+        "温度",
+        "测量温度"
+      ],
+      "terms": [
+        "温度",
+        "temperature"
+      ],
+      "role": "response"
+    },
+    {
+      "columns": [
+        "motor_current",
+        "current",
+        "电流",
+        "电机电流"
+      ],
+      "terms": [
+        "电机电流",
+        "电流",
+        "motor current"
+      ],
+      "role": "response"
+    },
+    {
+      "columns": [
+        "load_cmd",
+        "load_current",
+        "负载指令",
+        "负载电流"
+      ],
+      "terms": [
+        "负载指令",
+        "负载电流",
+        "load current"
+      ],
+      "role": "driver"
+    },
+    {
+      "columns": [
+        "bus_voltage",
+        "母线电压"
+      ],
+      "terms": [
+        "母线电压",
+        "bus voltage"
+      ],
+      "role": "response"
+    },
+    {
+      "columns": [
+        "voltage_cmd",
+        "target_voltage",
+        "电压指令",
+        "目标电压"
+      ],
+      "terms": [
+        "电压指令",
+        "目标电压",
+        "target voltage"
+      ],
+      "role": "driver"
+    },
+    {
+      "columns": [
+        "voltage_meas",
+        "actual_voltage",
+        "实际电压",
+        "测量电压"
+      ],
+      "terms": [
+        "实际电压",
+        "测量电压",
+        "measured voltage"
+      ],
+      "role": "response"
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+name: Zero-code diagnostic design P1-C planner contracts and browser
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: ['feat/zero-code-diagnosis-p2b']
+    paths:
+      - 'scripts/server/diagnostic_hypothesis_evidence.py'
+      - 'scripts/server/diagnostic_goal_grounding.py'
+      - 'scripts/server/diagnostic_residual_selector.py'
+      - 'scripts/server/diagnostic_adaptive_selector.py'
+      - 'scripts/server/diagnostic_investigation_intent.py'
+      - 'scripts/server/diagnostic_hierarchical_planner.py'
+      - 'scripts/server/diagnostic_stage_residual_planner.py'
+      - 'scripts/server/diagnostic_contrastive_stage_planner.py'
+      - 'tests/test_p1c_r420_contrastive.py'
+      - 'scripts/server/diagnostic_factored_stage_planner.py'
+      - 'tests/test_p1c_r421_factoring.py'
+      - 'tests/test_p1c_r422_lora.py'
+      - 'tests/test_p1c_r423_factored_heads.py'
+      - '.gitattributes'
+      - 'scripts/server/diagnostic_mechanism_workbench.py'
+      - 'scripts/server/diagnostic_workbench_evidence.py'
+      - 'scripts/server/diagnostic_workbench_projects.py'
+      - 'scripts/server/diagnostic_workbench_detection.py'
+      - 'scripts/server/diagnostic_design_p0.py'
+      - 'scripts/server/handler_get.py'
+      - 'tests/test_p1c_workbench_projects.py'
+      - 'tests/test_p1c_project_detection.py'
+      - 'tests/workbench_project_browser.py'
+      - 'tests/diagnostic_project_flow.py'
+      - 'tests/workbench_home_browser.py'
+      - 'web/visualization/workbench.css'
+      - 'web/visualization/workbench-route.js'
+      - 'web/visualization/mechanism-example.js'
+      - 'web/visualization/diagnostic-design-p2.js'
+      - 'web/visualization/home.css'
+      - 'web/visualization/index.html'
+      - 'web/visualization/home.js'
+      - 'web/visualization/home.html'
+      - 'scripts/server/diagnostic_workbench_autogen.py'
+      - 'tests/test_p1c_workbench_autogen.py'
+      - 'tests/workbench_autogen_browser.py'
+      - 'tests/test_p1c_workbench_evidence.py'
+      - 'tests/test_p1c_mechanism_workbench.py'
+      - 'tests/mechanism_workbench_browser.py'
+      - 'web/visualization/mechanism-workbench.*'
+      - 'web/visualization/workbench.js'
+      - 'scripts/benchmark_p1c_r423_factored_heads.py'
+      - 'research/p1c/r423/**'
+      - 'research/p1c/r422/**'
+      - 'scripts/benchmark_p1c_r422_lora.py'
+      - 'tests/p1c_r421_factoring_cases.json'
+      - 'scripts/benchmark_p1c_r421_factoring.py'
+      - 'tests/p1c_r420_three_stage_cases.json'
+      - 'scripts/benchmark_p1c_r420_contrastive.py'
+      - 'tests/test_p1c_r419b_stage.py'
+      - 'scripts/benchmark_p1c_r419b_stage.py'
+      - 'tests/test_p1c_r419_htn.py'
+      - 'tests/p1c_r419_multistage_cases.json'
+      - 'scripts/benchmark_p1c_r419_htn.py'
+      - 'tests/test_p1c_r418_intent.py'
+      - 'tests/p1c_r418_intent_cases.json'
+      - 'scripts/benchmark_p1c_r418_intent.py'
+      - 'scripts/server/diagnostic_competition_planner.py'
+      - 'scripts/server/diagnostic_lagged_solver.py'
+      - 'scripts/server/diagnostic_active_discovery.py'
+      - 'tests/test_p1c_r416_family_budget.py'
+      - 'scripts/benchmark_p1c_r416_family_budget.py'
+      - 'scripts/benchmark_p1c_r417_multistep_budget.py'
+      - 'tests/test_p1c_r415_competition.py'
+      - 'scripts/benchmark_p1c_r415_competition.py'
+      - 'tests/test_p1c_r414_adaptive.py'
+      - 'tests/p1c_r414_stress_cases.json'
+      - 'scripts/benchmark_p1c_r414.py'
+      - 'tests/test_p1c_r413_residual.py'
+      - 'tests/p1c_r413_new_cases.json'
+      - 'scripts/benchmark_p1c_r413.py'
+      - 'scripts/benchmark_p1c_r412_grounding.py'
+      - 'tests/test_p1c_r412_grounding.py'
+      - 'scripts/server/diagnostic_hypothesis_expansion.py'
+      - 'scripts/server/diagnostic_document_hypothesis.py'
+      - 'scripts/server/handler_post.py'
+      - 'web/visualization/diagnostic-design.html'
+      - 'web/visualization/diagnostic-design.js'
+      - 'web/visualization/diagnostic-design-run.js'
+      - 'tests/test_p1c_r410_evidence_first.py'
+      - 'tests/test_p1c_document_hypothesis.py'
+      - 'tests/test_diagnostic_mechanism_planner.py'
+      - 'tests/diagnostic_mechanism_planner_browser.py'
+      - '.github/workflows/zero-code-design-p1c.yml'
+  push:
+    branches: ['feat/zero-code-diagnosis-p1c']
+permissions:
+  contents: read
+concurrency:
+  group: zero-code-p1c-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            server_python: '3.11'
+          - os: windows-latest
+            server_python: '3.8'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
+          path: upstream/autogen
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: c6dcf31bd99736de9932f4e7ecc354019e8fb03b
+          path: upstream/autogen-mechanism
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/DOR
+          ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
+          path: upstream/dor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify real upstream source bytes and prepare separate numerical runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
+          python -m scripts.server.diagnostic_active_discovery --prepare-dor upstream/dor --providers runtime/diagnostic_discovery
+          python -m scripts.server.diagnostic_workbench_autogen --prepare-autogen upstream/autogen-mechanism --providers runtime/diagnostic_mechanism_design
+          python -m venv runtime/design-python
+          python - <<'PY'
+          import os,sys,subprocess
+          from pathlib import Path
+          root=Path.cwd()
+          exe=root/'runtime/design-python'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
+          subprocess.check_call([str(exe),'-m','pip','install','-r','requirements-diagnostic-design-runtime.txt'])
+          subprocess.check_call([str(exe),'-m','pip','check'])
+          (root/'evidence/provider-pip-freeze.txt').write_bytes(subprocess.check_output([str(exe),'-m','pip','freeze']))
+          with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as f:
+              f.write('AAS_DESIGN_PYTHON='+str(exe)+'\nAAS_DESIGN_PROVIDER_ROOT='+str(root/'runtime/diagnostic_design')+'\nAAS_DISCOVERY_PROVIDER_ROOT='+str(root/'runtime/diagnostic_discovery')+'\nAAS_WORKBENCH_AUTOGEN_ROOT='+str(root/'runtime/diagnostic_mechanism_design')+'\n')
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.server_python }}
+      - name: Install existing server test dependencies
+        run: python -m pip install pytest==8.3.5 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6 openpyxl==3.1.5 defusedxml==0.7.1
+      - name: Actual end-to-end provider contracts and prior P0 regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q tests/test_p1c_model_portfolio.py tests/test_p1c_saturation_solver.py tests/test_p1c_lagged_robustness.py tests/test_p1c_lagged_solver.py tests/test_p1c_active_discovery.py tests/test_p1c_dor_bridge.py tests/test_p1c_document_hypothesis.py tests/test_p1c_r410_evidence_first.py tests/test_p1c_r412_grounding.py tests/test_p1c_r413_residual.py tests/test_p1c_r414_adaptive.py tests/test_p1c_r418_intent.py tests/test_p1c_r419_htn.py tests/test_p1c_r419b_stage.py tests/test_p1c_r420_contrastive.py tests/test_p1c_r421_factoring.py tests/test_p1c_r422_lora.py tests/test_p1c_r423_factored_heads.py tests/test_p1c_mechanism_workbench.py tests/test_p1c_workbench_evidence.py tests/test_p1c_workbench_autogen.py tests/test_p1c_workbench_projects.py tests/test_p1c_project_detection.py tests/test_p1c_r415_competition.py tests/test_p1c_r416_family_budget.py tests/test_diagnostic_mechanism_planner.py tests/test_p1c_document_planner.py tests/test_p1c_document_retrieval.py tests/test_p1c_goal_grounding.py tests/test_diagnostic_planner_retrieval.py tests/test_diagnostic_mechanism_planner.py tests/test_diagnostic_design_p2a.py tests/test_diagnostic_design_p1b.py tests/test_diagnostic_design_p1.py tests/test_diagnostic_design_p0.py tests/test_home_quick_access.py tests/test_v2_user_csv_workspace.py tests/test_v2_user_csv_workspace_http.py tests/test_v2_user_csv_workspace_real_import.py 2>&1 | tee evidence/contract.log
+          python -m scripts.benchmark_p1c_r412_grounding --output evidence/r412-grounding.json
+          python -m scripts.benchmark_p1c_r413 --preflight-only --output evidence/r413-preflight.json
+          python -m scripts.benchmark_p1c_r414 --preflight-only --output evidence/r414-preflight.json
+          python -m scripts.benchmark_p1c_r418_intent --preflight-only --output evidence/r418-intent-preflight.json
+          python -m scripts.benchmark_p1c_r419_htn --preflight-only --output evidence/r419-htn-preflight.json
+          python -m scripts.benchmark_p1c_r419b_stage --preflight-only --output evidence/r419b-stage-preflight.json
+          python -m scripts.benchmark_p1c_r420_contrastive --preflight-only --output evidence/r420-contrastive-preflight.json
+          python -m scripts.benchmark_p1c_r421_factoring --preflight-only --output evidence/r421-factoring-preflight.json
+          python -m scripts.benchmark_p1c_active_discovery --output evidence/active-discovery-comparison.json
+          python -m scripts.benchmark_p1c_lagged_robustness --output evidence/lagged-robustness.json
+          python -m scripts.benchmark_p1c_saturation_robustness --output evidence/saturation-robustness.json
+          python -m scripts.benchmark_p1c_model_portfolio --output evidence/model-portfolio.json
+          python -m scripts.benchmark_p1c_prior_predictive_portfolio --output evidence/prior-predictive-portfolio.json
+          python -m scripts.benchmark_p1c_r415_competition --output evidence/r415-competition.json
+          python -m scripts.benchmark_p1c_r416_family_budget --output evidence/r416-family-budget.json
+          "$AAS_DESIGN_PYTHON" -m scripts.benchmark_p1c_r417_multistep_budget --output evidence/r417-multistep-budget.json
+          python - <<'PY'
+          import shutil
+          shutil.make_archive('evidence/provider-runtime','zip','runtime/diagnostic_design')
+          shutil.make_archive('evidence/mechanism-design-runtime','zip','runtime/diagnostic_mechanism_design')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zero-code-p1c-${{ matrix.os }}
+          path: evidence/
+          retention-days: 30
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AAS_DESIGN_EVIDENCE: evidence/screenshots
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: 99beaaa795a72c9106877cf982f042ee7ab864f1
+          path: upstream/autogen
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/autogen
+          ref: c6dcf31bd99736de9932f4e7ecc354019e8fb03b
+          path: upstream/autogen-mechanism
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/DOR
+          ref: 604fea653fb9f3f640ac2693496fff24d5dcd097
+          path: upstream/dor
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Real provider runtime and browser dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/revision.txt
+          python -m scripts.prepare_diagnostic_design_runtime --autogen upstream/autogen --dor upstream/dor --out runtime/diagnostic_design
+          python -m scripts.server.diagnostic_active_discovery --prepare-dor upstream/dor --providers runtime/diagnostic_discovery
+          python -m scripts.server.diagnostic_workbench_autogen --prepare-autogen upstream/autogen-mechanism --providers runtime/diagnostic_mechanism_design
+          python -m venv runtime/design-python
+          runtime/design-python/bin/python -m pip install -r requirements-diagnostic-design-runtime.txt
+          echo "AAS_DESIGN_PYTHON=$PWD/runtime/design-python/bin/python" >> "$GITHUB_ENV"
+          echo "AAS_DESIGN_PROVIDER_ROOT=$PWD/runtime/diagnostic_design" >> "$GITHUB_ENV"
+          echo "AAS_DISCOVERY_PROVIDER_ROOT=$PWD/runtime/diagnostic_discovery" >> "$GITHUB_ENV"
+          echo "AAS_WORKBENCH_AUTOGEN_ROOT=$PWD/runtime/diagnostic_mechanism_design" >> "$GITHUB_ENV"
+          python -m pip install pytest==8.3.5 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6 openpyxl==3.1.5 defusedxml==0.7.1 playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Actual browser end-to-end acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q tests/workbench_home_browser.py tests/mechanism_workbench_browser.py tests/workbench_autogen_browser.py tests/workbench_project_browser.py tests/diagnostic_mechanism_planner_browser.py tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zero-code-p1c-browser
+          path: evidence/
+          retention-days: 30

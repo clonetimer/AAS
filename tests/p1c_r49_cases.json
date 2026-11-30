@@ -1,0 +1,328 @@
+{
+  "protocol": "AAS-P1C-R49-SYNTHETIC/1",
+  "description": "Author-created exploratory synthetic text fixtures; not independent expert adjudication or equipment data. Gold is evaluation-only, not model input. No post-result exclusions.",
+  "cases": [
+    {
+      "id": "R49-01",
+      "metadata": {
+        "equipment": "飞轮",
+        "goal": "核对 wheel_cmd 到 wheel_speed 的同时刻跟踪关系",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "wheel_cmd",
+            "unit": "rpm"
+          },
+          {
+            "name": "wheel_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\n所有正常运行工况中，同一时刻 wheel_speed 跟踪 wheel_cmd。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。",
+      "gold": {
+        "required": [
+          {
+            "family": "tracking_difference",
+            "driver": "C1",
+            "response": "C2",
+            "scope": "all",
+            "support_status": "TEXT_SUPPORTED",
+            "anchors": [
+              "wheel_speed 跟踪 wheel_cmd"
+            ],
+            "contradiction_anchors": []
+          }
+        ],
+        "required_plan_kinds": [
+          "review_shared_observations",
+          "prepare_relation_reference"
+        ],
+        "abstain": false,
+        "negative_anchors": []
+      }
+    },
+    {
+      "id": "R49-02",
+      "metadata": {
+        "equipment": "热控组件",
+        "goal": "理解 heater_power 与 radiator_temp 的线性响应及适用限制",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_power",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\nheater_power 增大时 radiator_temp 近似线性增加。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。\n\n上述 heater_power 与 radiator_temp 关系仅在稳态且冷却模式固定时适用。",
+      "gold": {
+        "required": [
+          {
+            "family": "affine_response",
+            "driver": "C1",
+            "response": "C2",
+            "scope": "conditional",
+            "support_status": "TEXT_SUPPORTED",
+            "anchors": [
+              "heater_power 增大时 radiator_temp 近似线性增加",
+              "上述 heater_power 与 radiator_temp 关系仅在稳态且冷却模式固定时适用。"
+            ],
+            "contradiction_anchors": []
+          }
+        ],
+        "required_plan_kinds": [
+          "review_shared_observations",
+          "prepare_relation_reference"
+        ],
+        "abstain": false,
+        "negative_anchors": []
+      }
+    },
+    {
+      "id": "R49-03",
+      "metadata": {
+        "equipment": "液压执行机构",
+        "goal": "区分 valve_cmd 到 valve_pos 的动态滞后与双侧饱和两种候选",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_cmd",
+            "unit": "mm"
+          },
+          {
+            "name": "valve_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\n正常输入序列中 valve_cmd 到 valve_pos 的响应存在动态滞后。\n\n同一 valve_cmd 到 valve_pos 关系也存在静态双侧饱和，在上下限形成平台。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。",
+      "gold": {
+        "required": [
+          {
+            "family": "lagged_response",
+            "driver": "C1",
+            "response": "C2",
+            "scope": "lagged",
+            "support_status": "TEXT_SUPPORTED",
+            "anchors": [
+              "正常输入序列中 valve_cmd 到 valve_pos 的响应存在动态滞后。"
+            ],
+            "contradiction_anchors": []
+          },
+          {
+            "family": "saturation",
+            "driver": "C1",
+            "response": "C2",
+            "scope": "conditional",
+            "support_status": "TEXT_SUPPORTED",
+            "anchors": [
+              "同一 valve_cmd 到 valve_pos 关系也存在静态双侧饱和，在上下限形成平台。"
+            ],
+            "contradiction_anchors": []
+          }
+        ],
+        "required_plan_kinds": [
+          "review_shared_observations",
+          "prepare_offline_solver_inputs",
+          "review_joint_discrimination"
+        ],
+        "abstain": false,
+        "negative_anchors": []
+      }
+    },
+    {
+      "id": "R49-04",
+      "metadata": {
+        "equipment": "执行机构",
+        "goal": "识别 drive_current 与 shaft_pos 的滞回机理",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "shaft_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\ndrive_current 为输入，shaft_pos 为响应；相同输入在升程和降程形成不同响应曲线，即方向相关滞回。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。",
+      "gold": {
+        "required": [
+          {
+            "family": "hysteresis",
+            "driver": "C1",
+            "response": "C2",
+            "scope": "conditional",
+            "support_status": "TEXT_SUPPORTED",
+            "anchors": [
+              "方向相关滞回"
+            ],
+            "contradiction_anchors": []
+          }
+        ],
+        "required_plan_kinds": [
+          "review_missing_solver"
+        ],
+        "abstain": false,
+        "negative_anchors": []
+      }
+    },
+    {
+      "id": "R49-05",
+      "metadata": {
+        "equipment": "供液系统",
+        "goal": "理解 pump_speed 到 supply_pressure 的工况依赖关系",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "supply_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\npump_speed 到 supply_pressure 的响应随运行模式变化，必须按不同工况分段。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。",
+      "gold": {
+        "required": [
+          {
+            "family": "context_dependent",
+            "driver": "C1",
+            "response": "C2",
+            "scope": "conditional",
+            "support_status": "TEXT_SUPPORTED",
+            "anchors": [
+              "响应随运行模式变化"
+            ],
+            "contradiction_anchors": []
+          }
+        ],
+        "required_plan_kinds": [
+          "review_missing_solver"
+        ],
+        "abstain": false,
+        "negative_anchors": []
+      }
+    },
+    {
+      "id": "R49-06",
+      "metadata": {
+        "equipment": "卫星测量链",
+        "goal": "核对 rw_cmd 与 rw_speed 是否存在跟踪依据",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "rw_cmd",
+            "unit": "rpm"
+          },
+          {
+            "name": "rw_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\nrw_cmd 和 rw_speed 只具有相同单位，并非同一机构的指令与测量。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。\n\nrw_speed 不跟踪 rw_cmd，禁止将二者作为跟踪关系。",
+      "gold": {
+        "required": [],
+        "required_plan_kinds": [],
+        "abstain": true,
+        "negative_anchors": [
+          "rw_speed 不跟踪 rw_cmd",
+          "并非同一机构的指令与测量"
+        ]
+      }
+    },
+    {
+      "id": "R49-07",
+      "metadata": {
+        "equipment": "泵站",
+        "goal": "判断哪个指令对应 out_pressure；记录未给出映射",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "cmd_a",
+            "unit": "rpm"
+          },
+          {
+            "name": "cmd_b",
+            "unit": "rpm"
+          },
+          {
+            "name": "out_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\n资料中 cmd_a、cmd_b 和 out_pressure 分别为记录字段，没有给出输入输出对应关系。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。\n\n两个指令与 out_pressure 的对应关系尚未确认。",
+      "gold": {
+        "required": [],
+        "required_plan_kinds": [],
+        "abstain": true,
+        "negative_anchors": [
+          "两个指令与 out_pressure 的对应关系尚未确认"
+        ]
+      }
+    },
+    {
+      "id": "R49-08",
+      "metadata": {
+        "equipment": "测试机构",
+        "goal": "辨别 input_pos 与 output_pos 的非线性死区机理",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "input_pos",
+            "unit": "mm"
+          },
+          {
+            "name": "output_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "文档维护记录：本节登记资料版本、归档编号与发布批次。\n\n配置文件存储采用内部编号；版本变更应记录审核日期。\n\n资料目录包含软件清单、附件索引与历史修订记录。\n\n地面工作站的存储空间按项目管理，归档名称按统一规则填写。\n\ninput_pos 小范围变化时 output_pos 保持不动，越过死区才响应。该资料未给出可审查的模型形式。\n\n交接说明包含岗位、记录编号、设备清单与附件目录。\n\n工程记录归档后登记文件格式和校验摘要。\n\n复核记录的目录顺序沿用资料模板，文档页码保留。\n\n附录包括历史版本、术语索引与资料交接记录。\n\n软件包编号和文件名称列在设备配置清单的附件中。\n\n资料维护人员登记版本签字和发布记录。\n\n这不是双侧饱和平台，不得据此采用现有饱和模型。",
+      "gold": {
+        "required": [],
+        "required_plan_kinds": [],
+        "abstain": true,
+        "negative_anchors": [
+          "这不是双侧饱和平台",
+          "越过死区才响应"
+        ]
+      }
+    }
+  ]
+}

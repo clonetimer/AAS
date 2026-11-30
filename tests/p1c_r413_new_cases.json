@@ -1,0 +1,926 @@
+{
+  "protocol": "AAS-P1C-R413-AUTHORED-NEW-COHORT/1",
+  "description": "16 new authored synthetic goals in 4 device groups; frozen before R4.13 implementation. Not independent expert holdout. Gold is advisory investigation relevance, not physical root cause. Preserve all rows and report errors.",
+  "cases": [
+    {
+      "id": "N01",
+      "group": "G1",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "液压比例阀",
+        "goal": "Investigate spool_position continuing to change after the input is held fixed.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_input",
+            "unit": "V"
+          },
+          {
+            "name": "spool_position",
+            "unit": "mm"
+          },
+          {
+            "name": "oil_pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "oil_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "valve_input 到 spool_position 的响应存在动态滞后。\n\nvalve_input 到 spool_position 的响应存在双侧饱和平台。\n\noil_pump_speed 增大时 oil_pressure 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "lagged_response",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "affine_response",
+            "driver": "oil_pump_speed",
+            "response": "oil_pressure"
+          }
+        ],
+        "selected": [
+          {
+            "family": "lagged_response",
+            "driver": "valve_input",
+            "response": "spool_position"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N02",
+      "group": "G1",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "液压比例阀",
+        "goal": "Investigate spool_position flattening at both extreme input levels.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_input",
+            "unit": "V"
+          },
+          {
+            "name": "spool_position",
+            "unit": "mm"
+          },
+          {
+            "name": "oil_pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "oil_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "valve_input 到 spool_position 的响应存在动态滞后。\n\nvalve_input 到 spool_position 的响应存在双侧饱和平台。\n\noil_pump_speed 增大时 oil_pressure 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "lagged_response",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "affine_response",
+            "driver": "oil_pump_speed",
+            "response": "oil_pressure"
+          }
+        ],
+        "selected": [
+          {
+            "family": "saturation",
+            "driver": "valve_input",
+            "response": "spool_position"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N03",
+      "group": "G1",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "液压比例阀",
+        "goal": "检查 spool_position 的饱和现象",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_input",
+            "unit": "V"
+          },
+          {
+            "name": "spool_position",
+            "unit": "mm"
+          },
+          {
+            "name": "oil_pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "oil_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "valve_input 到 spool_position 的响应存在动态滞后。\n\nvalve_input 到 spool_position 的响应存在双侧饱和平台。\n\noil_pump_speed 增大时 oil_pressure 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "lagged_response",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "affine_response",
+            "driver": "oil_pump_speed",
+            "response": "oil_pressure"
+          }
+        ],
+        "selected": [
+          {
+            "family": "saturation",
+            "driver": "valve_input",
+            "response": "spool_position"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N04",
+      "group": "G1",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "液压比例阀",
+        "goal": "Investigate abnormal spool_position behavior.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "valve_input",
+            "unit": "V"
+          },
+          {
+            "name": "spool_position",
+            "unit": "mm"
+          },
+          {
+            "name": "oil_pump_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "oil_pressure",
+            "unit": "Pa"
+          }
+        ]
+      },
+      "document": "valve_input 到 spool_position 的响应存在动态滞后。\n\nvalve_input 到 spool_position 的响应存在双侧饱和平台。\n\noil_pump_speed 增大时 oil_pressure 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "lagged_response",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "saturation",
+            "driver": "valve_input",
+            "response": "spool_position"
+          },
+          {
+            "family": "affine_response",
+            "driver": "oil_pump_speed",
+            "response": "oil_pressure"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "N05",
+      "group": "G2",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "机电转台",
+        "goal": "Investigate joint_angle taking different values at the same input depending on whether the input was increasing or decreasing.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "motor_drive",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "cooler_power",
+            "unit": "W"
+          },
+          {
+            "name": "case_temperature",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "motor_drive 到 joint_angle 的响应存在迟滞回线。\n\nmotor_drive 到 joint_angle 的响应具有工况依赖。\n\ncooler_power 增大时 case_temperature 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "cooler_power",
+            "response": "case_temperature"
+          }
+        ],
+        "selected": [
+          {
+            "family": "hysteresis",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N06",
+      "group": "G2",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "机电转台",
+        "goal": "Investigate joint_angle changing its input-response relationship when the declared operating regime changes.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "motor_drive",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "cooler_power",
+            "unit": "W"
+          },
+          {
+            "name": "case_temperature",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "motor_drive 到 joint_angle 的响应存在迟滞回线。\n\nmotor_drive 到 joint_angle 的响应具有工况依赖。\n\ncooler_power 增大时 case_temperature 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "cooler_power",
+            "response": "case_temperature"
+          }
+        ],
+        "selected": [
+          {
+            "family": "context_dependent",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N07",
+      "group": "G2",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "机电转台",
+        "goal": "检查 joint_angle 的迟滞",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "motor_drive",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "cooler_power",
+            "unit": "W"
+          },
+          {
+            "name": "case_temperature",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "motor_drive 到 joint_angle 的响应存在迟滞回线。\n\nmotor_drive 到 joint_angle 的响应具有工况依赖。\n\ncooler_power 增大时 case_temperature 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "cooler_power",
+            "response": "case_temperature"
+          }
+        ],
+        "selected": [
+          {
+            "family": "hysteresis",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N08",
+      "group": "G2",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "机电转台",
+        "goal": "Investigate joint_angle deviation with no information on history or operating regime.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "motor_drive",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "cooler_power",
+            "unit": "W"
+          },
+          {
+            "name": "case_temperature",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "motor_drive 到 joint_angle 的响应存在迟滞回线。\n\nmotor_drive 到 joint_angle 的响应具有工况依赖。\n\ncooler_power 增大时 case_temperature 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "hysteresis",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "motor_drive",
+            "response": "joint_angle"
+          },
+          {
+            "family": "affine_response",
+            "driver": "cooler_power",
+            "response": "case_temperature"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "N09",
+      "group": "G3",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "电源调节模块",
+        "goal": "调查 rail_voltage 在稳定输入区间内随输入等比例改变的关系。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "fan_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "load_setting 到 rail_voltage 的响应近似线性变化。\n\nload_setting 到 rail_voltage 的响应存在动态滞后。\n\nfan_duty 增大时 fan_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "fan_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "affine_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N10",
+      "group": "G3",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "电源调节模块",
+        "goal": "调查 rail_voltage 在阶跃输入后缓慢趋近新的稳态值的过程。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "fan_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "load_setting 到 rail_voltage 的响应近似线性变化。\n\nload_setting 到 rail_voltage 的响应存在动态滞后。\n\nfan_duty 增大时 fan_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "fan_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "lagged_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N11",
+      "group": "G3",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "电源调节模块",
+        "goal": "检查 rail_voltage 的时延",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "fan_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "load_setting 到 rail_voltage 的响应近似线性变化。\n\nload_setting 到 rail_voltage 的响应存在动态滞后。\n\nfan_duty 增大时 fan_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "fan_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "lagged_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N12",
+      "group": "G3",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "电源调节模块",
+        "goal": "调查 rail_voltage 异常，具体变化规律尚未说明。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          },
+          {
+            "name": "fan_duty",
+            "unit": "%"
+          },
+          {
+            "name": "fan_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "load_setting 到 rail_voltage 的响应近似线性变化。\n\nload_setting 到 rail_voltage 的响应存在动态滞后。\n\nfan_duty 增大时 fan_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "affine_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "lagged_response",
+            "driver": "load_setting",
+            "response": "rail_voltage"
+          },
+          {
+            "family": "affine_response",
+            "driver": "fan_duty",
+            "response": "fan_speed"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    },
+    {
+      "id": "N13",
+      "group": "G4",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "热流调节装置",
+        "goal": "调查 surface_temp 在输入很低和很高时均保持近似不变的现象。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "surface_temp",
+            "unit": "K"
+          },
+          {
+            "name": "shaft_input",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "heater_setting 到 surface_temp 的响应存在双侧饱和平台。\n\nheater_setting 到 surface_temp 的响应具有工况依赖。\n\nshaft_input 增大时 shaft_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "shaft_input",
+            "response": "shaft_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "saturation",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N14",
+      "group": "G4",
+      "kind": "indirect",
+      "metadata": {
+        "equipment": "热流调节装置",
+        "goal": "调查 surface_temp 在不同运行模式下对应同一输入的关系改变。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "surface_temp",
+            "unit": "K"
+          },
+          {
+            "name": "shaft_input",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "heater_setting 到 surface_temp 的响应存在双侧饱和平台。\n\nheater_setting 到 surface_temp 的响应具有工况依赖。\n\nshaft_input 增大时 shaft_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "shaft_input",
+            "response": "shaft_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "context_dependent",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N15",
+      "group": "G4",
+      "kind": "explicit",
+      "metadata": {
+        "equipment": "热流调节装置",
+        "goal": "检查 surface_temp 的工况依赖",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "surface_temp",
+            "unit": "K"
+          },
+          {
+            "name": "shaft_input",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "heater_setting 到 surface_temp 的响应存在双侧饱和平台。\n\nheater_setting 到 surface_temp 的响应具有工况依赖。\n\nshaft_input 增大时 shaft_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "shaft_input",
+            "response": "shaft_speed"
+          }
+        ],
+        "selected": [
+          {
+            "family": "context_dependent",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          }
+        ],
+        "clarify": false
+      }
+    },
+    {
+      "id": "N16",
+      "group": "G4",
+      "kind": "ambiguous",
+      "metadata": {
+        "equipment": "热流调节装置",
+        "goal": "调查 surface_temp 异常。",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "surface_temp",
+            "unit": "K"
+          },
+          {
+            "name": "shaft_input",
+            "unit": "V"
+          },
+          {
+            "name": "shaft_speed",
+            "unit": "rpm"
+          }
+        ]
+      },
+      "document": "heater_setting 到 surface_temp 的响应存在双侧饱和平台。\n\nheater_setting 到 surface_temp 的响应具有工况依赖。\n\nshaft_input 增大时 shaft_speed 近似线性增加。",
+      "gold": {
+        "candidates": [
+          {
+            "family": "saturation",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "context_dependent",
+            "driver": "heater_setting",
+            "response": "surface_temp"
+          },
+          {
+            "family": "affine_response",
+            "driver": "shaft_input",
+            "response": "shaft_speed"
+          }
+        ],
+        "selected": [],
+        "clarify": true
+      }
+    }
+  ]
+}

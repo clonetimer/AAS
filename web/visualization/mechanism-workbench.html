@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能诊断 · 机理诊断规划 · AAS</title>
+<link rel="stylesheet" href="diagnostic-design.css">
+<link rel="stylesheet" href="mechanism-workbench.css">
+<script src="mechanism-example.js" defer></script>
+<script src="mechanism-workbench.js" defer></script>
+</head>
+<body><main class="dd-shell mw-shell">
+<header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></header>
+<section class="dd-panel mw-project" id="savedProjects" aria-labelledby="projectHeading">
+<div class="dd-section-head"><h2 id="projectHeading">诊断项目</h2><button type="button" id="newProject">新建项目</button></div>
+<label for="projectList">已保存的项目</label>
+<div class="mw-project-picker"><select id="projectList"><option value="">正在读取项目…</option></select><button type="button" id="openProject" disabled>打开项目</button><button type="button" id="refreshProjects">刷新列表</button></div>
+<p class="dd-note" id="projectIdentity">当前为新项目。</p>
+<div class="mw-actions"><button type="button" class="primary" id="saveProject" disabled>保存当前项目</button><button type="button" id="exportProject" disabled>导出已保存版本（JSON）</button></div>
+<p class="dd-note">点击保存后，已授权的资料原文、参量和审核结果会保存在本机。重新计算时需再次选择原回放文件。</p>
+<p id="projectStatus" role="status" aria-live="polite"></p>
+<div id="projectDetection" class="dd-result-note" hidden></div>
+<details id="projectHistory" hidden><summary>查看保存记录</summary><ol id="projectVersions"></ol></details>
+</section>
+<div id="projectWorkspace">
+<div class="dd-steps"><span id="stepInput" class="active">1　输入资料</span><span id="stepReview">2　核对机理</span><span id="stepPlan">3　生成计划</span></div>
+<p class="dd-boundary">先根据资料核对可能的原因，再决定需要哪些观测。这里的判断还需数据验证。</p>
+<form id="inputs">
+<section class="dd-panel">
+<div class="dd-section-head"><h2>设备与诊断目标</h2><button id="example" type="button">载入合成示例</button></div>
+<label>设备名称<input id="equipment" required maxlength="120" placeholder="例如：电液伺服执行器"></label>
+<label>想排查什么现象？<textarea id="goal" required maxlength="1200" rows="3" placeholder="例如：指令改变后，执行器的推力有时很久才跟上。可直接写测点名称。"></textarea></label>
+<label>设备资料 / 机理说明<textarea id="documentText" required maxlength="40000" rows="7" placeholder="粘贴已授权的技术资料。请写明输入、响应、适用条件和机理描述。"></textarea></label>
+<p class="dd-note">本机提取原文依据。暂不需要上传遥测数据或真实故障标签。</p>
+<h3>可观测参量</h3>
+<p class="dd-note">按遥测表头填写至少两项可测量的参量及单位。另行填写时间、工况和已知异常标签的列名，供后续划分数据和评价结果。</p>
+<div class="mw-channel-head"><span>参量名称</span><span>工程单位</span><span></span></div>
+<div id="channels"></div><button id="addChannel" type="button">＋ 添加参量</button>
+<div class="dd-grid">
+<label>时间列名称<input id="timeColumn" required maxlength="128" placeholder="例如 time_s"></label>
+<label>工况列（可空）<input id="contextColumn" maxlength="128" placeholder="例如 mode"></label>
+</div>
+<label>异常标签列（可空，用于比较误报和漏报）<input id="labelColumn" maxlength="128"></label>
+<label class="dd-check"><input id="authorized" type="checkbox" required> 我有权使用所提供的设备资料。</label>
+<label class="dd-check"><input id="observable" type="checkbox" required> 我已核对名称与单位，所选参量在实际检测时都能取得。</label>
+<button class="primary" id="analyze" type="submit">提取候选机理</button>
+<p id="inputStatus" role="status" aria-live="polite"></p>
+</section>
+</form>
+<section class="dd-panel" id="reviewPanel" hidden>
+<h2>核对候选机理</h2><p id="reviewStatus" role="status"></p>
+<div id="candidateList"></div>
+<div id="clarifyActions" hidden>
+<button type="button" id="editMechanismSource">返回补充设备资料</button>
+<button type="button" id="saveDraftAndDetect" data-save-independent>保存草稿后单独检测遥测</button>
+<p class="dd-note">独立检测的报告保存在检测工作台。可稍后回到本项目继续补充资料。</p>
+</div>
+<div id="reviewControls" hidden>
+<label>本次核对哪两个参量？<select id="pair"></select></label>
+<p class="dd-note" id="pairNote"></p>
+<button type="button" id="suggest">请本机模型建议先查什么（可选）</button>
+<p class="dd-note">你可以直接选择下面的排查方式。使用模型时，资料在本机处理，最后由你核对。</p>
+<p id="suggestStatus" role="status" aria-live="polite"></p><div id="suggestion"></div>
+<label>接下来怎样排查？<select id="action"><option value="">请选择</option><option value="FOCUS">先查一个可能原因，保留其他原因</option><option value="COMPARE">比较几个可能原因，找出能区分它们的观测</option></select></label>
+<label id="focusWrap" hidden>优先排查的原因<select id="focus"></select></label>
+<label class="dd-check"><input id="confirm" type="checkbox"> 我已审核原文、参量方向、单位及适用范围；本次只审核选定参量对的方案，不代表完整诊断结论。</label>
+<button type="button" class="primary" id="makePlan" disabled>生成审核计划</button>
+<p id="planStatus" role="status" aria-live="polite"></p>
+</div>
+</section>
+<section class="dd-panel" id="planPanel" hidden>
+<h2>本次诊断计划</h2><p id="planSummary"></p>
+<div id="requirements"></div><ol id="tasks" class="mw-tasks"></ol>
+<p id="handoff" class="dd-note"></p>
+<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></div>
+<p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。如需在本机保留本次进度，请点击“保存当前项目”。</p>
+</section>
+<section class="dd-panel" id="evidencePanel" hidden>
+<h2>4. 规划下一项离线观测</h2>
+<p id="evidenceScope" class="dd-note"></p>
+<div id="evidenceControls" hidden>
+<p>使用相同参量对的正常仿真回放，比较动态滞后与双侧静态饱和。不会启动设备或仿真实验。</p>
+<div class="mw-actions"><button type="button" id="replayTemplate">下载 CSV 表头模板</button><button type="button" id="replayDemo" hidden>使用合成回放示例</button><button type="button" id="downloadReplayExample" hidden>下载完整合成 CSV（非实测）</button></div>
+<label>仿真回放 CSV（UTF-8，最大 1.5 MB）<input type="file" id="replayFile" accept=".csv,text/csv"></label>
+<details class="dd-result-note"><summary>如何准备回放数据</summary>
+<p>表头必须与模板一致。每行是一个采样点；按组填写角色、唯一场景/实验编号、升降程、秒级时间、输入和输出；参量名称/单位每行必须与审核计划一致。</p>
+<ul><li>TRAIN：至少6组正常训练场景；VALIDATION：至少8组独立验证场景。每类至少2组升程和2组降程。</li><li>CALIBRATION：至少2组独立校准回放（升、降各一），填写 scenario_id、experiment_id、输出、初始状态、重复次数和单次成本。</li><li>PROBE：至少2组尚未观测的候选曲线（升、降各一），填写 experiment_id、初始状态、重复次数和单次成本；scenario_id 与 output 必须留空。</li></ul>
+<p>TRAIN/VALIDATION 的 experiment_id、initial_input、initial_output、repeats、unit_cost 留空。所有场景均匀采样、间隔一致，每组32～512点；不得放入标签、最终留出或隐藏真值。升降程用 INCREASING/DECREASING。校准与候选实验合计最多8组。成本采用用户统一的相对成本单位，不是货币。</p>
+</details>
+<div class="dd-grid"><label>最大整数时延（采样点）<select id="replayDelay"><option>1</option><option>2</option><option selected>3</option></select></label><label>后续候选观测预算<input type="number" id="replayBudget" min="0" max="1000000" step="any" value="2"></label></div>
+<p id="replaySource" class="dd-note">尚未选择仿真回放。</p>
+<label class="dd-check"><input type="checkbox" id="replayAuthorized"> 我有权使用回放资料，确认场景独立、参量和单位一致；不含标签、隐藏真值或最终留出，候选曲线仅供安全离线仿真。</label>
+<button type="button" id="replayPreview" class="primary" disabled>检查回放与预算</button>
+<p id="replayStatus" role="status" aria-live="polite"></p>
+<div id="replayReview" hidden><h3>回放预检</h3><p id="replaySummary"></p>
+<div class="dd-table-scroll"><table><thead><tr><th>角色 / 编号</th><th>方向</th><th>采样点</th><th>输入范围</th><th>输出范围</th><th>成本</th></tr></thead><tbody id="replayScenes"></tbody></table></div>
+<p id="runtimeStatus" class="dd-note"></p>
+<div id="replayRunControls"><label class="dd-check"><input id="replayConfirm" type="checkbox"> 我已核对上述回放、场景隔离、候选曲线与预算；同意本机进行离线数值计算，不执行候选实验。</label>
+<button type="button" id="replayRun" class="primary" disabled>计算下一观测建议</button></div></div>
+<div id="evidenceResult" hidden><h3>离线证据规划结果</h3><div id="evidenceSummary"></div>
+<div class="dd-table-scroll"><table id="evidenceRank"><thead><tr><th>候选实验</th><th>成本</th><th>类别增益 (bit)</th><th>类别增益 / 成本</th><th>结构增益 (bit)</th></tr></thead><tbody id="evidenceRows"></tbody></table></div>
+<div id="evidenceFrontier"></div><button type="button" id="downloadEvidence">导出数值规划回执（JSON）</button></div>
+</div></section>
+<section class="dd-panel" id="algorithmPanel" hidden>
+<h2>5. 准备检测算法设计</h2>
+<p id="algorithmScope"></p>
+<div id="algorithmControls" hidden>
+<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我确认使用已审核的机理，在本机生成所需特征和数据清单。模型训练在检测工作台单独进行。</label>
+<button type="button" id="algorithmCompile" class="primary" disabled>生成算法设计需求</button>
+<p id="algorithmStatus" role="status" aria-live="polite"></p>
+<div id="algorithmResult" hidden>
+<p id="algorithmSummary"></p><div id="algorithmCandidates"></div>
+<h3>共享数据与特征要求</h3><div class="dd-table-scroll"><table><thead><tr><th>类型</th><th>要求</th><th>适用候选</th></tr></thead><tbody id="algorithmRequirements"></tbody></table></div>
+<p class="dd-note">这份清单说明每种可能原因需要哪些数据。点击「保存并继续检测」后，可用遥测训练和比较通用检测算法。清单中的专用特征仍需另行实现和验证。</p>
+<p class="dd-note"><span id="handoffProjectNote"></span></p>
+<div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">保存并继续检测</button></div>
+</div></div>
+</section>
+</div></main></body></html>

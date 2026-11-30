@@ -1,0 +1,10 @@
+UCI 液压试验台公开实测数据
+
+Helwig, N., Pignanelli, E., & Schütze, A. (2015). Condition monitoring of hydraulic systems.
+UCI Machine Learning Repository. https://doi.org/10.24432/C5CW21
+数据与这两份节选采用 CC BY 4.0 许可。https://creativecommons.org/licenses/by/4.0/
+原始 ZIP SHA-256 24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2
+
+从官方 FS1.txt、FS2.txt 取同一台设备的两个周期，保留原始流量值、采样顺序及单位 L/min。每个周期有 600 个采样点，采样率 10 Hz。time_s 为采样序号除以 10，仅表示该周期内的相对秒数。请分别使用两个文件。
+cycle-1788.csv 是正常参照，蓄能器压力 130 bar。cycle-1921.csv 用来回放，蓄能器轻度降压至 115 bar。编号按原始文件从 1 起算。两个周期的冷却器和阀均为标称状态，泵无泄漏，工况稳定。
+state_label 根据 profile.txt 的整周期状态映射为 0 或 1，只作标签。输入参量只选 FS1 和 FS2。相邻采样点的报警数不能换算成独立故障事件数。

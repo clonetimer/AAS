@@ -1,0 +1,188 @@
+"""Save and resume one offline diagnostic investigation across both AAS workspaces."""
+from contextlib import contextmanager
+import json
+import multiprocessing
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from tests.diagnostic_design_http_fixture import design_http_server
+from tests.test_diagnostic_design_p1 import require_runtime
+from tests.test_diagnostic_design_p1b import relation_csv
+
+from tests.diagnostic_project_flow import (
+    API, click_save, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
+)
+
+CREDENTIALS = {"username": "fixture-admin", "password": "Fixture-password-123"}
+
+
+def serve_in_child(root, pipe):
+    with pipe, design_http_server(root) as (url, _):
+        pipe.send(url)
+        pipe.recv()
+
+
+@contextmanager
+def restarted_server(root):
+    # Separate OS processes ensure no in-memory receipt or login cache survives.
+    spawn = multiprocessing.get_context("spawn")
+    client, server = spawn.Pipe()
+    process = spawn.Process(target=serve_in_child, args=(root, server))
+    process.start()
+    server.close()
+    try:
+        assert client.poll(30), "diagnostic server did not start"
+        yield client.recv()
+    finally:
+        if process.is_alive():
+            try:
+                client.send("stop")
+            except (BrokenPipeError, EOFError, OSError):
+                pass
+        client.close()
+        process.join(timeout=10)
+        if process.is_alive():
+            process.terminate()
+            process.join(timeout=5)
+    assert process.exitcode == 0
+
+
+def open_workbench(browser, url, errors, first=False):
+    context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
+    if first:
+        assert context.request.post(url + "/api/auth/setup", data=CREDENTIALS).ok
+    assert context.request.post(url + "/api/auth/login", data=CREDENTIALS).ok
+    page = context.new_page()
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "/index.html#mechanism-workbench", wait_until="domcontentloaded")
+    frame = page.frame_locator("#workspace")
+    expect(frame.locator("#projectList")).to_be_visible(timeout=15000)
+    return context, page, frame
+
+
+def test_diagnostic_project_resume_and_export(tmp_path, monkeypatch):
+    require_runtime()
+    monkeypatch.setenv("AAS_PLANNER_PROVIDER", "disabled")
+    app_root = tmp_path / "app"
+    app_root.mkdir()
+    artifacts = Path(os.environ["AAS_DESIGN_EVIDENCE"]) / "diagnostic-project"
+    artifacts.mkdir(parents=True, exist_ok=True)
+    telemetry = tmp_path / "synthetic-baseline.csv"
+    telemetry.write_bytes(relation_csv().replace(b"rw_speed", b"command_u").replace(b"rw_temp", b"response_y"))
+    errors = []
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch(headless=True)
+        with restarted_server(app_root) as url:
+            context, page, frame = open_workbench(browser, url, errors, first=True)
+            draft, document = save_draft(page, frame)
+            project_id = draft["project_id"]
+            context.close()
+
+        # New server and browser session. The draft must come from the application workspace.
+        with restarted_server(app_root) as url:
+            context, page, frame = open_workbench(browser, url, errors)
+            reopen(frame, project_id)
+            expect(frame.locator("#documentText")).to_have_value(document)
+            plan = run_review_evidence_design(page, frame, draft)
+            run_and_attach_comparison(page, frame, telemetry)
+            context.close()
+
+        # Offline reports are still available after restart, with no provider calls on open/export.
+        with restarted_server(app_root) as url:
+            context, page, frame = open_workbench(browser, url, errors)
+            stage_posts = []
+            page.on("request", lambda req: stage_posts.append(req.url) if req.method == "POST" and API in req.url else None)
+            reopen(frame, project_id)
+            expect(frame.locator("#projectDetection")).to_be_visible(timeout=15000)
+            expect(frame.locator("#planPanel")).to_be_visible()
+            expect(frame.locator("#algorithmRequirements tr")).to_have_count(11)
+            expect(frame.locator("#evidenceRows tr")).to_have_count(4)
+            expect(frame.locator("#documentText")).to_have_value(document)
+            with page.expect_download() as download:
+                frame.locator("#exportProject").click()
+            export = artifacts / "synthetic-diagnostic-project.json"
+            download.value.save_as(str(export))
+            original_export = context.request.get(url + API + "project-export?id=" + project_id)
+            assert original_export.ok and export.read_bytes() == original_export.body()
+            project = json.loads(export.read_text(encoding="utf-8"))
+            assert project["project_id"] == project_id and project["stage"] == "DETECTION_REPORTED"
+            assert project["review"] == plan["review"]
+            assert project["evidence"] == plan["evidence"]
+            assert project["design"] == plan["design"] and project["design"]["training_performed"] is False
+            assert project["history"][-1]["revision"] == project["revision"]
+            assert [event["stage"] for event in project["history"]] == [
+                "DRAFT", "REVIEWED", "EVIDENCE_READY", "DESIGN_READY", "DETECTION_REPORTED",
+            ]
+            result = project["detection_report"]
+            assert len(result["candidate_comparison"]) == 3
+            assert result["status"] == "DEV_COMPARISON_COMPLETE"
+            assert result["mechanism_compiled"] is False and result["final_scored"] is False
+            assert result["design_binding_sha256"] == plan["design"]["binding_sha256"]
+            assert "validation_index" not in result and "validation_results" not in result
+            assert not stage_posts, stage_posts
+            frame.locator("#projectHistory summary").click()
+            expect(frame.locator("#projectVersions li")).to_have_count(5)
+            frame.locator("#projectHistory").scroll_into_view_if_needed()
+            page.screenshot(path=str(artifacts / "restored-project.png"))
+            assert not errors, errors
+            context.close()
+        browser.close()
+
+
+def test_stale_window_cannot_overwrite_project(tmp_path):
+    errors = []
+    with design_http_server(tmp_path) as (url, _), sync_playwright() as driver:
+        browser = driver.chromium.launch(headless=True)
+        editor, page, frame = open_workbench(browser, url, errors, first=True)
+        frame.locator("#equipment").fill("并行保存示例")
+        # Leaving through the independent workbench must offer to keep the draft.
+        dialogs = []
+        def keep_draft(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+        page.once("dialog", keep_draft)
+        frame.get_by_role("link", name="打开独立异常检测设计").first.click()
+        expect(page).to_have_url(url + "/index.html#mechanism-workbench")
+        expect(frame.locator("#equipment")).to_have_value("并行保存示例")
+        assert len(dialogs) == 1 and "未保存" in dialogs[0]
+
+        frame.locator("#goal").fill("初始研究目标")
+        # The server finishes the first save, but the browser loses its reply.
+        committed = []
+        def lose_first_reply(route):
+            response = route.fetch()
+            assert response.ok
+            committed.append(response.json())
+            route.abort("failed")
+        page.route("**/mechanism-workbench/project-save", lose_first_reply)
+        frame.locator("#saveProject").click()
+        expect(frame.locator("#projectStatus")).to_contain_text("保存失败")
+        page.unroute("**/mechanism-workbench/project-save", lose_first_reply)
+        original = click_save(page, frame)
+        assert committed == [original] and original["revision"] == 1
+        assert len(editor.request.get(url + API + "projects").json()["projects"]) == 1
+        second, stale_page, stale_frame = open_workbench(browser, url, errors)
+        reopen(stale_frame, original["project_id"])
+        expect(stale_frame.locator("#goal")).to_have_value("初始研究目标")
+        frame.locator("#goal").fill("第一个窗口已保存的目标")
+        latest = click_save(page, frame)
+        stale_frame.locator("#goal").fill("旧窗口的编辑")
+        with stale_page.expect_response(lambda r: r.url.endswith(API + "project-save")) as conflict:
+            stale_frame.locator("#saveProject").click()
+        assert conflict.value.status == 409
+        expect(stale_frame.locator("#projectStatus")).to_contain_text("已有更新")
+        expect(stale_frame.locator("#goal")).to_have_value("旧窗口的编辑")
+        with stale_page.expect_download() as download:
+            stale_frame.locator("#exportProject").click()
+        saved_file = tmp_path / "after-conflict.json"
+        download.value.save_as(str(saved_file))
+        assert json.loads(saved_file.read_text(encoding="utf-8")) == latest
+        stale_page.once("dialog", lambda dialog: dialog.accept())
+        reopen(stale_frame, original["project_id"])
+        expect(stale_frame.locator("#goal")).to_have_value("第一个窗口已保存的目标")
+        assert not errors, errors
+        second.close()
+        editor.close()
+        browser.close()

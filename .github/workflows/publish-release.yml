@@ -1,0 +1,83 @@
+name: P1-C R1 P4 Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4]')
+    uses: ./.github/workflows/zero-code-design-p1c.yml
+  portable:
+    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4]')
+    uses: ./.github/workflows/diagnostic-portable-delivery.yml
+  publish:
+    needs: [checks, portable]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: release-p1c-r1-p4
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: AAS-diagnostic-projects-P4-Windows-x64
+          path: dist
+      - name: Publish verified Windows portable ZIP
+        working-directory: dist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: p1c-r1-p4
+        run: |
+          set -euo pipefail
+          zip=AAS-diagnostic-projects-P4-Windows-x64.zip
+          sha256sum --check "$zip.sha256"
+          digest=$(sha256sum "$zip" | cut -d' ' -f1)
+          test "$(unzip -p "$zip" AAS/portable-diagnostic.json | jq -r .source_commit)" = "$GITHUB_SHA"
+
+          api="repos/$GH_REPO"
+          tag_ref="refs/tags/$TAG"
+          ref=$(gh api "$api/git/matching-refs/tags/$TAG" | jq -r --arg ref "$tag_ref" '.[] | select(.ref == $ref) | .ref')
+          if [[ -z "$ref" ]]; then
+            gh api -X POST "$api/git/refs" -f ref="$tag_ref" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          test "$(gh api "$api/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+
+          if ! gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
+            cat > "$RUNNER_TEMP/release-notes.md" <<NOTES
+          ## AAS 诊断工作台
+          下载 Windows x64 便携包，完整解压到可写目录，双击 AAS 文件夹中的 **Start-AAS.cmd**。
+          - 有遥测表可直接比较异常检测算法，有设备说明可先建立诊断项目，审核可能原因和原文证据。
+          - 项目支持保存、恢复与导出。检测报告可写回来源项目，已冻结的模型可回放新遥测。
+          - 含公开 UCI 液压试验台实测示例。实际设备性能需在目标设备上验证。
+
+          来源提交：$GITHUB_SHA
+          Windows ZIP 的 SHA-256：$digest
+          [解压包、重启和旧版项目升级验收]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)
+          NOTES
+            gh release create "$TAG" --verify-tag --target "$GITHUB_SHA" --draft \
+              --title "AAS $TAG · 诊断工作台 Windows 便携版" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+          release=$(gh release view "$TAG" --json apiUrl,isDraft)
+          id=$(jq -r '.apiUrl | split("/") | last' <<<"$release")
+          draft=$(jq -r .isDraft <<<"$release")
+          for file in "$zip" "$zip.sha256"; do
+            assets=$(gh api "$api/releases/$id/assets")
+            asset=$(jq -c --arg n "$file" '.[] | select(.name == $n)' <<<"$assets")
+            if [[ -z "$asset" && "$draft" == true ]]; then
+              gh release upload "$TAG" "$file"
+              assets=$(gh api "$api/releases/$id/assets")
+              asset=$(jq -c --arg n "$file" '.[] | select(.name == $n)' <<<"$assets")
+            fi
+            want="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg digest "$want" '.state == "uploaded" and .digest == $digest' <<< "${asset:-null}" >/dev/null
+          done
+          if [[ "$draft" == true ]]; then
+            gh release edit "$TAG" --draft=false --latest
+          fi
+          gh release view "$TAG" --json isDraft,isPrerelease,url | jq -e 'select(.isDraft == false and .isPrerelease == false) | .url'

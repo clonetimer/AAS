@@ -76,6 +76,369 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/project-save',
+                           '/api/v2/diagnostic-design/mechanism-workbench/project-detection'):
+            from scripts.server import diagnostic_workbench_projects as wb_projects
+            from scripts.server.diagnostic_workbench_autogen import decode
+            try:
+                if (self.headers.get('Transfer-Encoding') or not 0 < length <= 600000
+                        or self.headers.get('Content-Type', '').split(';')[0] != 'application/json'):
+                    raise ValueError('诊断项目请求格式或大小无效')
+                raw = self.rfile.read(length)
+                if len(raw) != length:
+                    raise ValueError('诊断项目请求不完整')
+                body = decode(raw)
+                if parsed.path.endswith('/project-detection'):
+                    from scripts.server import diagnostic_workbench_detection
+                    result = diagnostic_workbench_detection.attach(main.ROOT, body)
+                else:
+                    result = wb_projects.save_project(main.ROOT, body)
+                return main.json_response(self, result)
+            except wb_projects.StaleRevision as exc:
+                return main.json_response(self, {'error': str(exc)}, 409)
+            except wb_projects.MissingProject as exc:
+                return main.json_response(self, {'error': str(exc)}, 404)
+            except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else ''
+                if len(message) > 180 or not any('\u4e00' <= c <= '\u9fff' for c in message):
+                    message = '诊断项目请求或工作台回执无效'
+                return main.json_response(self, {'error': message}, 400)
+            except (sqlite3.DatabaseError, OSError):
+                return main.json_response(self, {'error': '无法写入本机诊断项目'}, 500)
+        if parsed.path == '/api/v2/diagnostic-design/mechanism-workbench/algorithm-design':
+            from scripts.server import diagnostic_workbench_autogen as wb_autogen
+            from scripts.server import diagnostic_workbench_projects as wb_projects
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('算法设计请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('算法设计请求不完整')
+                result = wb_autogen.design(main.ROOT, wb_autogen.decode(raw))
+                return main.json_response(self, wb_projects.remember_receipt(main.ROOT, result))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '算法设计请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='算法设计请求或组件回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/mechanism-workbench/evidence-example':
+            from scripts.server import diagnostic_workbench_evidence as wb_evidence
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=512 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('合成示例下载请求无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('合成示例下载请求不完整')
+                return main.json_response(self,wb_evidence.sample_file(discovery.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'合成示例下载请求无效'},400)
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/evidence-preview',
+                           '/api/v2/diagnostic-design/mechanism-workbench/evidence-run'):
+            from scripts.server import diagnostic_workbench_evidence as wb_evidence
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('回放请求超过2 MB或格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('回放请求不完整')
+                payload=discovery.decode(raw)
+                fn=wb_evidence.preview if parsed.path.endswith('/evidence-preview') else wb_evidence.run
+                result = fn(main.ROOT, payload)
+                if parsed.path.endswith('/evidence-run'):
+                    from scripts.server import diagnostic_workbench_projects as wb_projects
+                    wb_projects.remember_receipt(main.ROOT, result)
+                return main.json_response(self, result)
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '回放请求或离线计算无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='回放结构或数值组件校验失败，请核对CSV模板及运行环境'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/analyze',
+                           '/api/v2/diagnostic-design/mechanism-workbench/suggest',
+                           '/api/v2/diagnostic-design/mechanism-workbench/review'):
+            from scripts.server import diagnostic_mechanism_workbench as workbench
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('机理工作台请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('机理工作台请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                fn={'analyze':workbench.analyze,'suggest':workbench.suggest,'review':workbench.review}[parsed.path.rsplit('/',1)[1]]
+                return main.json_response(self,fn(payload))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '机理工作台请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='机理工作台请求或审核回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/competition-plan','/api/v2/diagnostic-design/competition-evidence'):
+            from scripts.server import diagnostic_competition_planner as competition
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('竞争机理规划请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('竞争机理规划请求不完整')
+                payload=discovery.decode(raw)
+                result=competition.plan(payload) if parsed.path.endswith('/competition-plan') else competition.run(main.ROOT,payload)
+                return main.json_response(self,result)
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '竞争机理规划请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='竞争机理规划或计算回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/model-portfolio':
+            from scripts.server import diagnostic_model_portfolio as portfolio
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('联合机理规划请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('联合机理规划请求不完整')
+                return main.json_response(self,portfolio.run_solver(main.ROOT,discovery.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '联合机理规划请求无效'
+                if len(message)>180 or not any('\\u4e00'<=c<='\\u9fff' for c in message):message='联合机理规划请求或计算回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/saturation-solver':
+            from scripts.server import diagnostic_saturation_solver as solver
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('饱和求解器请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('饱和求解器请求不完整')
+                return main.json_response(self,solver.run_solver(main.ROOT,discovery.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '饱和求解器请求无效'
+                if len(message)>180 or not any('\\u4e00'<=c<='\\u9fff' for c in message):message='饱和求解器请求或计算回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/lagged-solver':
+            from scripts.server import diagnostic_lagged_solver as solver
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('滞后求解器请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('滞后求解器请求不完整')
+                return main.json_response(self,solver.run_solver(main.ROOT,discovery.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '滞后求解器请求无效'
+                if len(message)>180 or not any('\\u4e00'<=c<='\\u9fff' for c in message):message='滞后求解器请求或计算回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/active-discovery':
+            from scripts.server import diagnostic_active_discovery as discovery
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=discovery.MAX_BYTES or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('主动机理发现请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('主动机理发现请求不完整')
+                return main.json_response(self,discovery.run_offline(main.ROOT,discovery.decode(raw)))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '主动机理发现请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='主动机理发现请求或计算回执无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/document-retrieval','/api/v2/diagnostic-design/document-planning'):
+            from scripts.server import diagnostic_document_retrieval as retrieval
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('资料检索请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('资料请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                if parsed.path.endswith('/document-planning'):
+                    from scripts.server import diagnostic_document_planner as document_planner
+                    return main.json_response(self,document_planner.advise(payload))
+                return main.json_response(self,retrieval.retrieve(payload))
+            except (ValueError,TypeError,UnicodeError,OSError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '资料检索请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='资料检索请求无效'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/hierarchical-plan':
+            from scripts.server import diagnostic_hierarchical_planner as htn
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('层次诊断规划请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('层次诊断规划请求不完整')
+                return main.json_response(self,htn.plan(planner._strict_json(raw.decode('utf-8'))))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'层次诊断规划未通过授权或证据校验'},400)
+        if parsed.path == '/api/v2/diagnostic-design/investigation-intent':
+            from scripts.server import diagnostic_investigation_intent as intent
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('诊断意图请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('诊断意图请求不完整')
+                return main.json_response(self,intent.plan(planner._strict_json(raw.decode('utf-8'))))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'诊断意图未通过授权或证据校验'},400)
+        if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-select':
+            from scripts.server import diagnostic_hypothesis_evidence as extraction
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('候选筛选请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('候选筛选请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                if (not isinstance(payload,dict)
+                    or set(payload)-{'document','authorized','metadata','cloud_consent','selection_policy'}
+                    or not {'document','authorized','metadata','cloud_consent'}.issubset(payload)
+                    or type(payload['cloud_consent']) is not bool):
+                    raise ValueError('候选筛选请求字段无效')
+                cloud=payload.pop('cloud_consent')
+                policy=payload.pop('selection_policy','grounded')
+                if policy=='grounded':
+                    return main.json_response(self,extraction.select_grounded_candidates(payload))
+                if policy=='r411_experimental':
+                    return main.json_response(self,extraction.select_candidates(payload,cloud))
+                if policy=='r413_experimental':
+                    from scripts.server import diagnostic_residual_selector as residual
+                    return main.json_response(self,residual.select(payload))
+                if policy=='r414_experimental':
+                    from scripts.server import diagnostic_adaptive_selector as adaptive
+                    return main.json_response(self,adaptive.select(payload))
+                if policy=='r414b_experimental':
+                    from scripts.server import diagnostic_adaptive_selector as adaptive
+                    return main.json_response(self,adaptive.select(payload,prompt_variant="r413"))
+                raise ValueError('未知候选筛选策略')
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'候选筛选未通过授权、证据或模型结构校验；未采用建议'},400)
+        if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-evidence':
+            from scripts.server import diagnostic_hypothesis_evidence as extraction
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('证据优先机理提取请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('证据优先机理提取请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                if not isinstance(payload,dict) or set(payload)!={'document','authorized','metadata'}:
+                    raise ValueError('证据优先机理提取请求字段无效')
+                return main.json_response(self,extraction.analyze(payload))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '证据优先机理提取请求无效'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):
+                    message='证据优先机理提取未通过输入、授权或元数据校验'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-expansion':
+            from scripts.server import diagnostic_document_hypothesis as expansion
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('文档候选机理请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('文档候选机理请求不完整')
+                payload=planner._strict_json(raw.decode('utf-8'))
+                if not isinstance(payload,dict) or set(payload)!={'document','authorized','metadata','cloud_consent'} or type(payload['cloud_consent']) is not bool:
+                    raise ValueError('文档候选机理请求字段无效')
+                cloud=payload.pop('cloud_consent')
+                return main.json_response(self,expansion.expand_document(payload,cloud))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'文档候选机理未通过授权、输入或模型结构校验；未采用建议'},400)
+        if parsed.path == '/api/v2/diagnostic-design/hypothesis-expansion':
+            from scripts.server import diagnostic_hypothesis_expansion as expansion
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=16000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('候选机理请求格式无效')
+                payload=planner._strict_json(self.rfile.read(length).decode('utf-8'))
+                if not isinstance(payload,dict) or set(payload)!={'metadata','cloud_consent'} or type(payload['cloud_consent']) is not bool:
+                    raise ValueError('候选机理请求字段无效')
+                return main.json_response(self,expansion.expand(payload['metadata'],payload['cloud_consent']))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError) as exc:
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '候选机理未通过结构或连接校验'
+                if len(message)>180 or not any('\\u4e00'<=c<='\\u9fff' for c in message):message='候选机理未通过结构或连接校验'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/planner':
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=32000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('机理规划请求格式无效')
+                payload=planner._strict_json(self.rfile.read(length).decode('utf-8'))
+                if not isinstance(payload,dict) or not {'metadata','cloud_consent'}.issubset(payload) or set(payload)-{'metadata','cloud_consent','document_receipt_id'} or type(payload['cloud_consent']) is not bool:
+                    raise ValueError('机理规划请求字段无效')
+                receipt=payload.get('document_receipt_id')
+                if receipt is not None and not isinstance(receipt,str):raise ValueError('文档证据回执无效')
+                return main.json_response(self,planner.plan(payload['metadata'],payload['cloud_consent'],document_receipt_id=receipt))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError) as exc:
+                # No request/response body, API key, provider stack trace, or
+                # arbitrary model output is emitted or logged on failure.
+                message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '模型未返回有效结构化规划'
+                if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='机理规划未通过结构或连接校验'
+                return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/final','/api/v2/diagnostic-design/replay'):
+            from scripts.server import diagnostic_design_p2 as design
+            try:
+                if self.headers.get('Transfer-Encoding'):raise ValueError('不支持分块请求')
+                if parsed.path.endswith('/final'):
+                    if not 0<length<=4096 or self.headers.get('Content-Type','').split(';')[0]!='application/json':raise ValueError('留出检验请求无效')
+                    p=json.loads(self.rfile.read(length))
+                    if not isinstance(p,dict) or set(p)!={'id','candidate','confirm'}:raise ValueError('留出检验请求无效')
+                    result=design.start_final(main,p['id'],p['candidate'],p['confirm'])
+                else:
+                    from scripts.server import diagnostic_design_p0 as p0
+                    if not 0<length<=p0.MAX_BYTES:return main.json_response(self,{'error':'回放文件超出8MB'},413)
+                    if self.headers.get('Content-Type','').split(';')[0]!='application/octet-stream':raise ValueError('回放上传格式无效')
+                    encoded=self.headers.get('X-AAS-Design-Metadata','')
+                    if not 0<len(encoded)<=4096:raise ValueError('回放配置无效')
+                    p=json.loads(base64.b64decode(encoded,validate=True).decode('utf-8'))
+                    if not isinstance(p,dict) or set(p)!={'id','filename','format','confirm'}:raise ValueError('回放配置无效')
+                    raw=self.rfile.read(length)
+                    if len(raw)!=length:raise ValueError('回放上传不完整')
+                    result=design.start_replay(main,p['id'],raw,p['filename'],p['format'],p['confirm'])
+                return main.json_response(self,result,202)
+            except (ValueError,TypeError,KeyError,UnicodeError,binascii.Error,sqlite3.DatabaseError,OSError,RuntimeError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
+        if parsed.path == '/api/v2/diagnostic-design/start':
+            from scripts.server import diagnostic_design_p1 as design
+            try:
+                if not 0 < length <= 4096 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('设计任务请求无效')
+                payload=json.loads(self.rfile.read(length))
+                if not isinstance(payload,dict) or set(payload)!={'id'}:
+                    raise ValueError('设计任务只接受冻结项目编号')
+                return main.json_response(self,design.start(main,payload['id']),202)
+            except (ValueError,TypeError,KeyError,UnicodeError,sqlite3.DatabaseError,OSError,RuntimeError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/inspect', '/api/v2/diagnostic-design/audit',
+                           '/api/v2/diagnostic-design/freeze', '/api/v2/diagnostic-design/delete'):
+            from scripts.server import diagnostic_design_p0 as design
+            try:
+                if self.headers.get('Transfer-Encoding'):
+                    raise ValueError('不支持分块请求')
+                if parsed.path.endswith('/delete'):
+                    if not 0 < length <= 4096:
+                        raise ValueError('删除请求大小无效')
+                    if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
+                        raise ValueError('删除请求必须使用 JSON')
+                    payload = json.loads(self.rfile.read(length))
+                    if not isinstance(payload, dict) or set(payload) != {'id', 'confirm'}:
+                        raise ValueError('删除请求无效')
+                    return main.json_response(self, design.delete_project(main.ROOT,payload['id'],payload['confirm']))
+                if not 0 < length <= design.MAX_BYTES:
+                    return main.json_response(self, {'error':'文件大小必须在 1 字节至 8 MB 以内'},413)
+                if self.headers.get('Content-Type','').split(';')[0] != 'application/octet-stream':
+                    raise ValueError('上传请求格式无效')
+                encoded=self.headers.get('X-AAS-Design-Metadata','')
+                if not 0 < len(encoded) <= 48000:
+                    raise ValueError('设计元数据缺失或过大')
+                metadata=json.loads(base64.b64decode(encoded,validate=True).decode('utf-8'))
+                if not isinstance(metadata,dict):
+                    raise ValueError('设计元数据无效')
+                content=self.rfile.read(length)
+                if len(content)!=length:
+                    raise ValueError('文件上传不完整')
+                filename=metadata.get('filename')
+                if parsed.path.endswith('/inspect'):
+                    result=design.inspect(content,filename,metadata.get('format',{}))
+                elif parsed.path.endswith('/audit'):
+                    result=design.audit(content,filename,metadata,root=main.ROOT)
+                else:
+                    result=design.freeze(main.ROOT,content,filename,metadata)
+                return main.json_response(self,result)
+            except (ValueError, TypeError, KeyError, UnicodeError, binascii.Error, sqlite3.DatabaseError, OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path == '/api/task-cancel':
             if not 0 < length <= 4096:
                 return main.json_response(self, {'error': '取消请求无效'}, 400)

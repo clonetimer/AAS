@@ -43,7 +43,7 @@ class GetRoutesMixin:
                 'authenticated': bool(username), 'username': username,
             })
 
-        if parsed.path in ('/', '/home.html', '/home.css', '/home.js'):
+        if parsed.path in ('/', '/home.html', '/home.css', '/home.js', '/workbench-route.js'):
             if parsed.path == '/':
                 self.path = '/home.html'  # pylint: disable=attribute-defined-outside-init
             return super().do_GET()
@@ -51,6 +51,91 @@ class GetRoutesMixin:
         if not self._require_auth(parsed, main):
             return
 
+        if parsed.path == '/api/v2/diagnostic-design/examples/project-telemetry.csv':
+            from scripts.server.diagnostic_workbench_autogen import synthetic_project_telemetry
+            try:
+                content = synthetic_project_telemetry(main.STATIC_DIR)
+            except (OSError, ValueError):
+                return main.json_response(self, {'error': '配套练习文件不可用，请检查安装包。'}, 500)
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/csv; charset=utf-8')
+            self.send_header('Content-Disposition', 'attachment; filename="project-telemetry.csv"')
+            self.send_header('Content-Length', str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+            return
+
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/projects',
+                           '/api/v2/diagnostic-design/mechanism-workbench/project',
+                           '/api/v2/diagnostic-design/mechanism-workbench/project-export'):
+            from scripts.server import diagnostic_workbench_projects as wb_projects
+            try:
+                if parsed.path.endswith('/projects'):
+                    return main.json_response(self, wb_projects.list_projects(main.ROOT))
+                project_id = parse_qs(parsed.query).get('id', [''])[0]
+                project = wb_projects.get_project(main.ROOT, project_id)
+                if parsed.path.endswith('/project'):
+                    return main.json_response(self, project)
+                content = json.dumps(project, ensure_ascii=False, indent=2, allow_nan=False).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Content-Disposition', f'attachment; filename="aas-project-{project_id}-r{project["revision"]}.json"')
+                self.send_header('Content-Length', str(len(content)))
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                self.end_headers()
+                self.wfile.write(content)
+                return
+            except wb_projects.MissingProject as exc:
+                return main.json_response(self, {'error': str(exc)}, 404)
+            except ValueError as exc:
+                return main.json_response(self, {'error': str(exc)}, 400)
+            except (sqlite3.DatabaseError, OSError):
+                return main.json_response(self, {'error': '无法读取本机诊断项目'}, 500)
+        if parsed.path == '/api/v2/diagnostic-design/planner-status':
+            from scripts.server import diagnostic_mechanism_planner as planner
+            import os
+            status=planner.config()
+            strategy=os.environ.get("AAS_PLANNER_STRATEGY","adaptive")
+            status["assistant_available"]=strategy=="adaptive" or status["configured"]
+            if strategy=="adaptive" and not status["configured"]:
+                status["message"]="本地机理目录可用；未配置大模型，多候选将要求人工澄清"
+            return main.json_response(self,{k:v for k,v in status.items() if k!='port'})
+        if parsed.path in ('/api/v2/diagnostic-design/frozen-status','/api/v2/diagnostic-design/replay-result',
+                           '/api/v2/diagnostic-design/export-model','/api/v2/diagnostic-design/export-replay'):
+            from scripts.server import diagnostic_design_p2 as design
+            try:
+                params=parse_qs(parsed.query);pid=params.get('id',[''])[0];rid=params.get('replay_id',[''])[0]
+                if parsed.path.endswith('/frozen-status'):
+                    return main.json_response(self,design.status(main.ROOT,pid,main))
+                if parsed.path.endswith('/replay-result'):
+                    return main.json_response(self,design.replay_result(main.ROOT,pid,rid,main))
+                if parsed.path.endswith('/export-model'):
+                    content=design.export_model(main.ROOT,pid);mime='application/zip';name='aas-frozen-model.zip'
+                else:
+                    content=design.export_replay(main.ROOT,pid,rid);mime='text/csv; charset=utf-8';name='aas-replay.csv'
+                self.send_response(200);self.send_header('Content-Type',mime)
+                self.send_header('Content-Disposition','attachment; filename="'+name+'"')
+                self.send_header('Content-Length',str(len(content)));self.send_header('Cache-Control','no-store')
+                self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(content);return
+            except (ValueError,TypeError,KeyError,sqlite3.DatabaseError,OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/runtime','/api/v2/diagnostic-design/run'):
+            from scripts.server import diagnostic_design_p1 as design
+            try:
+                result=(design.availability(main.ROOT) if parsed.path.endswith('/runtime')
+                        else design.get_run(main.ROOT,parse_qs(parsed.query).get('id',[''])[0],main))
+                return main.json_response(self,result)
+            except (ValueError,KeyError,sqlite3.DatabaseError,OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
+        if parsed.path in ('/api/v2/diagnostic-design/projects','/api/v2/diagnostic-design/project'):
+            from scripts.server import diagnostic_design_p0 as design
+            try:
+                result = (design.list_projects(main.ROOT) if parsed.path.endswith('/projects')
+                          else design.get_project(main.ROOT,parse_qs(parsed.query).get('id',[''])[0]))
+                return main.json_response(self,result)
+            except (ValueError,KeyError,sqlite3.DatabaseError,OSError) as exc:
+                return main.json_response(self,{'error':str(exc)[:500]},400)
         if parsed.path == '/api/v2/telemetry/preprocess/export':
             from scripts.server.telemetry_v2_preprocess import export_job_csv
             try:

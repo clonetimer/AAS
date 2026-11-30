@@ -1,0 +1,502 @@
+{
+  "protocol": "AAS-P1C-R418-INTENT-AUTHORED/1",
+  "description": "16 authored synthetic cases, four equipment groups, frozen before implementation; planning-intent labels not physical truth or independent domain review.",
+  "cases": [
+    {
+      "id": "I01",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行器",
+        "goal": "Design an investigation of actuator_angle to distinguish slow settling from flattening at both input limits.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "actuator_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "actuator_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "actuator_cmd 到 actuator_angle 的响应存在动态滞后。\n\nactuator_cmd 到 actuator_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "saturation"
+        ],
+        "action": "COMPARE",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I02",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行器",
+        "goal": "Investigate actuator_angle continuing to approach its final value after the input is fixed.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "actuator_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "actuator_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "actuator_cmd 到 actuator_angle 的响应存在动态滞后。\n\nactuator_cmd 到 actuator_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "saturation"
+        ],
+        "action": "FOCUS",
+        "focus_family": "lagged_response"
+      }
+    },
+    {
+      "id": "I03",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行器",
+        "goal": "检查 actuator_angle 的饱和现象",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "actuator_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "actuator_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "actuator_cmd 到 actuator_angle 的响应存在动态滞后。\n\nactuator_cmd 到 actuator_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "saturation"
+        ],
+        "action": "FOCUS",
+        "focus_family": "saturation"
+      }
+    },
+    {
+      "id": "I04",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态执行器",
+        "goal": "Investigate abnormal actuator_angle behavior.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "actuator_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "actuator_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "actuator_cmd 到 actuator_angle 的响应存在动态滞后。\n\nactuator_cmd 到 actuator_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "saturation"
+        ],
+        "action": "CLARIFY",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I05",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热控板",
+        "goal": "Determine which observations would tell apart plate_temp settling over time from a changed response across operating regimes.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "plate_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "heater_setting 到 plate_temp 的响应存在动态滞后。\n\nheater_setting 到 plate_temp 的响应具有工况依赖。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "context_dependent"
+        ],
+        "action": "COMPARE",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I06",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热控板",
+        "goal": "Investigate plate_temp changing the input-output relationship between operating modes.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "plate_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "heater_setting 到 plate_temp 的响应存在动态滞后。\n\nheater_setting 到 plate_temp 的响应具有工况依赖。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "context_dependent"
+        ],
+        "action": "FOCUS",
+        "focus_family": "context_dependent"
+      }
+    },
+    {
+      "id": "I07",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热控板",
+        "goal": "比较 plate_temp 的滞后与工况依赖",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "plate_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "heater_setting 到 plate_temp 的响应存在动态滞后。\n\nheater_setting 到 plate_temp 的响应具有工况依赖。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "context_dependent"
+        ],
+        "action": "COMPARE",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I08",
+      "group": "G2",
+      "metadata": {
+        "equipment": "热控板",
+        "goal": "Investigate plate_temp or an unspecified subsystem abnormality.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "heater_setting",
+            "unit": "W"
+          },
+          {
+            "name": "plate_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "heater_setting 到 plate_temp 的响应存在动态滞后。\n\nheater_setting 到 plate_temp 的响应具有工况依赖。",
+      "gold": {
+        "families": [
+          "lagged_response",
+          "context_dependent"
+        ],
+        "action": "CLARIFY",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I09",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电机传动组件",
+        "goal": "Design a test to tell apart joint_angle path dependence from output limits.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "drive_current 到 joint_angle 的响应存在迟滞回线。\n\ndrive_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "hysteresis",
+          "saturation"
+        ],
+        "action": "COMPARE",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I10",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电机传动组件",
+        "goal": "Investigate joint_angle having different outputs at the same input on upward and downward sweeps.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "drive_current 到 joint_angle 的响应存在迟滞回线。\n\ndrive_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "hysteresis",
+          "saturation"
+        ],
+        "action": "FOCUS",
+        "focus_family": "hysteresis"
+      }
+    },
+    {
+      "id": "I11",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电机传动组件",
+        "goal": "检查 joint_angle 的迟滞",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "drive_current 到 joint_angle 的响应存在迟滞回线。\n\ndrive_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "hysteresis",
+          "saturation"
+        ],
+        "action": "FOCUS",
+        "focus_family": "hysteresis"
+      }
+    },
+    {
+      "id": "I12",
+      "group": "G3",
+      "metadata": {
+        "equipment": "电机传动组件",
+        "goal": "Investigate joint_angle or motor speed without sufficient details.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "joint_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "drive_current 到 joint_angle 的响应存在迟滞回线。\n\ndrive_current 到 joint_angle 的响应存在双侧饱和平台。",
+      "gold": {
+        "families": [
+          "hysteresis",
+          "saturation"
+        ],
+        "action": "CLARIFY",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I13",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供电调节组件",
+        "goal": "调查 bus_voltage 如何区分静态等比例变化和阶跃输入后的渐进过程",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应近似线性变化。\n\nload_setting 到 bus_voltage 的响应存在动态滞后。",
+      "gold": {
+        "families": [
+          "affine_response",
+          "lagged_response"
+        ],
+        "action": "COMPARE",
+        "focus_family": null
+      }
+    },
+    {
+      "id": "I14",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供电调节组件",
+        "goal": "调查 bus_voltage 阶跃输入后缓慢趋近新稳态的过程",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应近似线性变化。\n\nload_setting 到 bus_voltage 的响应存在动态滞后。",
+      "gold": {
+        "families": [
+          "affine_response",
+          "lagged_response"
+        ],
+        "action": "FOCUS",
+        "focus_family": "lagged_response"
+      }
+    },
+    {
+      "id": "I15",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供电调节组件",
+        "goal": "检查 bus_voltage 的线性响应",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应近似线性变化。\n\nload_setting 到 bus_voltage 的响应存在动态滞后。",
+      "gold": {
+        "families": [
+          "affine_response",
+          "lagged_response"
+        ],
+        "action": "FOCUS",
+        "focus_family": "affine_response"
+      }
+    },
+    {
+      "id": "I16",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供电调节组件",
+        "goal": "调查 bus_voltage 异常，原因尚未说明",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "load_setting",
+            "unit": "A"
+          },
+          {
+            "name": "bus_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "load_setting 到 bus_voltage 的响应近似线性变化。\n\nload_setting 到 bus_voltage 的响应存在动态滞后。",
+      "gold": {
+        "families": [
+          "affine_response",
+          "lagged_response"
+        ],
+        "action": "CLARIFY",
+        "focus_family": null
+      }
+    }
+  ]
+}

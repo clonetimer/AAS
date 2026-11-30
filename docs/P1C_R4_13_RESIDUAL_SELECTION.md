@@ -1,0 +1,9 @@
+# R4.13: residual semantic relevance experiment
+
+R4.12 latest head cac8c39: [complete Linux/Windows/Chromium CI](https://github.com/clonetimer/AAS/actions/runs/46270635105); development cohort 7/8, FP=0, zero calls. R4.11 live control 1/8. No model improvement claim.
+
+The new 16-case / four-device-group synthetic cohort is frozen at d714e1cf0b4133f6b572421eef781a8dd2f570d8, before this implementation. It is authored in this development process, not a blind independent expert holdout. No changes to the old 8-case gold. Compare R4.12 local, unchanged R4.11, and R4.13 on the same new cohort using identical local Qwen2.5-1.5B. Candidate extraction must be exact before spending model tokens. Count all cases, false selections, abstentions and actual provider usage; unknown usage is separate. Report new-case results separately from old development data.
+
+R4.13 only admits one explicit response target with 2–3 source-supported competing families on one directed pair; no unresolved source conflicts, no multiple target or family ambiguity, no cloud. Common pair and concise family meanings encoded once; preserve short complete source spans (otherwise abstain). Enum single ID or NONE, max 32 output tokens, one generation at most, no retry. Receipt binds prior local selection, shortlist, prompt/schema hash, actual model identity, usage, decision and selected advisory plan. No proof of physical causality or execution authorization. Default workbench remains R4.12; R4.13 backend route is explicit experimental API policy, not automatic fallback. No model size upgrade.
+
+Test-only transport mocks are conformance evidence. Real evaluation runs in a separate pinned Ollama workflow. Next: if real semantic benefit is insufficient, retain negative results and do not promote; independent domain review and unseen physical scenarios are separate future gates.

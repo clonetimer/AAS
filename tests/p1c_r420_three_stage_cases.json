@@ -1,0 +1,1398 @@
+{
+  "protocol": "AAS-P1C-R420-THREE-STAGE-AUTHORED/1",
+  "description": "16 new authored three-pair cases frozen before implementation. Includes explicit conditions requiring clarification. Not independently expert-reviewed, not physical truth. No gold modification.",
+  "cases": [
+    {
+      "id": "X01",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态与电源组合",
+        "goal": "First investigate slew_rate flattening at both input extremes, then investigate radiator_temp changing its input-output relation across operating modes, then investigate hinge_angle following different curves for upward and downward sweeps.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "slew_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "slew_rate",
+            "unit": "rad/s"
+          },
+          {
+            "name": "heater_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "hinge_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "slew_cmd 到 slew_rate 的响应存在动态滞后。\n\nslew_cmd 到 slew_rate 的响应存在双侧饱和平台。\n\nheater_cmd 到 radiator_temp 的响应近似线性变化。\n\nheater_cmd 到 radiator_temp 的响应具有工况依赖。\n\ndrive_current 到 hinge_angle 的响应存在迟滞回线。\n\ndrive_current 到 hinge_angle 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "slew_rate",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "radiator_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          },
+          {
+            "response": "hinge_angle",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X02",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态与电源组合",
+        "goal": "Independently compare slew_rate settling over time with flattening at both input extremes and investigate radiator_temp changing approximately in proportion to the input and investigate hinge_angle remaining in motion after the input is held fixed.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "slew_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "slew_rate",
+            "unit": "rad/s"
+          },
+          {
+            "name": "heater_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "hinge_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "slew_cmd 到 slew_rate 的响应存在动态滞后。\n\nslew_cmd 到 slew_rate 的响应存在双侧饱和平台。\n\nheater_cmd 到 radiator_temp 的响应近似线性变化。\n\nheater_cmd 到 radiator_temp 的响应具有工况依赖。\n\ndrive_current 到 hinge_angle 的响应存在迟滞回线。\n\ndrive_current 到 hinge_angle 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "slew_rate",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "radiator_temp",
+            "action": "FOCUS",
+            "family": "affine_response"
+          },
+          {
+            "response": "hinge_angle",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X03",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态与电源组合",
+        "goal": "先检查 hinge_angle 的迟滞，再比较 slew_rate 的滞后与饱和，再检查 radiator_temp 的工况依赖",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "slew_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "slew_rate",
+            "unit": "rad/s"
+          },
+          {
+            "name": "heater_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "hinge_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "slew_cmd 到 slew_rate 的响应存在动态滞后。\n\nslew_cmd 到 slew_rate 的响应存在双侧饱和平台。\n\nheater_cmd 到 radiator_temp 的响应近似线性变化。\n\nheater_cmd 到 radiator_temp 的响应具有工况依赖。\n\ndrive_current 到 hinge_angle 的响应存在迟滞回线。\n\ndrive_current 到 hinge_angle 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "hinge_angle",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          },
+          {
+            "response": "slew_rate",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "radiator_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X04",
+      "group": "G1",
+      "metadata": {
+        "equipment": "姿态与电源组合",
+        "goal": "First investigate slew_rate saturation, then investigate radiator_temp linear response only if the first investigation finds a problem, then investigate hinge_angle hysteresis.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "slew_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "slew_rate",
+            "unit": "rad/s"
+          },
+          {
+            "name": "heater_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "radiator_temp",
+            "unit": "K"
+          },
+          {
+            "name": "drive_current",
+            "unit": "A"
+          },
+          {
+            "name": "hinge_angle",
+            "unit": "deg"
+          }
+        ]
+      },
+      "document": "slew_cmd 到 slew_rate 的响应存在动态滞后。\n\nslew_cmd 到 slew_rate 的响应存在双侧饱和平台。\n\nheater_cmd 到 radiator_temp 的响应近似线性变化。\n\nheater_cmd 到 radiator_temp 的响应具有工况依赖。\n\ndrive_current 到 hinge_angle 的响应存在迟滞回线。\n\ndrive_current 到 hinge_angle 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "slew_cmd",
+            "response": "slew_rate",
+            "family": "saturation"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "affine_response"
+          },
+          {
+            "driver": "heater_cmd",
+            "response": "radiator_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "drive_current",
+            "response": "hinge_angle",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "X05",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压流量与母线组合",
+        "goal": "First investigate delivery_flow approaching a constant level at the lower and upper input boundaries, then compare valve_opening evolving after an input step with different values at the same input along upward and downward sweeps, then investigate rail_voltage taking a different input-output curve in each operating regime.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "coil_setting",
+            "unit": "A"
+          },
+          {
+            "name": "valve_opening",
+            "unit": "mm"
+          },
+          {
+            "name": "load_cmd",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "pump_cmd 到 delivery_flow 的响应近似线性变化。\n\npump_cmd 到 delivery_flow 的响应存在双侧饱和平台。\n\ncoil_setting 到 valve_opening 的响应存在动态滞后。\n\ncoil_setting 到 valve_opening 的响应存在迟滞回线。\n\nload_cmd 到 rail_voltage 的响应具有工况依赖。\n\nload_cmd 到 rail_voltage 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "delivery_flow",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "valve_opening",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "rail_voltage",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X06",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压流量与母线组合",
+        "goal": "Independently investigate rail_voltage gradually approaching its new steady state after a step and compare delivery_flow proportional change with output flattening at the two limits and investigate valve_opening taking different values at the same input on upward and downward sweeps.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "coil_setting",
+            "unit": "A"
+          },
+          {
+            "name": "valve_opening",
+            "unit": "mm"
+          },
+          {
+            "name": "load_cmd",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "pump_cmd 到 delivery_flow 的响应近似线性变化。\n\npump_cmd 到 delivery_flow 的响应存在双侧饱和平台。\n\ncoil_setting 到 valve_opening 的响应存在动态滞后。\n\ncoil_setting 到 valve_opening 的响应存在迟滞回线。\n\nload_cmd 到 rail_voltage 的响应具有工况依赖。\n\nload_cmd 到 rail_voltage 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "rail_voltage",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "delivery_flow",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "valve_opening",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X07",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压流量与母线组合",
+        "goal": "先检查 valve_opening 的动态滞后，再检查 delivery_flow 的线性响应，再比较 rail_voltage 的工况依赖与滞后",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "coil_setting",
+            "unit": "A"
+          },
+          {
+            "name": "valve_opening",
+            "unit": "mm"
+          },
+          {
+            "name": "load_cmd",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "pump_cmd 到 delivery_flow 的响应近似线性变化。\n\npump_cmd 到 delivery_flow 的响应存在双侧饱和平台。\n\ncoil_setting 到 valve_opening 的响应存在动态滞后。\n\ncoil_setting 到 valve_opening 的响应存在迟滞回线。\n\nload_cmd 到 rail_voltage 的响应具有工况依赖。\n\nload_cmd 到 rail_voltage 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "valve_opening",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "delivery_flow",
+            "action": "FOCUS",
+            "family": "affine_response"
+          },
+          {
+            "response": "rail_voltage",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "X08",
+      "group": "G2",
+      "metadata": {
+        "equipment": "液压流量与母线组合",
+        "goal": "Investigate delivery_flow or valve_opening and rail_voltage, whichever is abnormal.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "pump_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "delivery_flow",
+            "unit": "L/min"
+          },
+          {
+            "name": "coil_setting",
+            "unit": "A"
+          },
+          {
+            "name": "valve_opening",
+            "unit": "mm"
+          },
+          {
+            "name": "load_cmd",
+            "unit": "A"
+          },
+          {
+            "name": "rail_voltage",
+            "unit": "V"
+          }
+        ]
+      },
+      "document": "pump_cmd 到 delivery_flow 的响应近似线性变化。\n\npump_cmd 到 delivery_flow 的响应存在双侧饱和平台。\n\ncoil_setting 到 valve_opening 的响应存在动态滞后。\n\ncoil_setting 到 valve_opening 的响应存在迟滞回线。\n\nload_cmd 到 rail_voltage 的响应具有工况依赖。\n\nload_cmd 到 rail_voltage 的响应存在动态滞后。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "affine_response"
+          },
+          {
+            "driver": "pump_cmd",
+            "response": "delivery_flow",
+            "family": "saturation"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "coil_setting",
+            "response": "valve_opening",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "load_cmd",
+            "response": "rail_voltage",
+            "family": "lagged_response"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "X09",
+      "group": "G3",
+      "metadata": {
+        "equipment": "热流与旋转组合",
+        "goal": "先调查 shell_temp 在输入突变后逐渐趋近稳态的过程，再调查 rotor_speed 在输入很低和很高时均呈平台的现象，再调查 stage_pos 在同一输入值下升程和降程输出不一致的现象",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "thermal_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "shell_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "rotor_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "servo_input",
+            "unit": "V"
+          },
+          {
+            "name": "stage_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "thermal_cmd 到 shell_temp 的响应存在动态滞后。\n\nthermal_cmd 到 shell_temp 的响应具有工况依赖。\n\nmotor_setting 到 rotor_speed 的响应近似线性变化。\n\nmotor_setting 到 rotor_speed 的响应存在双侧饱和平台。\n\nservo_input 到 stage_pos 的响应存在迟滞回线。\n\nservo_input 到 stage_pos 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "shell_temp",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "rotor_speed",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "stage_pos",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X10",
+      "group": "G3",
+      "metadata": {
+        "equipment": "热流与旋转组合",
+        "goal": "Independently investigate shell_temp shifting to a new input-output curve under a different operating mode and compare rotor_speed static proportional change with bounded plateaus and investigate stage_pos flattening at both extreme inputs.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "thermal_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "shell_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "rotor_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "servo_input",
+            "unit": "V"
+          },
+          {
+            "name": "stage_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "thermal_cmd 到 shell_temp 的响应存在动态滞后。\n\nthermal_cmd 到 shell_temp 的响应具有工况依赖。\n\nmotor_setting 到 rotor_speed 的响应近似线性变化。\n\nmotor_setting 到 rotor_speed 的响应存在双侧饱和平台。\n\nservo_input 到 stage_pos 的响应存在迟滞回线。\n\nservo_input 到 stage_pos 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "saturation"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "shell_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          },
+          {
+            "response": "rotor_speed",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "stage_pos",
+            "action": "FOCUS",
+            "family": "saturation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X11",
+      "group": "G3",
+      "metadata": {
+        "equipment": "热流与旋转组合",
+        "goal": "先检查 stage_pos 的饱和，再比较 shell_temp 的工况依赖与滞后，再检查 rotor_speed 的线性响应",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "thermal_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "shell_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "rotor_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "servo_input",
+            "unit": "V"
+          },
+          {
+            "name": "stage_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "thermal_cmd 到 shell_temp 的响应存在动态滞后。\n\nthermal_cmd 到 shell_temp 的响应具有工况依赖。\n\nmotor_setting 到 rotor_speed 的响应近似线性变化。\n\nmotor_setting 到 rotor_speed 的响应存在双侧饱和平台。\n\nservo_input 到 stage_pos 的响应存在迟滞回线。\n\nservo_input 到 stage_pos 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "stage_pos",
+            "action": "FOCUS",
+            "family": "saturation"
+          },
+          {
+            "response": "shell_temp",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "rotor_speed",
+            "action": "FOCUS",
+            "family": "affine_response"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X12",
+      "group": "G3",
+      "metadata": {
+        "equipment": "热流与旋转组合",
+        "goal": "First investigate shell_temp, then investigate rotor_speed, then investigate stage_pos, but the intended behavior is not specified.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "thermal_cmd",
+            "unit": "W"
+          },
+          {
+            "name": "shell_temp",
+            "unit": "K"
+          },
+          {
+            "name": "motor_setting",
+            "unit": "V"
+          },
+          {
+            "name": "rotor_speed",
+            "unit": "rpm"
+          },
+          {
+            "name": "servo_input",
+            "unit": "V"
+          },
+          {
+            "name": "stage_pos",
+            "unit": "mm"
+          }
+        ]
+      },
+      "document": "thermal_cmd 到 shell_temp 的响应存在动态滞后。\n\nthermal_cmd 到 shell_temp 的响应具有工况依赖。\n\nmotor_setting 到 rotor_speed 的响应近似线性变化。\n\nmotor_setting 到 rotor_speed 的响应存在双侧饱和平台。\n\nservo_input 到 stage_pos 的响应存在迟滞回线。\n\nservo_input 到 stage_pos 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "thermal_cmd",
+            "response": "shell_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "affine_response"
+          },
+          {
+            "driver": "motor_setting",
+            "response": "rotor_speed",
+            "family": "saturation"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "servo_input",
+            "response": "stage_pos",
+            "family": "saturation"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    },
+    {
+      "id": "X13",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供压与作动器组合",
+        "goal": "First investigate feed_pressure still changing after input is held fixed, then investigate arm_angle differing from its simultaneous command, then investigate board_temp levelling off at both extreme input levels.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "supply_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "feed_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "position_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "arm_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "fan_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "board_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "supply_cmd 到 feed_pressure 的响应存在动态滞后。\n\nsupply_cmd 到 feed_pressure 的响应近似线性变化。\n\nposition_cmd 到 arm_angle 的响应存在迟滞回线。\n\nposition_cmd 到 arm_angle 的响应存在跟踪误差。\n\nfan_cmd 到 board_temp 的响应具有工况依赖。\n\nfan_cmd 到 board_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "feed_pressure",
+            "action": "FOCUS",
+            "family": "lagged_response"
+          },
+          {
+            "response": "arm_angle",
+            "action": "FOCUS",
+            "family": "tracking_difference"
+          },
+          {
+            "response": "board_temp",
+            "action": "FOCUS",
+            "family": "saturation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X14",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供压与作动器组合",
+        "goal": "Independently compare feed_pressure time-dependent settling with static proportional change and investigate arm_angle taking different values on increasing and decreasing input paths and investigate board_temp changing its response law across operating regimes.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "supply_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "feed_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "position_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "arm_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "fan_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "board_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "supply_cmd 到 feed_pressure 的响应存在动态滞后。\n\nsupply_cmd 到 feed_pressure 的响应近似线性变化。\n\nposition_cmd 到 arm_angle 的响应存在迟滞回线。\n\nposition_cmd 到 arm_angle 的响应存在跟踪误差。\n\nfan_cmd 到 board_temp 的响应具有工况依赖。\n\nfan_cmd 到 board_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "PARALLEL",
+        "stages": [
+          {
+            "response": "feed_pressure",
+            "action": "COMPARE",
+            "family": null
+          },
+          {
+            "response": "arm_angle",
+            "action": "FOCUS",
+            "family": "hysteresis"
+          },
+          {
+            "response": "board_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "X15",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供压与作动器组合",
+        "goal": "先检查 board_temp 的工况依赖，再检查 arm_angle 的跟踪误差，再比较 feed_pressure 的滞后与线性响应",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "supply_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "feed_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "position_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "arm_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "fan_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "board_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "supply_cmd 到 feed_pressure 的响应存在动态滞后。\n\nsupply_cmd 到 feed_pressure 的响应近似线性变化。\n\nposition_cmd 到 arm_angle 的响应存在迟滞回线。\n\nposition_cmd 到 arm_angle 的响应存在跟踪误差。\n\nfan_cmd 到 board_temp 的响应具有工况依赖。\n\nfan_cmd 到 board_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "SEQUENTIAL",
+        "stages": [
+          {
+            "response": "board_temp",
+            "action": "FOCUS",
+            "family": "context_dependent"
+          },
+          {
+            "response": "arm_angle",
+            "action": "FOCUS",
+            "family": "tracking_difference"
+          },
+          {
+            "response": "feed_pressure",
+            "action": "COMPARE",
+            "family": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "X16",
+      "group": "G4",
+      "metadata": {
+        "equipment": "供压与作动器组合",
+        "goal": "Investigate feed_pressure, arm_angle and board_temp in parallel only if the supply diagnosis has been confirmed.",
+        "time_column": "sample_time",
+        "label_column": "fault_label",
+        "context_column": "op_mode",
+        "observable_confirmed": true,
+        "observations": [
+          {
+            "name": "supply_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "feed_pressure",
+            "unit": "Pa"
+          },
+          {
+            "name": "position_cmd",
+            "unit": "deg"
+          },
+          {
+            "name": "arm_angle",
+            "unit": "deg"
+          },
+          {
+            "name": "fan_cmd",
+            "unit": "V"
+          },
+          {
+            "name": "board_temp",
+            "unit": "K"
+          }
+        ]
+      },
+      "document": "supply_cmd 到 feed_pressure 的响应存在动态滞后。\n\nsupply_cmd 到 feed_pressure 的响应近似线性变化。\n\nposition_cmd 到 arm_angle 的响应存在迟滞回线。\n\nposition_cmd 到 arm_angle 的响应存在跟踪误差。\n\nfan_cmd 到 board_temp 的响应具有工况依赖。\n\nfan_cmd 到 board_temp 的响应存在双侧饱和平台。",
+      "gold": {
+        "candidates": [
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "lagged_response"
+          },
+          {
+            "driver": "supply_cmd",
+            "response": "feed_pressure",
+            "family": "affine_response"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "hysteresis"
+          },
+          {
+            "driver": "position_cmd",
+            "response": "arm_angle",
+            "family": "tracking_difference"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "context_dependent"
+          },
+          {
+            "driver": "fan_cmd",
+            "response": "board_temp",
+            "family": "saturation"
+          }
+        ],
+        "mode": "CLARIFY",
+        "stages": []
+      }
+    }
+  ]
+}

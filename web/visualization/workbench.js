@@ -14,8 +14,10 @@
     },
     { key: 'simulation', group: '数据准备', label: '模拟故障数据库', href: 'simulation.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="5"/></svg>' },
     { key: 'preprocess', group: '数据准备', label: '数据预处理', href: 'preprocess.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M3 17h18M8 3v8m8 2v8"/></svg>' },
+    { key: 'mechanism-workbench', group: '诊断工作台', label: '智能诊断', href: 'mechanism-workbench.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 7l3 9M16 7l-3 9M8 6h8"/></svg>' },
+    { key: 'diagnostic-design', group: '诊断工作台', label: '传统故障检测', href: 'diagnostic-design.html', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' },
     {
-      key: 'runner', group: '算法评估', label: '智能检测算法评估', href: 'runner.html',
+      key: 'runner', group: '算法评估', label: '算法训练与评估', href: 'runner.html',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z" fill="currentColor" stroke="none"/></svg>'
     },
     {
@@ -43,7 +45,16 @@
   var collapseBtn = document.getElementById('collapseBtn');
 
   var navEls = [];
-  var currentKey = null;
+  var currentRoute = null;
+  var historyPosition = history.state?.aasWorkspacePosition ?? 0;
+  var compactScreen = window.matchMedia('(max-width: 720px)');
+  var sidebar = document.getElementById('workbenchSidebar');
+  var main = document.getElementById('workbenchMain');
+  var closeNav = document.getElementById('closeNav');
+  var backdrop = document.getElementById('navBackdrop');
+  var desktopCollapsed = false;
+  try { desktopCollapsed = localStorage.getItem('wb-collapsed') === '1'; } catch (e) {}
+
   var isDark = false;
 
   var currentGroup = null;
@@ -57,39 +68,35 @@
     }
     var a = document.createElement('a');
     a.className = 'wb-nav-item';
-    a.href = m.href;
+    a.href = '/index.html#' + m.key;
+    a.setAttribute('aria-label', m.label);
+    a.title = m.label;
     a.dataset.key = m.key;
     a.innerHTML = '<span class="wb-nav-icon">' + m.icon + '</span><span class="wb-nav-label">' + m.label + '</span>';
     a.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
-      activate(m.key);
+      if (compactScreen.matches) setSidebar(false);
+      activate(a.hash.slice(1));
     });
     nav.appendChild(a);
     navEls.push(a);
   });
 
   function checkDatabase() {
-    var el=document.getElementById('wbDbStatus');if(!el)return;
-    el.textContent='● 正在检查数据源';el.style.color='';el.title='点击可重新检查';
+    var el=document.getElementById('wbDbStatus');
+    el.textContent='正在检查历史遥测库';el.style.color='';
     fetch('/api/v2/database/status',{cache:'no-store',credentials:'same-origin'})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(v){var annotated=v.has_run_annotations!==false;
-        el.textContent=v.connected?(annotated?'● 数据源已连接':'● 数据源已连接（未标注）'):'● 数据源未连接';
-        el.title=(v.connected?(annotated?'当前数据源：'+v.database:
-          '当前数据源：'+v.database+'，该库缺少运行标注，模拟注入、预处理、训练评估都不会有参量可选'):'请检查服务端的数据源配置')+'；点击可重新检查';
+        el.textContent=v.connected?(annotated?'历史遥测库已连接':'历史遥测库已连接（未标注）'):'历史遥测库未连接';
+        el.title=(v.connected?(annotated?'当前历史遥测库：'+v.database:
+          '当前历史遥测库：'+v.database+'，需要运行标注才能选择库中参量'):'使用本机历史数据时请检查遥测库配置')+'；点击重新检查';
         el.style.color=v.connected?(annotated?'':'#b8860b'):'#bf4f4f';})
-      .catch(function(error){
-        el.textContent='● 数据源状态未知（点击重试）';
-        el.title='无法读取数据源状态：'+((error&&error.message)||'网络错误')+'；点击可重新检查';
-        el.style.color='#bf4f4f';});
+      .catch(function(){el.textContent='历史遥测库状态未知';el.title='点击重新检查历史遥测库';el.style.color='#bf4f4f';});
   }
   var dbStatusEl=document.getElementById('wbDbStatus');
-  if(dbStatusEl){
-    dbStatusEl.style.cursor='pointer';
-    dbStatusEl.addEventListener('click',checkDatabase);
-    dbStatusEl.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();checkDatabase();}});
-  }
-  checkDatabase();
+  dbStatusEl.addEventListener('click',checkDatabase);
 
   var THEME_TARGET={dark:'styles.css',light:'styles-light.css'};
 
@@ -175,49 +182,110 @@
     themeIcon.textContent = dark ? '☀' : '🌙';
   }
 
-  function activate(key, push) {
-    var mod = null;
-    for (var i = 0; i < MODULES.length; i++) {
-      if (MODULES[i].key === key) { mod = MODULES[i]; break; }
-    }
-    if (!mod) mod = MODULES[0];
+  function updateMechanismLink(route) {
+    var link = navEls.find(function (item) { return item.dataset.key === 'mechanism-workbench'; });
+    var source = route.key === 'diagnostic-design' && new URLSearchParams(route.query).get('source');
+    link.href = '/index.html#mechanism-workbench' + (source ? '?project=' + source : '');
+  }
 
-    crumbCurrent.textContent = mod.label;
-    openNew.href = mod.href;
-    navEls.forEach(function (el) {
-      el.classList.toggle('active', el.dataset.key === mod.key);
-    });
-    if (currentKey !== mod.key) {
-      currentKey = mod.key;
-      iframe.src = mod.href;
+  function activate(raw, push) {
+    var route = window.AASWorkbenchRoutes.parse(raw) || window.AASWorkbenchRoutes.parse(MODULES[0].key);
+    var mod = MODULES.find(function (item) { return item.key === route.key; });
+    var destinationPosition = history.state?.aasWorkspacePosition;
+    var initial = !currentRoute;
+    if (currentRoute?.hash !== route.hash) {
+      var guard = currentRoute && iframe.contentWindow.aasAllowProjectNavigation;
+      if (typeof guard === 'function' && !guard()) {
+        if (push === false) {
+          // Undo Back/Forward without overwriting the entry the user can retry.
+          if (destinationPosition === historyPosition) history.replaceState(history.state, '', '#' + currentRoute.hash);
+          else if (Number.isInteger(destinationPosition)) history.go(historyPosition - destinationPosition);
+          else history.back(); // A link in a child added a fresh fragment.
+        }
+        return;
+      }
+      currentRoute = route;
+      updateMechanismLink(route);
+      var href = mod.href + route.query;
+      // A module switch belongs to the outer URL. Reusing an iframe creates a
+      // second browser-history entry that Back can traverse without a hashchange.
+      var nextFrame = iframe.cloneNode(false);
+      nextFrame.src = href;
+      nextFrame.addEventListener('load', onWorkspaceLoad);
+      iframe.replaceWith(nextFrame);
+      iframe = nextFrame;
+      openNew.href = href;
+      crumbCurrent.textContent = mod.label;
+      navEls.forEach(function (el) {
+        var active = el.dataset.key === mod.key;
+        el.classList.toggle('active', active);
+        if (active) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+      });
+      dbStatusEl.hidden = !['browser', 'simulation', 'preprocess', 'runner'].includes(mod.key);
+      if (!dbStatusEl.hidden) checkDatabase();
     }
-    if (push !== false && (location.hash || '').slice(1) !== mod.key) {
-      location.hash = mod.key;
+    if (push !== false && location.hash.slice(1) !== route.hash) {
+      history.pushState({aasWorkspacePosition: ++historyPosition}, '', '#' + route.hash);
+    } else if (push === false) {
+      if (Number.isInteger(destinationPosition)) historyPosition = destinationPosition;
+      else if (!initial) historyPosition++;
+      history.replaceState({aasWorkspacePosition: historyPosition}, '', '#' + route.hash);
     }
   }
 
-  // 主题初始化
+  // A child that saved/opened its current project can publish the bookmark without reloading.
+  window.aasReplaceWorkspaceRoute = function (raw) {
+    var route = window.AASWorkbenchRoutes.parse(raw);
+    if (!route || currentRoute?.key !== route.key) return false;
+    currentRoute = route;
+    updateMechanismLink(route);
+    openNew.href = MODULES.find(function (item) { return item.key === route.key; }).href + route.query;
+    history.replaceState({aasWorkspacePosition: historyPosition}, '', '#' + route.hash);
+    return true;
+  };
+
   var savedTheme = 'light';
   try { savedTheme = localStorage.getItem('wb-theme') || 'light'; } catch (e) {}
   setTheme(savedTheme === 'dark');
 
-  // 侧栏收起（持久化）
-  try {
-    if (localStorage.getItem('wb-collapsed') === '1') app.classList.add('wb-collapsed');
-  } catch (e) {}
+  function setSidebar(open, moveFocus) {
+    var compact = compactScreen.matches;
+    app.classList.toggle('wb-nav-open', compact && open);
+    app.classList.toggle('wb-collapsed', !compact && desktopCollapsed);
+    backdrop.hidden = !compact || !open;
+    sidebar.inert = compact && !open;
+    main.inert = compact && open;
+    var expanded = compact ? open : !desktopCollapsed;
+    collapseBtn.setAttribute('aria-expanded', String(expanded));
+    collapseBtn.title = expanded ? '收起导航' : '打开导航';
+    collapseBtn.setAttribute('aria-label', collapseBtn.title);
+    if (compact && moveFocus !== false) (open ? closeNav : collapseBtn).focus();
+  }
+  setSidebar(false, false);
+  compactScreen.addEventListener('change', function () {
+    setSidebar(false, false);
+  });
   collapseBtn.addEventListener('click', function () {
-    app.classList.toggle('wb-collapsed');
-    try { localStorage.setItem('wb-collapsed', app.classList.contains('wb-collapsed') ? '1' : '0'); } catch (e) {}
+    if (compactScreen.matches) { setSidebar(true); return; }
+    desktopCollapsed = !desktopCollapsed;
+    setSidebar(false);
+    try { localStorage.setItem('wb-collapsed', desktopCollapsed ? '1' : '0'); } catch (e) {}
+  });
+  closeNav.addEventListener('click', function () { setSidebar(false); });
+  backdrop.addEventListener('click', function () { setSidebar(false); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && app.classList.contains('wb-nav-open')) setSidebar(false);
   });
 
   // 主题切换
   themeToggle.addEventListener('click', function () { setTheme(!isDark); });
 
   // 每次 iframe 加载完成后同步主题并隐藏自带菜单
-  iframe.addEventListener('load', function () {
-    applyIframeTheme(iframe.contentDocument, isDark);
-    decorateIframe(iframe.contentDocument);
-  });
+  function onWorkspaceLoad() {
+    applyIframeTheme(this.contentDocument, isDark);
+    decorateIframe(this.contentDocument);
+  }
 
   // hash 路由
   window.addEventListener('hashchange', function () {
@@ -235,10 +303,12 @@
   fetch('/api/auth/status', {cache: 'no-store', credentials: 'same-origin'})
     .then(function (response) { return response.json(); })
     .then(function (status) {
-      if (!status.authenticated) { location.replace('/'); return; }
-      var initial = (location.hash || '').slice(1);
-      var valid = MODULES.some(function (m) { return m.key === initial; });
-      activate(valid ? initial : MODULES[0].key, false);
+      var route = window.AASWorkbenchRoutes.parse(location.hash.slice(1));
+      if (!status.authenticated) {
+        location.replace(route ? '/?start=' + encodeURIComponent(route.hash) : '/');
+        return;
+      }
+      activate(route?.hash || MODULES[0].key, false);
     })
     .catch(function () { location.replace('/'); });
 })();
