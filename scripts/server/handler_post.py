@@ -159,6 +159,17 @@ class PostRoutesMixin:
                 message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '资料检索请求无效'
                 if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='资料检索请求无效'
                 return main.json_response(self,{'error':message[:180]},400)
+        if parsed.path == '/api/v2/diagnostic-design/investigation-intent':
+            from scripts.server import diagnostic_investigation_intent as intent
+            from scripts.server import diagnostic_mechanism_planner as planner
+            try:
+                if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
+                    raise ValueError('诊断意图请求格式无效')
+                raw=self.rfile.read(length)
+                if len(raw)!=length:raise ValueError('诊断意图请求不完整')
+                return main.json_response(self,intent.plan(planner._strict_json(raw.decode('utf-8'))))
+            except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError):
+                return main.json_response(self,{'error':'诊断意图未通过授权或证据校验'},400)
         if parsed.path == '/api/v2/diagnostic-design/document-hypothesis-select':
             from scripts.server import diagnostic_hypothesis_evidence as extraction
             from scripts.server import diagnostic_mechanism_planner as planner
