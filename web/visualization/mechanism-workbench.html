@@ -28,7 +28,7 @@
 <section class="dd-panel">
 <div class="dd-section-head"><h2>设备与诊断目标</h2><button id="example" type="button">载入合成示例</button></div>
 <label>设备名称<input id="equipment" required maxlength="120" placeholder="例如：电液伺服执行器"></label>
-<label>想研究什么？<textarea id="goal" required maxlength="1200" rows="3" placeholder="写明希望研究的响应参量和现象；可直接使用参量原始名称。"></textarea></label>
+<label>想排查什么现象？<textarea id="goal" required maxlength="1200" rows="3" placeholder="例如：指令改变后，执行器的推力有时很久才跟上。可直接写测点名称。"></textarea></label>
 <label>设备资料 / 机理说明<textarea id="documentText" required maxlength="40000" rows="7" placeholder="粘贴已授权的技术资料。请写明输入、响应、适用条件和机理描述。"></textarea></label>
 <p class="dd-note">本机提取原文依据。暂不需要上传遥测数据或真实故障标签。</p>
 <h3>可观测参量</h3>
@@ -55,13 +55,13 @@
 <p class="dd-note">独立检测的报告保存在检测工作台。可稍后回到本项目继续补充资料。</p>
 </div>
 <div id="reviewControls" hidden>
-<label>本次规划参量对<select id="pair"></select></label>
+<label>本次核对哪两个参量？<select id="pair"></select></label>
 <p class="dd-note" id="pairNote"></p>
-<button type="button" id="suggest">可选：让本机模型建议研究方向</button>
-<p class="dd-note">模型建议属于实验能力，最多一次本机调用。不会自动选择机理或修改计划，不使用云模型。</p>
+<button type="button" id="suggest">请本机模型建议先查什么（可选）</button>
+<p class="dd-note">你可以直接选择下面的排查方式。使用模型时，资料在本机处理，最后由你核对。</p>
 <p id="suggestStatus" role="status" aria-live="polite"></p><div id="suggestion"></div>
-<label>本次研究方式<select id="action"><option value="">请选择</option><option value="FOCUS">重点研究一个机理，保留竞争假设</option><option value="COMPARE">比较竞争机理，规划区分性证据</option></select></label>
-<label id="focusWrap" hidden>重点机理<select id="focus"></select></label>
+<label>接下来怎样排查？<select id="action"><option value="">请选择</option><option value="FOCUS">先查一个可能原因，保留其他原因</option><option value="COMPARE">比较几个可能原因，找出能区分它们的观测</option></select></label>
+<label id="focusWrap" hidden>优先排查的原因<select id="focus"></select></label>
 <label class="dd-check"><input id="confirm" type="checkbox"> 我已审核原文、参量方向、单位及适用范围；本次只审核选定参量对的方案，不代表完整诊断结论。</label>
 <button type="button" class="primary" id="makePlan" disabled>生成审核计划</button>
 <p id="planStatus" role="status" aria-live="polite"></p>
@@ -110,7 +110,7 @@
 <div id="algorithmResult" hidden>
 <p id="algorithmSummary"></p><div id="algorithmCandidates"></div>
 <h3>共享数据与特征要求</h3><div class="dd-table-scroll"><table><thead><tr><th>类型</th><th>要求</th><th>适用候选</th></tr></thead><tbody id="algorithmRequirements"></tbody></table></div>
-<p class="dd-note">机理专用检测特征尚未接入训练；这里不声称模型已训练或机理已验证。可带入现有数据驱动基线设计，独立检查数据和比较检测算法。</p>
+<p class="dd-note">这份清单说明每种可能原因需要哪些数据。点击「保存并继续检测」后，可用遥测训练和比较通用检测算法。清单中的专用特征仍需另行实现和验证。</p>
 <p class="dd-note"><span id="handoffProjectNote"></span></p>
 <div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">保存并继续检测</button></div>
 </div></div>

@@ -72,8 +72,8 @@
 <p class="dd-note">仅使用上方机理与需求、已选参量名称和单位、工况列名称。不发送原始遥测行、标签或留出数据。建议必须经你确认，不能自动执行或控制卫星。</p>
 <label id="plannerCloudWrap" class="dd-check" hidden><input id="plannerCloudConsent" type="checkbox">本次允许向配置的云端模型发送机理文本或检索到的原文片段及参量元数据；我已获得资料传输授权。</label>
 <button id="plannerAsk" type="button" disabled>理解机理并建议方案</button>
-<button id="hypothesisExpand" type="button" disabled>扩展候选机理（最多 1 次模型调用）</button>
-<button id="documentHypothesisExpand" type="button" disabled>先从资料提取证据候选（0 Token）</button>
+<button id="hypothesisExpand" type="button" disabled>请模型补充可能原因</button>
+<button id="documentHypothesisExpand" type="button" disabled>从原文查找可能原因</button>
 <p class="dd-note">现有关系不足时使用。资料先在本机提取明确的输入、响应、机理族和限制条件；不确定时要求补充证据。此步骤不调用模型。自由文本模型扩展仍保留为实验入口。</p>
 <div id="hypothesisResults" hidden></div>
 <p id="plannerStatus" role="status" aria-live="polite"></p>
