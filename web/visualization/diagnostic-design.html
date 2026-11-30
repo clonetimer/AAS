@@ -22,8 +22,9 @@
 </section>
 <section class="dd-panel" id="mechanismPrefillPanel" hidden>
 <h2>从机理规划继续</h2><p id="mechanismPrefillSummary"></p>
-<p class="dd-note">这是一次性的可编辑元数据交接，不是已认证的冻结项目绑定。先检查遥测文件，再明确带入设备、目标和参量；仍需确认真实单位、数据角色与正常时段。当前仅运行数据驱动基线，不自动应用机理关系。</p>
+<p class="dd-note" id="mechanismPrefillNote">这是一次性的可编辑元数据交接，不是已认证的冻结项目绑定。先检查遥测文件，再明确带入设备、目标和参量；仍需确认真实单位、数据角色与正常时段。当前仅运行数据驱动基线，不自动应用机理关系。</p>
 <button type="button" id="applyMechanismPrefill" disabled>带入已审核参量</button><button type="button" id="discardMechanismPrefill">取消交接</button>
+<button type="button" id="returnToMechanismProject" hidden>返回机理诊断项目</button>
 <p id="mechanismPrefillStatus" role="status" aria-live="polite"></p>
 </section>
 <section class="dd-panel" aria-labelledby="uploadTitle">
@@ -153,6 +154,12 @@
     <p id="designTraceInfo" class="dd-note"></p>
     <div id="designWarnings"></div>
     <p id="designProvenance" class="dd-note"></p>
+    <section id="projectDetectionPanel" class="dd-result-note" hidden>
+      <h3 id="projectDetectionTitle">关联机理诊断项目</h3>
+      <p id="projectDetectionStatus" role="status" aria-live="polite"></p>
+      <button type="button" id="attachProjectDetection" disabled>将开发验证比较保存到项目</button>
+      <button type="button" id="returnToReportProject">返回机理诊断项目</button>
+    </section>
   </div>
 </section>
 <section id="frozenPanel" class="dd-panel" hidden>

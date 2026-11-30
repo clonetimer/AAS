@@ -263,7 +263,7 @@ def _confirmed_relation(value,features):
         raise ValueError('跟踪误差要求相同工程单位，请先统一单位')
     return {'kind':kind,'response':y,'driver':x,'response_unit':units[y],'driver_unit':units[x],'confirmed':True}
 
-def audit(raw,filename,request):
+def audit(raw,filename,request,root=None):
     if not isinstance(request,dict) or not isinstance(request.get('config'),dict):
         raise ValueError('请先确认数据列、机理及时间设置')
     config=request['config']
@@ -365,6 +365,11 @@ def audit(raw,filename,request):
         'mechanism_status':'OPERATOR_CONFIRMED_RELATION' if relation else 'USER_TEXT_NOT_COMPILED','label_policy':'binary_0_1_unknown',
         'training_started':False,'model_qualified':False,'final_not_scored':True,
         'historical_database_touched':False}
+    if 'workbench_project' in request:
+        from scripts.server.diagnostic_workbench_detection import bind_inputs
+        if root is None:
+            raise ValueError('无法核对机理项目来源')
+        plan['workbench_project'] = bind_inputs(root, request['workbench_project'], clean_config)
     return {'status':'BLOCKED' if blockers else 'REVIEW_REQUIRED','plan':plan,'plan_sha256':_digest(plan)}
 
 def _db(root,create=False):
@@ -388,7 +393,7 @@ def _db(root,create=False):
     return conn
 
 def freeze(root,raw,filename,request):
-    result=audit(raw,filename,request)
+    result=audit(raw,filename,request,root=root)
     if result['status']=='BLOCKED':
         raise ValueError('数据审查未通过，不能冻结')
     if request.get('plan_sha256')!=result['plan_sha256']:

@@ -8,7 +8,19 @@
 <script src="mechanism-workbench.js" defer></script>
 </head>
 <body><main class="dd-shell mw-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断规划</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">进入异常检测设计</a></header>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断规划</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></header>
+<section class="dd-panel mw-project" id="savedProjects" aria-labelledby="projectHeading">
+<div class="dd-section-head"><h2 id="projectHeading">诊断项目</h2><button type="button" id="newProject">新建项目</button></div>
+<label for="projectList">已保存的项目</label>
+<div class="mw-project-picker"><select id="projectList"><option value="">正在读取项目…</option></select><button type="button" id="openProject" disabled>打开项目</button><button type="button" id="refreshProjects">刷新列表</button></div>
+<p class="dd-note" id="projectIdentity">当前为新项目。</p>
+<div class="mw-actions"><button type="button" class="primary" id="saveProject" disabled>保存当前项目</button><button type="button" id="exportProject" disabled>导出已保存版本（JSON）</button></div>
+<p class="dd-note">点击保存后，已授权的资料原文、参量和已完成的审核回执会保存在本机服务中。原始回放 CSV 需在重新计算时再次选择。</p>
+<p id="projectStatus" role="status" aria-live="polite"></p>
+<div id="projectDetection" class="dd-result-note" hidden></div>
+<details id="projectHistory" hidden><summary>查看保存记录</summary><ol id="projectVersions"></ol></details>
+</section>
+<div id="projectWorkspace">
 <div class="dd-steps"><span id="stepInput" class="active">1　输入资料</span><span id="stepReview">2　核对机理</span><span id="stepPlan">3　生成计划</span></div>
 <p class="dd-boundary">离线诊断方案审核工具。候选不等于真实故障；不自动运行实验、训练算法或控制设备。</p>
 <form id="inputs">
@@ -53,8 +65,8 @@
 <h2>本次诊断计划</h2><p id="planSummary"></p>
 <div id="requirements"></div><ol id="tasks" class="mw-tasks"></ol>
 <p id="handoff" class="dd-note"></p>
-<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">继续进行异常检测设计</a></div>
-<p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。这里不会自动提交到其他项目，也不会保存用户原文到数据库。</p>
+<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></div>
+<p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。如需在本机保留本次进度，请点击“保存当前项目”。</p>
 </section>
 <section class="dd-panel" id="evidencePanel" hidden>
 <h2>4. 规划下一项离线观测</h2>
@@ -76,8 +88,8 @@
 <div id="replayReview" hidden><h3>回放预检</h3><p id="replaySummary"></p>
 <div class="dd-table-scroll"><table><thead><tr><th>角色 / 编号</th><th>方向</th><th>采样点</th><th>输入范围</th><th>输出范围</th><th>成本</th></tr></thead><tbody id="replayScenes"></tbody></table></div>
 <p id="runtimeStatus" class="dd-note"></p>
-<label class="dd-check"><input id="replayConfirm" type="checkbox"> 我已核对上述回放、场景隔离、候选曲线与预算；同意本机进行离线数值计算，不执行候选实验。</label>
-<button type="button" id="replayRun" class="primary" disabled>计算下一观测建议</button></div>
+<div id="replayRunControls"><label class="dd-check"><input id="replayConfirm" type="checkbox"> 我已核对上述回放、场景隔离、候选曲线与预算；同意本机进行离线数值计算，不执行候选实验。</label>
+<button type="button" id="replayRun" class="primary" disabled>计算下一观测建议</button></div></div>
 <div id="evidenceResult" hidden><h3>离线证据规划结果</h3><div id="evidenceSummary"></div>
 <div class="dd-table-scroll"><table id="evidenceRank"><thead><tr><th>候选实验</th><th>成本</th><th>类别增益 (bit)</th><th>类别增益 / 成本</th><th>结构增益 (bit)</th></tr></thead><tbody id="evidenceRows"></tbody></table></div>
 <div id="evidenceFrontier"></div><button type="button" id="downloadEvidence">导出数值规划回执（JSON）</button></div>
@@ -93,7 +105,8 @@
 <p id="algorithmSummary"></p><div id="algorithmCandidates"></div>
 <h3>共享数据与特征要求</h3><div class="dd-table-scroll"><table><thead><tr><th>类型</th><th>要求</th><th>适用候选</th></tr></thead><tbody id="algorithmRequirements"></tbody></table></div>
 <p class="dd-note">机理专用检测特征尚未接入训练；这里不声称模型已训练或机理已验证。可带入现有数据驱动基线设计，独立检查数据和比较检测算法。</p>
+<p class="dd-note"><span id="handoffProjectNote"></span> <a id="goToProjectSave" class="dd-link" href="#savedProjects">转到项目保存</a></p>
 <div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">带入异常检测设计</button></div>
 </div></div>
 </section>
-</main></body></html>
+</div></main></body></html>

@@ -6,6 +6,7 @@
 
 - Windows 10/11 离线部署：使用独立交付的 Windows 离线包，按包内「部署说明.md」操作。
 - 首次使用：阅读 [AAS 用户快速入门](docs/USER_QUICKSTART.md)。
+- 在「机理诊断规划」中保存设备资料、继续已审核的方案并归档检测结果。操作见 [诊断项目使用说明](docs/P1C_PRODUCT_R1_P3_PROJECTS.md)。
 - CSV 导入：阅读 [CSV 导入向导说明](docs/G0_3_CSV_IMPORT_QUICKSTART.md)。
 - Windows 离线部署包的构建和验收：阅读 [离线部署说明](docs/WINDOWS_OFFLINE_DEPLOYMENT.md)。
 

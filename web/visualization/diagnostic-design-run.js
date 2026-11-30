@@ -3,6 +3,8 @@
 const $=id=>document.getElementById(id);
 const labels={max_zscore:'统计偏差检测',pca_residual:'PCA 残差检测',isolation_forest:'Isolation Forest',mechanism_residual:'机理关系残差',portfolio:'DOR 综合判定'};
 let project=null,task=null,report=null,timer=null,epoch=0,busy=false,configured=false;
+let binding=null,returnToProject=null;
+const workbench='/api/v2/diagnostic-design/mechanism-workbench/';
 function text(id,s,error=false){const n=$(id);n.textContent=s;n.classList.toggle('dd-error',error);}
 async function api(path,opts={}){
   const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...opts});
@@ -11,7 +13,7 @@ async function api(path,opts={}){
 }
 const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 function endTimer(){if(timer){clearTimeout(timer);timer=null;}}
-function close(){if(window.AASFrozenRun)window.AASFrozenRun.close();epoch++;endTimer();project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
+function close(){if(window.AASFrozenRun)window.AASFrozenRun.close();epoch++;endTimer();binding=returnToProject=null;$('projectDetectionPanel').hidden=true;$('attachProjectDetection').disabled=true;project=task=report=null;busy=false;configured=false;$('designRunPanel').hidden=true;$('designReport').hidden=true;}
 function cell(tr,t){const td=document.createElement('td');td.textContent=String(t??'—');tr.append(td);}
 function rate(n){return n===null||n===undefined?'不可评价':(100*n).toFixed(1)+'%';}
 function count(n,denom){return n===null||n===undefined?'无标签':!denom?'无已判定样本':String(n)+' / '+denom;}
@@ -39,8 +41,46 @@ function draw(){
   const ix=report.validation_index;
   text('designTraceInfo','时间：'+ix[0].time+' ～ '+ix[ix.length-1].time+'；可用参考 '+rows.filter(x=>x.p!==null).length+'/'+rows.length+' 行。');
 }
+async function showAttachment(e){
+  if(!binding)return;
+  $('projectDetectionPanel').hidden=false;
+  $('attachProjectDetection').disabled=true;
+  text('projectDetectionTitle','关联机理诊断项目');
+  text('projectDetectionStatus','正在核对冻结方案的来源项目…');
+  try{
+    const target=await api(workbench+'project?id='+encodeURIComponent(binding.project_id));
+    if(e!==epoch)return;
+    text('projectDetectionTitle',target.equipment+' · 机理诊断项目');
+    if(target.detection_report?.detection_project_id===project){
+      text('projectDetectionStatus','此开发验证比较已保存到项目。');
+    }else if(target.revision!==binding.revision||target.design?.binding_sha256!==binding.design_binding_sha256){
+      text('projectDetectionStatus','来源项目已更新。请返回项目，按最新版本重新准备检测方案。',true);
+    }else{
+      text('projectDetectionStatus','将把本次开发验证指标保存到项目版本 '+target.revision+'。此比较使用已审核参量的数据驱动基线。');
+      $('attachProjectDetection').disabled=false;
+    }
+  }catch(err){if(e===epoch)text('projectDetectionStatus',err.message,true);}
+}
+$('attachProjectDetection').addEventListener('click',async()=>{
+  const button=$('attachProjectDetection');
+  if(button.disabled||!binding||!report||report.project_id!==project)return;
+  const e=epoch;button.disabled=true;
+  try{
+    const saved=await post(workbench+'project-detection',{
+      project_id:binding.project_id,expected_revision:binding.revision,
+      design_binding_sha256:binding.design_binding_sha256,detection_project_id:project
+    });
+    if(e!==epoch)return;
+    text('projectDetectionStatus','开发验证比较已保存到「'+saved.equipment+'」，当前版本 '+saved.revision+'。');
+  }catch(err){
+    if(e===epoch){await showAttachment(e);if(e===epoch&& !button.disabled)text('projectDetectionStatus',err.message,true);}
+  }
+});
+$('returnToReportProject').addEventListener('click',()=>{
+  if(binding&&returnToProject)returnToProject(binding.project_id);
+});
 function display(r){
-  report=r;$('designReport').hidden=false;$('designMetrics').replaceChildren();
+  report=r;showAttachment(epoch);$('designReport').hidden=false;$('designMetrics').replaceChildren();
   const rec=r.recommendation;
   text('designRecommendation',!rec?'历史报告：未启用推荐规则。':(rec.candidate?'推荐进入独立留出检验：'+(labels[rec.candidate]||rec.candidate)+'。':'暂不推荐唯一方案。')+rec.reason);
   const mech=r.source_receipt.relation;
@@ -77,8 +117,8 @@ async function load(e){
   if(r.status==='running'){busy=true;task=r.task_id;updateButton(false);endTimer();poll(e);return;}
   busy=false;updateButton(true);text('designProgress',r.status==='NOT_STARTED'?'尚未开始自动设计。':'上次任务未完成，可重新执行。');
 }
-async function open(id){
-  close();project=id;const e=epoch;$('designRunPanel').hidden=false;$('designStart').disabled=true;$('designCancel').hidden=true;
+async function open(id,source=null,onReturn=null){
+  close();project=id;binding=source;returnToProject=onReturn;const e=epoch;$('designRunPanel').hidden=false;$('designStart').disabled=true;$('designCancel').hidden=true;
   text('designRuntime','正在检查运行组件…');text('designProgress','');
   try{const r=await api('/api/v2/diagnostic-design/runtime');if(e!==epoch)return;configured=r.configured;text('designRuntime',r.message,!r.configured);await load(e);}
   catch(err){if(e===epoch)text('designProgress',err.message,true);}

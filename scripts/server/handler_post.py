@@ -76,14 +76,45 @@ class PostRoutesMixin:
                 raise ValueError
         except ValueError:
             return main.json_response(self, {"error": "invalid Content-Length"}, 400)
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/project-save',
+                           '/api/v2/diagnostic-design/mechanism-workbench/project-detection'):
+            from scripts.server import diagnostic_workbench_projects as wb_projects
+            from scripts.server.diagnostic_workbench_autogen import decode
+            try:
+                if (self.headers.get('Transfer-Encoding') or not 0 < length <= 600000
+                        or self.headers.get('Content-Type', '').split(';')[0] != 'application/json'):
+                    raise ValueError('诊断项目请求格式或大小无效')
+                raw = self.rfile.read(length)
+                if len(raw) != length:
+                    raise ValueError('诊断项目请求不完整')
+                body = decode(raw)
+                if parsed.path.endswith('/project-detection'):
+                    from scripts.server import diagnostic_workbench_detection
+                    result = diagnostic_workbench_detection.attach(main.ROOT, body)
+                else:
+                    result = wb_projects.save_project(main.ROOT, body)
+                return main.json_response(self, result)
+            except wb_projects.StaleRevision as exc:
+                return main.json_response(self, {'error': str(exc)}, 409)
+            except wb_projects.MissingProject as exc:
+                return main.json_response(self, {'error': str(exc)}, 404)
+            except (ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else ''
+                if len(message) > 180 or not any('\u4e00' <= c <= '\u9fff' for c in message):
+                    message = '诊断项目请求或工作台回执无效'
+                return main.json_response(self, {'error': message}, 400)
+            except (sqlite3.DatabaseError, OSError):
+                return main.json_response(self, {'error': '无法写入本机诊断项目'}, 500)
         if parsed.path == '/api/v2/diagnostic-design/mechanism-workbench/algorithm-design':
             from scripts.server import diagnostic_workbench_autogen as wb_autogen
+            from scripts.server import diagnostic_workbench_projects as wb_projects
             try:
                 if self.headers.get('Transfer-Encoding') or not 0<length<=300000 or self.headers.get('Content-Type','').split(';')[0]!='application/json':
                     raise ValueError('算法设计请求格式无效')
                 raw=self.rfile.read(length)
                 if len(raw)!=length:raise ValueError('算法设计请求不完整')
-                return main.json_response(self,wb_autogen.design(main.ROOT,wb_autogen.decode(raw)))
+                result = wb_autogen.design(main.ROOT, wb_autogen.decode(raw))
+                return main.json_response(self, wb_projects.remember_receipt(main.ROOT, result))
             except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
                 message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '算法设计请求无效'
                 if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='算法设计请求或组件回执无效'
@@ -110,7 +141,11 @@ class PostRoutesMixin:
                 if len(raw)!=length:raise ValueError('回放请求不完整')
                 payload=discovery.decode(raw)
                 fn=wb_evidence.preview if parsed.path.endswith('/evidence-preview') else wb_evidence.run
-                return main.json_response(self,fn(main.ROOT,payload))
+                result = fn(main.ROOT, payload)
+                if parsed.path.endswith('/evidence-run'):
+                    from scripts.server import diagnostic_workbench_projects as wb_projects
+                    wb_projects.remember_receipt(main.ROOT, result)
+                return main.json_response(self, result)
             except (ValueError,TypeError,KeyError,AttributeError,UnicodeError,OSError,OverflowError,RecursionError) as exc:
                 message=str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else '回放请求或离线计算无效'
                 if len(message)>180 or not any('\u4e00'<=c<='\u9fff' for c in message):message='回放结构或数值组件校验失败，请核对CSV模板及运行环境'
@@ -398,7 +433,7 @@ class PostRoutesMixin:
                 if parsed.path.endswith('/inspect'):
                     result=design.inspect(content,filename,metadata.get('format',{}))
                 elif parsed.path.endswith('/audit'):
-                    result=design.audit(content,filename,metadata)
+                    result=design.audit(content,filename,metadata,root=main.ROOT)
                 else:
                     result=design.freeze(main.ROOT,content,filename,metadata)
                 return main.json_response(self,result)

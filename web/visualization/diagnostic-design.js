@@ -4,7 +4,26 @@ const $=id=>document.getElementById(id);
 let inspected=null,last=null,busy=false,revision=0;
 let plannerConfig=null,plannerBusy=false,plannerProof=null,plannerResult=null,plannerEpoch=0;
 let documentProof=null;
-let mechanismPrefill=null;
+let mechanismPrefill=null,workbenchContext=null,requestedWorkbenchId=null,openedProjectEpoch=0;
+function returnToProject(id){
+  try{
+    sessionStorage.setItem('aas.mechanism.project.open.v1',JSON.stringify({id}));
+    window.top.location.href='index.html#mechanism-workbench';
+  }catch(error){
+    window.top.location.href='mechanism-workbench.html?project='+encodeURIComponent(id);
+  }
+}
+function verifyWorkbenchConfig(cfg){
+  if(!requestedWorkbenchId)return;
+  if(!workbenchContext?.applied)throw new Error('请先带入此项目的已审核参量，或取消交接以建立独立检测方案。');
+  const d=workbenchContext.prefill;
+  const fields=['equipment','goal','time_column','label_column','context_column'];
+  if(fields.some(k=>cfg[k].trim()!==d[k])||cfg.mechanism.trim()!==d.mechanism_note||cfg.relation||
+      cfg.observations.length!==d.observations.length||
+      d.observations.some(o=>!cfg.observations.some(x=>x.name===o.name&&x.unit===o.unit))){
+    throw new Error('设备、目标、参量、单位或机理关系已变化。请重新带入已审核参量，或取消交接以建立独立检测方案。');
+  }
+}
 const roles={train:'训练',calibration:'校准',validation:'开发验证',final:'最终留出'};
 function setStatus(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('dd-error',error);}
 function enc(s){const bytes=new TextEncoder().encode(s);let b='';for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(b);}
@@ -20,7 +39,9 @@ async function upload(op,metadata){
   return api('/api/v2/diagnostic-design/'+op,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-AAS-Design-Metadata':enc(JSON.stringify({filename:f.name,...metadata}))},body:f});
 }
 function invalidate(){revision+=1;last=null;$('auditPanel').hidden=true;$('normalConfirmed').checked=false;$('freeze').disabled=true;$('step3').classList.remove('active');}
-function reset(){$('applyMechanismPrefill').disabled=true;clearPlanner();clearHypotheses();inspected=null;invalidate();$('config').hidden=true;$('preview').hidden=true;$('step2').classList.remove('active');}
+function reset(){
+  if(workbenchContext){workbenchContext.applied=false;mechanismPrefill=workbenchContext.prefill;}
+  $('applyMechanismPrefill').disabled=true;clearPlanner();clearHypotheses();inspected=null;invalidate();$('config').hidden=true;$('preview').hidden=true;$('step2').classList.remove('active');}
 function select(sel,items,blank){sel.replaceChildren();if(blank){const x=document.createElement('option');x.value='';x.textContent=blank;sel.append(x);}
   items.forEach(n=>{const x=document.createElement('option');x.value=n;x.textContent=n;sel.append(x);});}
 function cell(tr,v){const td=document.createElement('td');td.textContent=String(v??'—');tr.append(td);return td;}
@@ -793,21 +814,34 @@ $('config').addEventListener('input',invalidate);
 ['timeColumn','labelColumn','contextColumn'].forEach(id=>$(id).addEventListener('change',()=>{updateChannelAvailability();updateRelationChoices();invalidate();}));
 $('timeMode').addEventListener('change',()=>$('timezoneWrap').hidden=$('timeMode').value!=='iso8601');
 $('config').addEventListener('submit',async e=>{e.preventDefault();if(busy||!inspected)return;busy=true;$('audit').disabled=true;invalidate();const version=revision;try{
-  const metadata={format:inspected.format,source_sha256:inspected.source_sha256,config:config()};
+  const cfg=config();verifyWorkbenchConfig(cfg);
+  const metadata={format:inspected.format,source_sha256:inspected.source_sha256,config:cfg};
+  if(workbenchContext)metadata.workbench_project=workbenchContext.binding;
   const r=await upload('audit',metadata);if(version!==revision)return;last={metadata,result:r};renderAudit(r);$('auditPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }catch(e){if(version!==revision)return;$('auditPanel').hidden=false;setStatus('auditSummary',e.message,true);$('roleRows').replaceChildren();$('messages').replaceChildren();}finally{busy=false;$('audit').disabled=false;}});
 $('normalConfirmed').addEventListener('change',()=>{$('freeze').disabled=busy||!last||last.result.status!=='REVIEW_REQUIRED'||!$('normalConfirmed').checked;});
 $('freeze').addEventListener('click',async()=>{if(busy||!last||!$('normalConfirmed').checked)return;busy=true;$('freeze').disabled=true;const version=revision;const frozenMetadata={...last.metadata,plan_sha256:last.result.plan_sha256,normal_confirmed:true};setStatus('freezeStatus','正在核对哈希并保存…');try{
-  const r=await upload('freeze',frozenMetadata);if(version===revision)setStatus('freezeStatus','已冻结。项目编号：'+r.id+'。尚未训练模型。');await refresh();showProject(r);
+  const r=await upload('freeze',frozenMetadata);if(version===revision)setStatus('freezeStatus','已冻结。项目编号：'+r.id+'。尚未训练模型。');await refresh();if(version===revision){openedProjectEpoch++;showProject(r);}
 }catch(e){if(version===revision)setStatus('freezeStatus',e.message,true);}finally{busy=false;$('freeze').disabled=!last||last.result.status!=='REVIEW_REQUIRED'||!$('normalConfirmed').checked;}});
 function showProject(r){const p=r.plan;const div=$('savedDetail');div.hidden=false;div.replaceChildren();const h=document.createElement('h3');h.textContent=p.config.equipment+' · 已冻结数据方案';div.append(h);const info=document.createElement('p');info.textContent=p.source.filename+' · '+p.source_rows+' 行 · 冻结时尚未训练（实际任务状态见下方）';div.append(info);
-  const text=document.createElement('pre');const prov=p.config.planner_provenance;text.textContent=(prov?'机理来源：'+prov.provider+' / '+prov.model+'（人工确认，未认证物理真实性）\n依据：'+prov.evidence.map(e=>e.text).join(' ｜ ')+'\n':'')+'检测需求：'+p.config.goal+'\n设备机理：'+p.config.mechanism+'\n时间隔离：'+p.config.embargo_seconds+' 秒\n'+p.role_rows.map(x=>roles[x.role]+'：'+x.rows+' 行，'+x.start_time+' ～ '+x.end_time).join('\n')+'\n机理关系：'+(p.config.relation?p.config.relation.response+' ← '+p.config.relation.driver:'仅数据驱动')+'\n源文件 SHA-256：'+p.source.sha256;div.append(text);if(window.AASDiagnosticRun)window.AASDiagnosticRun.open(r.id);}
+  const text=document.createElement('pre');const prov=p.config.planner_provenance;text.textContent=(prov?'机理来源：'+prov.provider+' / '+prov.model+'（人工确认，未认证物理真实性）\n依据：'+prov.evidence.map(e=>e.text).join(' ｜ ')+'\n':'')+'检测需求：'+p.config.goal+'\n设备机理：'+p.config.mechanism+'\n时间隔离：'+p.config.embargo_seconds+' 秒\n'+p.role_rows.map(x=>roles[x.role]+'：'+x.rows+' 行，'+x.start_time+' ～ '+x.end_time).join('\n')+'\n机理关系：'+(p.config.relation?p.config.relation.response+' ← '+p.config.relation.driver:'仅数据驱动')+'\n源文件 SHA-256：'+p.source.sha256;div.append(text);const source=p.workbench_project;
+  const matching=!requestedWorkbenchId||requestedWorkbenchId===source?.project_id;
+  if(window.AASDiagnosticRun)window.AASDiagnosticRun.open(r.id,matching?source:null,returnToProject);
+}
+async function openFrozenProject(id){
+  const e=++openedProjectEpoch;
+  window.AASDiagnosticRun?.close();$('savedDetail').hidden=true;
+  try{
+    const frozen=await api('/api/v2/diagnostic-design/project?id='+encodeURIComponent(id));
+    if(e===openedProjectEpoch)showProject(frozen);
+  }catch(err){if(e===openedProjectEpoch)setStatus('projects',err.message,true);}
+}
 async function refresh(){try{const r=await api('/api/v2/diagnostic-design/projects');$('projects').replaceChildren();if(!r.projects.length){$('projects').textContent='还没有设计项目。';return;}
-  r.projects.forEach(p=>{const row=document.createElement('div');row.className='dd-project';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.equipment;const sub=document.createElement('small');sub.textContent=p.filename+' · '+p.created_utc;info.append(name,sub);const open=document.createElement('button');open.textContent='查看';open.addEventListener('click',async()=>{try{showProject(await api('/api/v2/diagnostic-design/project?id='+encodeURIComponent(p.id)));}catch(e){setStatus('projects',e.message,true);}});const del=document.createElement('button');del.textContent='删除';del.addEventListener('click',async()=>{if(!confirm('删除此冻结方案？未被其他方案引用的原始文件也会删除。'))return;try{await api('/api/v2/diagnostic-design/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,confirm:true})});$('savedDetail').hidden=true;if(window.AASDiagnosticRun)window.AASDiagnosticRun.close();await refresh();}catch(e){setStatus('projects',e.message,true);}});row.append(info,open,del);$('projects').append(row);});
+  r.projects.forEach(p=>{const row=document.createElement('div');row.className='dd-project';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.equipment;const sub=document.createElement('small');sub.textContent=p.filename+' · '+p.created_utc;info.append(name,sub);const open=document.createElement('button');open.textContent='查看';open.addEventListener('click',()=>openFrozenProject(p.id));const del=document.createElement('button');del.textContent='删除';del.addEventListener('click',async()=>{if(!confirm('删除此冻结方案？未被其他方案引用的原始文件也会删除。'))return;try{await api('/api/v2/diagnostic-design/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,confirm:true})});openedProjectEpoch++;$('savedDetail').hidden=true;if(window.AASDiagnosticRun)window.AASDiagnosticRun.close();await refresh();}catch(e){setStatus('projects',e.message,true);}});row.append(info,open,del);$('projects').append(row);});
 }catch(e){setStatus('projects',e.message,true);}}
 $('refresh').addEventListener('click',refresh);refresh();
 
-function readMechanismPrefill(){
+async function readMechanismPrefill(){
   try{
     const key='aas.mechanism.baseline.prefill.v1',raw=sessionStorage.getItem(key);sessionStorage.removeItem(key);
     if(!raw||raw.length>16000)return;const packet=JSON.parse(raw),d=packet.data;
@@ -822,12 +856,48 @@ function readMechanismPrefill(){
       !d.observations.every(o=>o&&typeof o.name==='string'&&o.name&&o.name.length<=128&&typeof o.unit==='string'&&o.unit&&o.unit.length<=40)||
       d.observations[0].name===d.observations[1].name||
       !['time_column','label_column','context_column'].every(k=>typeof d[k]==='string'&&d[k].length<=128)||!d.time_column)return;
+    if('project_id' in packet||'project_revision' in packet){
+      if(typeof packet.project_id!=='string'||!/^[0-9a-f]{32}$/.test(packet.project_id)||
+         !Number.isSafeInteger(packet.project_revision)||packet.project_revision<1)return;
+      requestedWorkbenchId=packet.project_id;
+      $('mechanismPrefillPanel').hidden=false;
+      $('discardMechanismPrefill').disabled=true;
+      setStatus('mechanismPrefillStatus','正在核对保存的机理项目…');
+      let saved;
+      try{
+        saved=await api('/api/v2/diagnostic-design/mechanism-workbench/project?id='+encodeURIComponent(packet.project_id));
+        const verified=saved.design?.baseline_prefill;
+        if(saved.project_id!==packet.project_id||saved.revision!==packet.project_revision||
+           saved.design?.binding_sha256!==d.design_binding_sha256||!verified||
+           Object.keys(d).length!==Object.keys(verified).length||
+           Object.keys(verified).some(k=>k==='observations' ?
+             !verified[k].every((o,i)=>o.name===d[k][i].name&&o.unit===d[k][i].unit) : verified[k]!==d[k])){
+          throw new Error('机理项目或算法需求已经变化，请返回项目并重新交接。');
+        }
+        workbenchContext={binding:{project_id:saved.project_id,revision:saved.revision,
+          design_binding_sha256:saved.design.binding_sha256},prefill:verified,applied:false};
+      }catch(err){
+        $('mechanismPrefillNote').textContent='';
+        setStatus('mechanismPrefillStatus',err.message,true);
+        return;
+      }finally{
+        $('discardMechanismPrefill').disabled=false;
+        $('returnToMechanismProject').hidden=false;
+        $('returnToMechanismProject').onclick=()=>returnToProject(packet.project_id);
+      }
+      $('mechanismPrefillNote').textContent='基线检测将关联此项目版本。请检查遥测文件并带入已审核参量，确认真实单位和数据用途后冻结。完成比较后，可将开发验证指标保存到项目。';
+      $('mechanismPrefillSummary').textContent='机理项目「'+saved.equipment+'」 · 版本 '+saved.revision+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ');
+      setStatus('mechanismPrefillStatus','');
+      mechanismPrefill=workbenchContext.prefill;
+      $('applyMechanismPrefill').disabled=!inspected;
+      return;
+    }
     mechanismPrefill=d;$('mechanismPrefillPanel').hidden=false;
     $('mechanismPrefillSummary').textContent=d.equipment+' · '+d.observations.map(o=>o.name+'（'+o.unit+'）').join(' → ')+'。请先检查遥测文件。';
     $('applyMechanismPrefill').disabled=!inspected;
   }catch(e){/* malformed or disabled storage must not break the existing page */}
 }
-$('discardMechanismPrefill').addEventListener('click',()=>{mechanismPrefill=null;$('mechanismPrefillPanel').hidden=true;});
+$('discardMechanismPrefill').addEventListener('click',()=>{requestedWorkbenchId=workbenchContext=mechanismPrefill=null;invalidate();$('mechanismPrefillPanel').hidden=true;});
 $('applyMechanismPrefill').addEventListener('click',()=>{
   if(!inspected||!mechanismPrefill)return;
   const d=mechanismPrefill,columns=new Map(inspected.columns.map(c=>[c.name,c]));
@@ -845,10 +915,14 @@ $('applyMechanismPrefill').addEventListener('click',()=>{
   }
   $('relationKind').value='';refreshRelation();updateRelationChoices();$('observable').checked=false;
   clearDocumentResults();clearPlanner();clearHypotheses();invalidate();
-  mechanismPrefill=null;$('applyMechanismPrefill').disabled=true;
+  if(workbenchContext)workbenchContext.applied=true;
+  else{mechanismPrefill=null;$('applyMechanismPrefill').disabled=true;}
   setStatus('mechanismPrefillStatus','已带入设备、目标及两个审核参量。未确认观测、未应用机理特征、未启动训练；请继续核对并确认数据。');
 });
-readMechanismPrefill();
+readMechanismPrefill().then(()=>{
+  const id=new URLSearchParams(location.search).get('project');
+  if(id&&/^[0-9a-f]{32}$/.test(id))openFrozenProject(id);
+});
 
 $('file').disabled=false;
 if($('file').files.length)$('file').dispatchEvent(new Event('change'));

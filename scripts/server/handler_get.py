@@ -51,6 +51,33 @@ class GetRoutesMixin:
         if not self._require_auth(parsed, main):
             return
 
+        if parsed.path in ('/api/v2/diagnostic-design/mechanism-workbench/projects',
+                           '/api/v2/diagnostic-design/mechanism-workbench/project',
+                           '/api/v2/diagnostic-design/mechanism-workbench/project-export'):
+            from scripts.server import diagnostic_workbench_projects as wb_projects
+            try:
+                if parsed.path.endswith('/projects'):
+                    return main.json_response(self, wb_projects.list_projects(main.ROOT))
+                project_id = parse_qs(parsed.query).get('id', [''])[0]
+                project = wb_projects.get_project(main.ROOT, project_id)
+                if parsed.path.endswith('/project'):
+                    return main.json_response(self, project)
+                content = json.dumps(project, ensure_ascii=False, indent=2, allow_nan=False).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.send_header('Content-Disposition', f'attachment; filename="aas-project-{project_id}-r{project["revision"]}.json"')
+                self.send_header('Content-Length', str(len(content)))
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('X-Content-Type-Options', 'nosniff')
+                self.end_headers()
+                self.wfile.write(content)
+                return
+            except wb_projects.MissingProject as exc:
+                return main.json_response(self, {'error': str(exc)}, 404)
+            except ValueError as exc:
+                return main.json_response(self, {'error': str(exc)}, 400)
+            except (sqlite3.DatabaseError, OSError):
+                return main.json_response(self, {'error': '无法读取本机诊断项目'}, 500)
         if parsed.path == '/api/v2/diagnostic-design/planner-status':
             from scripts.server import diagnostic_mechanism_planner as planner
             import os
