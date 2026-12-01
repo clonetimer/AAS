@@ -1,0 +1,48 @@
+name: Detector catalog and training handoff
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/detector-catalog.yml'
+      - 'scripts/build_torch_like_detection_catalog.py'
+      - 'web/visualization/plugins.*'
+      - 'web/visualization/torch-like-*'
+      - 'web/visualization/workbench-route.js'
+      - 'web/visualization/runner-v2.js'
+      - 'tests/*torch_like*'
+      - 'tests/runner_algorithm_handoff_browser.py'
+permissions:
+  contents: read
+
+jobs:
+  offline-search:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: clonetimer/torch_like
+          ref: 8d2916de81d003c398ebac3ef5ecff1487237583
+          path: upstream/torch_like
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rebuild the bundled catalog from the pinned source
+        run: |
+          python -m scripts.build_torch_like_detection_catalog --source upstream/torch_like
+          git diff --exit-code -- web/visualization/torch-like-detection-catalog.json
+      - name: Install test dependencies
+        run: |
+          python -m pip install pytest==8.3.5 playwright==1.51.0 numpy==1.24.4 PyYAML==6.0.3 psutil==5.9.3 pydantic==2.10.6
+          python -m playwright install chromium
+      - name: Verify offline discovery and the training handoff
+        run: >-
+          python -m pytest -q
+          tests/test_torch_like_detection_catalog.py
+          tests/test_torch_like_catalog_ui.py
+          tests/torch_like_search_browser.py
+          tests/runner_algorithm_handoff_browser.py

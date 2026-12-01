@@ -296,7 +296,7 @@
           if (statusResponse.ok) {
             var statusData = await statusResponse.json();
             if (!statusData.error) {
-              render(statusData.plugins || {});
+              updateInstalledPlugins(statusData.plugins);
               var remaining = ((statusData.plugins || {})[type] || {}).items || [];
               var stillPresent = remaining.some(function (p) {
                 return p.name === item.name || p.descriptor_name === pluginName;
@@ -340,6 +340,7 @@
       if (!group) return;
       var allItems=group.items||[];
       var items=allItems.filter(function(item){return !keyword||[item.label,item.name,item.description,chineseDesc(item)].join(' ').toLowerCase().includes(keyword);});
+      if (keyword && !items.length) return;
       matching+=items.length;
       var integration = group.integration || {};
       var card = el('article', 'pg-card');
@@ -400,19 +401,36 @@
       card.appendChild(list);
       grid.appendChild(card);
     });
+    if (keyword && !matching) grid.appendChild(el('div', 'pg-loading', '没有匹配的已安装插件。'));
     searchCount.textContent=`匹配 ${matching} 项` ;
   }
 
   search.addEventListener('input',function(){render(cachedPlugins);});
+  function updateInstalledPlugins(plugins) {
+    if (!plugins || typeof plugins !== 'object') throw new Error('插件目录数据无效');
+    render(plugins);
+    document.dispatchEvent(new CustomEvent('aas:detector-registry', {
+      detail: plugins.detectors
+    }));
+    search.disabled = false;
+  }
+
   function loadPlugins() {
+    search.disabled = true;
+    searchCount.textContent = '';
+    summary.querySelectorAll('.pg-summary-value').forEach(function (value) { value.textContent = '–'; });
     grid.innerHTML = '<div class="pg-loading">加载中…</div>';
     return fetch('/api/plugins')
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
       .then(function (d) {
         if (d.error) throw new Error(d.error);
-        render(d.plugins || {});
+        updateInstalledPlugins(d.plugins);
       })
       .catch(function (e) {
+        document.dispatchEvent(new CustomEvent('aas:detector-registry', {detail: null}));
         grid.innerHTML = '';
         grid.appendChild(el('div', 'pg-loading', '加载失败：' + e.message));
       });
@@ -1074,6 +1092,7 @@
 
   (async function init() {
     var intent = requestedInstallIntent();
+    loadPlugins();
     await loadNativeInfo();
     updateLanguageAvailability();
     if (intent) {
@@ -1081,6 +1100,5 @@
     } else {
       applyInstallExample(typeSel.value, languageSel.value, { clearValidation: false });
     }
-    loadPlugins();
   })();
 })();

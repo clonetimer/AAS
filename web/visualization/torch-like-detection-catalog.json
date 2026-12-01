@@ -1,0 +1,260 @@
+{
+  "repository": "clonetimer/torch_like",
+  "revision": "8d2916de81d003c398ebac3ef5ecff1487237583",
+  "algorithms": [
+    {
+      "id": "AnomalyTransformer",
+      "name": "Anomaly Transformer · 注意力关联差异检测",
+      "path": "torch_like/models/detection/anomaly_transformer.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "association_discrepancy",
+        "attention",
+        "reconstruction",
+        "注意力",
+        "重构"
+      ]
+    },
+    {
+      "id": "CBAMTCNDetector",
+      "name": "CBAM-TCN · 时序卷积预测误差检测",
+      "path": "torch_like/models/detection/cbam_tcn.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "cbam_temporal_convolution",
+        "channel_attention",
+        "temporal_attention",
+        "forecasting",
+        "convolution",
+        "通道注意力",
+        "时间注意力",
+        "预测残差"
+      ]
+    },
+    {
+      "id": "CUSUMDetector",
+      "name": "CUSUM · 累积和检测",
+      "path": "torch_like/diagnostics/statistical.py",
+      "category": "统计诊断",
+      "keywords": [
+        "statistical",
+        "累计和",
+        "持续偏移",
+        "漂移"
+      ],
+      "adapter": "torch_like_cusum"
+    },
+    {
+      "id": "DCDetector",
+      "name": "DCDetector · 双注意力表征差异检测",
+      "path": "torch_like/models/detection/dc_detector.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "dual_attention_detection",
+        "dual_attention",
+        "contrastive_representation",
+        "reconstruction",
+        "时间注意力",
+        "通道注意力",
+        "重构"
+      ]
+    },
+    {
+      "id": "EWMADetector",
+      "name": "EWMA · 渐进漂移检测",
+      "path": "torch_like/diagnostics/statistical.py",
+      "category": "统计诊断",
+      "keywords": [
+        "statistical",
+        "指数加权移动平均",
+        "平滑"
+      ],
+      "adapter": "torch_like_ewma"
+    },
+    {
+      "id": "GDN",
+      "name": "GDN · 传感器关联异常检测",
+      "path": "torch_like/models/detection/gdn.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "graph_deviation",
+        "graph_mode",
+        "graph_structure_learning",
+        "reconstruction",
+        "Graph Deviation Network",
+        "图神经网络",
+        "图注意力"
+      ]
+    },
+    {
+      "id": "GlobalSTD",
+      "name": "GlobalSTD · 分通道标准差基线",
+      "path": "torch_like/automl/anomaly_backend.py",
+      "category": "AutoML 检测基线",
+      "keywords": [
+        "全局标准差",
+        "标准化残差",
+        "统计基线"
+      ]
+    },
+    {
+      "id": "IsolationForest",
+      "name": "Isolation Forest · 逐通道窗口孤立森林",
+      "path": "torch_like/automl/anomaly_backend.py",
+      "category": "AutoML 检测基线",
+      "keywords": [
+        "sklearn",
+        "异常点"
+      ]
+    },
+    {
+      "id": "MEMTO",
+      "name": "MEMTO · 记忆引导的时序重构",
+      "path": "torch_like/models/detection/memto.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "memory_transformer",
+        "reconstruction",
+        "memory",
+        "记忆模块",
+        "Transformer"
+      ]
+    },
+    {
+      "id": "MTADGAT",
+      "name": "MTAD-GAT · 图注意力预测与重构检测",
+      "path": "torch_like/models/detection/mtad_gat.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "graph_attention_detection",
+        "feature_attention",
+        "temporal_attention",
+        "forecasting",
+        "reconstruction",
+        "时序预测",
+        "特征注意力",
+        "时间注意力"
+      ]
+    },
+    {
+      "id": "OmniAnomaly",
+      "name": "OmniAnomaly · 变分循环网络重构检测",
+      "path": "torch_like/models/detection/omni_anomaly.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "variational_recurrent_detector",
+        "reconstruction",
+        "latent_variable",
+        "variational",
+        "recurrent",
+        "循环神经网络",
+        "变分推断",
+        "隐变量"
+      ]
+    },
+    {
+      "id": "PCASPEDetector",
+      "name": "PCA-SPE · 主成分残差检测",
+      "path": "torch_like/diagnostics/pca.py",
+      "category": "统计诊断",
+      "keywords": [
+        "statistical",
+        "Q统计量",
+        "主成分分析",
+        "平方预测误差"
+      ],
+      "adapter": "torch_like_pca_spe"
+    },
+    {
+      "id": "PCAT2Detector",
+      "name": "PCA-T² · 主成分空间偏离检测",
+      "path": "torch_like/diagnostics/pca.py",
+      "category": "统计诊断",
+      "keywords": [
+        "statistical",
+        "PCA-T2",
+        "Hotelling T²",
+        "霍特林",
+        "主成分分析"
+      ]
+    },
+    {
+      "id": "RTDetector",
+      "name": "RTDetector · 重构趋势检测",
+      "path": "torch_like/models/detection/rt_detector.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "transformer_detection",
+        "reconstruction",
+        "trend",
+        "Transformer",
+        "时序重构"
+      ]
+    },
+    {
+      "id": "SINDyDetector",
+      "name": "SINDy · 动力学方程残差检测",
+      "path": "torch_like/diagnostics/sindy.py",
+      "category": "统计诊断",
+      "keywords": [
+        "statistical",
+        "STLSQ",
+        "稀疏辨识",
+        "非线性动力学",
+        "导数残差"
+      ]
+    },
+    {
+      "id": "SklearnWindowAnomalyDetector",
+      "name": "SklearnWindowAnomalyDetector · 窗口特征孤立森林",
+      "path": "torch_like/diagnostics/sklearn_adapter.py",
+      "category": "机器学习诊断",
+      "keywords": [
+        "sklearn",
+        "IsolationForest"
+      ]
+    },
+    {
+      "id": "TranAD",
+      "name": "TranAD · 时序重构检测",
+      "path": "torch_like/models/detection/tranad.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "self_conditioned_transformer",
+        "reconstruction",
+        "self_conditioning",
+        "attention",
+        "two_phase",
+        "Transformer",
+        "自条件",
+        "两阶段"
+      ],
+      "adapter": "torch_like_tranad"
+    },
+    {
+      "id": "USAD",
+      "name": "USAD · 双自编码器检测",
+      "path": "torch_like/models/detection/usad.py",
+      "category": "深度学习检测",
+      "keywords": [
+        "dual_autoencoder",
+        "reconstruction",
+        "unsupervised",
+        "无监督",
+        "重构"
+      ],
+      "adapter": "torch_like_usad"
+    },
+    {
+      "id": "ZScoreDetector",
+      "name": "Z-Score · 标准分数检测",
+      "path": "torch_like/diagnostics/statistical.py",
+      "category": "统计诊断",
+      "keywords": [
+        "statistical",
+        "Z分数",
+        "标准差"
+      ]
+    }
+  ]
+}
