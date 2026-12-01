@@ -8,3 +8,15 @@
 .mw-project #projectStatus:empty{display:none}
 .mw-project #projectDetection{overflow-wrap:anywhere}
 .mw-project #projectVersions{padding-left:1.6em}
+.mw-project{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;border-bottom:1px solid var(--line);padding:8px 0}
+.mw-project .mw-actions{margin:4px 0}
+.mw-project #projectIdentity{margin:0}
+.mw-project #projectTools{margin-left:auto}
+.mw-project #projectTools[open],.mw-project #projectDetection,.mw-project #projectStatus:not(:empty){flex-basis:100%}
+.mw-project #projectTools summary{color:var(--brand);cursor:pointer}
+.mw-trial{background:var(--accent);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mw-trial p{margin:0}.mw-trial h2{margin-bottom:3px}
+.mw-trial .primary{margin:0}
+#planPanel .mw-actions{margin:12px 0}
+
+#mechanismCaseStatus{flex-basis:100%}#mechanismCaseStatus:empty{display:none}

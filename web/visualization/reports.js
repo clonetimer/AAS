@@ -84,6 +84,9 @@ function taskStatusLabel(item) {
 }
 
 function taskWorkflow(item) {
+  if (item?.task_type === 'diagnostic_design') {
+    return {href:'index.html#diagnostic-design', label:'返回遥测异常检测与回放'};
+  }
   if (item?.task_type === 'evaluation' || item?.task_type === 'score_only') {
     return {href:'runner.html?tab=eval', label:'返回评估工作区'};
   }
@@ -114,6 +117,7 @@ function renderTaskHistory(items) {
   }
   for (const item of rows) {
     const diagnostic = item?.failure || item?.attention || {};
+    const detectionTask = item.task_type === 'diagnostic_design';
     const card = document.createElement('article');
     card.className = 'task-history-card';
     const head = document.createElement('div');
@@ -124,7 +128,7 @@ function renderTaskHistory(items) {
       item.task_type === 'score_only' ? '无标签推理任务' :
       item.task_type === 'batch_import' ? '批量导入任务' :
       item.task_type === 'csv_import' ? 'CSV 导入任务' :
-      item.task_type === 'preprocess' ? '数据预处理任务' : item.task_type === 'diagnostic_design' ? '智能诊断设计任务' : '后台任务');
+      item.task_type === 'preprocess' ? '数据预处理任务' : detectionTask ? '遥测异常检测与回放' : '后台任务');
     const status = document.createElement('span');
     status.className = `task-history-status task-history-status-${item.status || 'unknown'}`;
     status.textContent = taskStatusLabel(item);
@@ -147,6 +151,10 @@ function renderTaskHistory(items) {
     action.textContent = diagnostic.recovery_action || (item.status === 'interrupted'
       ? '服务重启后任务不会自动重放，请检查数据后手动重新提交。'
       : item.status === 'cancelled' ? '任务已停止；如需再次运行，请返回工作区重新设置并提交。' : '');
+    if (detectionTask && diagnostic.code === 'server_restart' && diagnostic.recovery_label === '重新提交训练') {
+      // Earlier task journals stored training recovery text for interrupted detection tasks.
+      action.textContent = '返回「遥测异常检测与回放」，打开已有项目，核对中断的步骤后再运行。';
+    }
     const meta = document.createElement('small');
     meta.textContent = `任务编号：${String(item.task_id || '未知').slice(0, 40)} · ${item.task_type || 'unknown'}`;
     const actions = document.createElement('div');
@@ -154,7 +162,12 @@ function renderTaskHistory(items) {
     const workflow = taskWorkflow(item);
     const link = document.createElement('a');
     link.href = workflow.href;
-    link.textContent = diagnostic.recovery_label || workflow.label;
+    if (detectionTask) {
+      link.target = '_top';
+      link.textContent = workflow.label;
+    } else {
+      link.textContent = diagnostic.recovery_label || workflow.label;
+    }
     actions.append(link);
 
     if (item.status === 'running' && item.cancellable === true) {

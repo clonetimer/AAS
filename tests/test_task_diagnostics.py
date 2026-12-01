@@ -7,6 +7,8 @@ import sqlite3
 import uuid
 from pathlib import Path
 
+import pytest
+
 from scripts.server.algorithm_process import AlgorithmTimeoutError
 from scripts.server.task_diagnostics import diagnose_failure
 from scripts.server.task_runtime import TaskRuntime
@@ -179,17 +181,22 @@ def test_preflight_error_is_structured_without_echoing_internal_path(monkeypatch
     assert '/private/customer' not in json.dumps(response, ensure_ascii=False)
 
 
-def test_task_type_survives_restart_for_workflow_specific_recovery(tmp_path: Path):
+@pytest.mark.parametrize(('task_type', 'stage', 'workspace', 'expected_label'), [
+    ('score_only', 'score_only_execution', '仅推理', '重新提交仅推理'),
+    ('diagnostic_design', 'algorithm_execution', '遥测异常检测与回放', '返回遥测异常检测与回放'),
+])
+def test_task_type_survives_restart_for_workflow_specific_recovery(
+        tmp_path: Path, task_type, stage, workspace, expected_label):
     task_id = uuid.uuid4().hex
     runtime = TaskRuntime.for_root(tmp_path)
-    runtime.create_training_task(task_id, {'algorithm': 'zscore'}, task_type='score_only')
-    runtime.update_task_progress(task_id, 30, '正在评分', stage='score_only_execution')
+    runtime.create_task(task_id, task_type, {'algorithm': 'zscore'})
+    runtime.update_task_progress(task_id, 30, '正在评分', stage=stage)
 
     recovered = TaskRuntime.for_root(tmp_path)
     public = recovered.get_public_task_status(task_id)
-    assert public['task_type'] == 'score_only'
-    assert '仅推理页面' in public['failure']['recovery_action']
-    assert public['failure']['recovery_label'] == '重新提交仅推理'
+    assert public['task_type'] == task_type
+    assert workspace + '页面' in public['failure']['recovery_action']
+    assert public['failure']['recovery_label'] == expected_label
 
 
 def test_synchronous_evaluation_failure_is_durable_without_request_snapshot(tmp_path: Path, monkeypatch):

@@ -25,7 +25,7 @@ import psutil
 
 from diagnostic_measured_flow import run_hydraulic_replay
 from diagnostic_project_flow import (
-    API, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
+    API, project_tools, reopen, run_and_attach_comparison, run_review_evidence_design, save_draft,
 )
 
 DATABASES = (
@@ -217,11 +217,11 @@ def browser_session(browser, app):
 
 
 def login(page, app, username, setup=False, screenshot=None):
-    progress("Browser: choosing intelligent diagnosis on the ordinary launcher homepage")
+    progress("Browser: choosing mechanism analysis and observation planning on the launcher homepage")
     page.goto(app.url + "/", wait_until="domcontentloaded")
-    expect(page.locator('.task-entry[data-module="diagnostic-design"]')).to_contain_text("传统故障检测")
+    expect(page.locator('.task-entry[data-module="diagnostic-design"]')).to_contain_text("遥测异常检测与回放")
     mechanism = page.locator('.task-entry[data-module="mechanism-workbench"]')
-    expect(mechanism).to_contain_text("智能诊断")
+    expect(mechanism).to_contain_text("机理分析与观测规划")
     mechanism.click()
     if setup:
         expect(page.locator("#accessTitle")).to_contain_text("初始化管理员", timeout=15000)
@@ -232,7 +232,7 @@ def login(page, app, username, setup=False, screenshot=None):
     page.locator("#loginSubmit").click()
     expect(page).to_have_url(app.url + "/index.html#mechanism-workbench", timeout=20000)
     frame = page.frame_locator("#workspace")
-    expect(frame.locator("#projectList")).to_be_visible(timeout=15000)
+    expect(frame.locator("#projectHeading")).to_be_visible(timeout=15000)
     return frame
 
 
@@ -244,7 +244,10 @@ def legacy_baseline(ctx, page, app, evidence):
     f = page.frame_locator("#workspace")
     expect(f.get_by_role("heading",name="开始使用")).to_be_visible(timeout=15000)
     page.screenshot(path=str(evidence/"02-first-use.png"))
-    with page.expect_download() as d:f.get_by_role("link",name="下载示例遥测").click()
+    f.locator("#caseFileHelp > summary").click()
+    example_link=f.locator("#telemetryExampleDownload")
+    expect(example_link).to_have_text("下载飞轮示例遥测")
+    with page.expect_download() as d:example_link.click()
     demo=evidence/"example.csv";d.value.save_as(str(demo))
     f.locator("#file").set_input_files(str(demo));f.locator("#inspect").click()
     expect(f.locator("#fileStatus")).to_contain_text("480 行",timeout=15000)
@@ -280,9 +283,18 @@ def legacy_baseline(ctx, page, app, evidence):
         for i,row in enumerate(rows[339:349]):
             if i==9:row[3]="unseen_mode"
             w.writerow(row)
+    f.locator("#dd-tab-replay").click()
     f.locator("#replayFile").set_input_files(str(replay));f.locator("#replayConfirm").check()
     f.locator("#replayStart").click();expect(f.locator("#replayReport")).to_be_visible(timeout=120000)
     expect(f.locator("#replaySummary")).to_contain_text("未决 1 行")
+    expect(f.locator("#replayFirstAlarm")).to_be_visible()
+    expect(f.locator("#replayFilterCount")).to_contain_text("显示前 10 行")
+    f.locator('[data-replay-filter="unresolved"]').click()
+    expect(f.locator("#replayRows tr")).to_have_count(1)
+    f.locator('[data-replay-filter="alarm"]').click()
+    expect(f.locator("#replayRows tr")).not_to_have_count(0)
+    f.locator("#jumpFirstAlarm").click()
+    f.locator('[data-replay-filter="all"]').click()
     f.locator("#replayReport").scroll_into_view_if_needed();page.screenshot(path=str(evidence/"04-replay.png"))
     with page.expect_download() as d:f.locator("#exportReplay").click()
     d.value.save_as(str(evidence/"replay-decisions.csv"))
@@ -303,11 +315,32 @@ def legacy_baseline(ctx, page, app, evidence):
     }
 
 
+def verify_bundled_case(ctx, app, evidence):
+    page = ctx.new_page()
+    page.goto(app.url + "/index.html#diagnostic-design")
+    frame = page.frame_locator("#workspace")
+    frame.get_by_role("button", name="运行案例并查看结果").click()
+    expect(frame.locator("#designReport")).to_be_visible(timeout=120000)
+    expect(frame.locator("#designRecommendation")).to_contain_text("PCA 残差检测")
+    frame.locator("#designMetrics").scroll_into_view_if_needed()
+    page.screenshot(path=str(evidence / "09-runnable-case.png"))
+    frame.get_by_role("tab", name="检测设置").click()
+    frame.get_by_text("机理助手 · 检查参量关系（可选）", exact=True).click()
+    frame.get_by_role("button", name="检查参量关系", exact=True).click()
+    expect(frame.locator("#plannerCandidates")).to_contain_text("rw_temp")
+    expect(frame.locator("#plannerCandidates")).to_contain_text("rw_speed")
+    frame.locator("#plannerCandidates").scroll_into_view_if_needed()
+    page.screenshot(path=str(evidence / "10-mechanism-assistant.png"))
+    page.close()
+
+
 def legacy_reopen(page, app, evidence):
     page.goto(app.url + "/index.html#diagnostic-design")
     f = page.frame_locator("#workspace")
+    f.locator("#dd-tab-projects").click()
     row = f.locator("#projects .dd-project").filter(has_text="便携版合成飞轮")
     row.get_by_role("button", name="查看", exact=True).click()
+    f.locator("#dd-tab-replay").click()
     expect(f.locator("#finalReport")).to_be_visible(timeout=15000)
     f.get_by_role("button", name="查看回放", exact=True).click()
     expect(f.locator("#replayRows tr")).to_have_count(10)
@@ -322,6 +355,7 @@ def snapshot(ctx, page, frame, app, project, evidence, phase):
     expect(frame.locator("#documentText")).to_have_value(project["draft_input"]["document"])
     expect(frame.locator("#evidenceRows tr")).to_have_count(4)
     expect(frame.locator("#algorithmRequirements tr")).to_have_count(11)
+    project_tools(frame)
     with page.expect_download() as download:
         frame.locator("#exportProject").click()
     dest = evidence / ("project-" + phase + ".json")
@@ -453,6 +487,7 @@ def main():
             old = legacy_baseline(ctx, page, source, evidence)
             progress("Browser: saving real equipment information and replaying measured hydraulic telemetry")
             run_hydraulic_replay(page, source.url, evidence / "uci-hydraulic")
+            verify_bundled_case(ctx, source, evidence)
         with source.running("restart"), browser_session(browser, source) as (ctx, page):
             frame = login(page, source, username)
             reopen_and_verify(ctx, page, frame, source, project, evidence, "restarted", original)

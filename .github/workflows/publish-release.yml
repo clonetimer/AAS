@@ -6,20 +6,23 @@ permissions:
   contents: read
 jobs:
   checks:
-    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4]')
+    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4-ux1]')
     uses: ./.github/workflows/zero-code-design-p1c.yml
   portable:
-    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4]')
+    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4-ux1]')
     uses: ./.github/workflows/diagnostic-portable-delivery.yml
+  ux:
+    if: contains(github.event.head_commit.message, '[release:p1c-r1-p4-ux1]')
+    uses: ./.github/workflows/aas-independent-ux.yml
   publish:
-    needs: [checks, portable]
+    needs: [checks, portable, ux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       actions: read
       contents: write
     concurrency:
-      group: release-p1c-r1-p4
+      group: release-p1c-r1-p4-ux1
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@v4
@@ -32,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: p1c-r1-p4
+          TAG: p1c-r1-p4-ux1
         run: |
           set -euo pipefail
           zip=AAS-diagnostic-projects-P4-Windows-x64.zip

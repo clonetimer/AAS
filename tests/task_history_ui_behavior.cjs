@@ -33,6 +33,10 @@ const items = [
    failure:{title:'批量导入失败',message:'第 2 个文件失败',recovery_action:'检查失败文件'}},
   {task_id:'task-csv',task_type:'csv_import',status:'cancelled',progress:20,message:'CSV 导入已取消'},
   {task_id:'task-pre',task_type:'preprocess',status:'interrupted',progress:15,message:'服务重启后中断'},
+  {task_id:'task-detection',task_type:'diagnostic_design',status:'completed',progress:100},
+  {task_id:'task-detection-restart',task_type:'diagnostic_design',status:'interrupted',progress:30,
+   failure:{code:'server_restart',title:'服务重启导致任务中断',message:'原任务不会自动恢复',
+     recovery_action:'重新进入训练页面，核对数据和参数后创建一次新任务。',recovery_label:'重新提交训练'}},
   {task_id:'task-attention',task_type:'evaluation',status:'completed',progress:100,
    attention:{title:'报告待处理',message:'计算完成，报告归档失败'}},
 ];
@@ -70,6 +74,17 @@ vm.runInContext(src.slice(start,end), context);
   assert.ok(links.some(link=>link.href==='import.html#v2BatchPanel'));
   assert.ok(links.some(link=>link.href==='runner.html'));
   assert.ok(links.some(link=>link.href==='browser.html'));
+  const detectionCards=items.flatMap((item,i)=>item.task_type==='diagnostic_design'?[cards[i]]:[]);
+  for(const card of detectionCards){
+    const link=walk(card).find(node=>node.tagName==='A');
+    assert.equal(link.href,'index.html#diagnostic-design');
+    assert.equal(link.target,'_top', 'the outer shell must show the detection workspace');
+    assert.equal(link.textContent,'返回遥测异常检测与回放');
+  }
+  assert.ok(walk(detectionCards[0]).some(node=>node.tagName==='H3'&&node.textContent==='遥测异常检测与回放'));
+  const recovery=walk(detectionCards[1]).find(node=>node.className==='task-history-action');
+  assert.match(recovery.textContent,/已有项目/);
+  assert.doesNotMatch(recovery.textContent,/训练页面/);
   const buttons=nodes.filter(node=>node.tagName==='BUTTON');
   assert.equal(buttons.filter(button=>button.textContent==='取消任务').length,1,
     'only cancellable running tasks expose a cancel action');

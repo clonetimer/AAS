@@ -2,31 +2,45 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>智能诊断 · 机理诊断规划 · AAS</title>
+<title>机理分析与观测规划 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
 <link rel="stylesheet" href="mechanism-workbench.css">
+<link rel="stylesheet" href="workbench-tabs.css">
+<script src="workbench-tabs.js" defer></script>
 <script src="mechanism-example.js" defer></script>
 <script src="mechanism-workbench.js" defer></script>
 </head>
 <body><main class="dd-shell mw-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 智能诊断</p><h1>机理诊断规划</h1><p>从设备资料形成有证据依据的诊断方案。无需先导入遥测。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></header>
-<section class="dd-panel mw-project" id="savedProjects" aria-labelledby="projectHeading">
-<div class="dd-section-head"><h2 id="projectHeading">诊断项目</h2><button type="button" id="newProject">新建项目</button></div>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断工作台</p><h1>机理分析与观测规划</h1><p>从设备资料中找出候选原因和原文依据。核对后，规划下一步观测，整理所需特征和数据。</p></div><a class="dd-link" href="index.html#diagnostic-design" target="_top">遥测异常检测与回放</a></header>
+<section class="mw-project" id="savedProjects" aria-label="当前项目">
+<div class="mw-actions"><span id="projectIdentity" class="dd-note">当前为新项目。</span>
+<button type="button" id="saveProject" disabled>保存当前项目</button></div>
+<details id="projectTools"><summary id="projectHeading">打开或管理项目</summary>
 <label for="projectList">已保存的项目</label>
 <div class="mw-project-picker"><select id="projectList"><option value="">正在读取项目…</option></select><button type="button" id="openProject" disabled>打开项目</button><button type="button" id="refreshProjects">刷新列表</button></div>
-<p class="dd-note" id="projectIdentity">当前为新项目。</p>
-<div class="mw-actions"><button type="button" class="primary" id="saveProject" disabled>保存当前项目</button><button type="button" id="exportProject" disabled>导出已保存版本（JSON）</button></div>
-<p class="dd-note">点击保存后，已授权的资料原文、参量和审核结果会保存在本机。重新计算时需再次选择原回放文件。</p>
-<p id="projectStatus" role="status" aria-live="polite"></p>
-<div id="projectDetection" class="dd-result-note" hidden></div>
+<div class="mw-actions"><button type="button" id="newProject">新建项目</button><button type="button" id="exportProject" disabled>导出已保存版本（JSON）</button></div>
+<p class="dd-note">资料、参量和审核结果保存在本机。重新计算时需再次选择原回放文件。</p>
 <details id="projectHistory" hidden><summary>查看保存记录</summary><ol id="projectVersions"></ol></details>
-</section>
+</details>
+<p id="projectStatus" role="status" aria-live="polite"></p>
+<div id="projectDetection" class="dd-result-note" hidden></div></section>
 <div id="projectWorkspace">
-<div class="dd-steps"><span id="stepInput" class="active">1　输入资料</span><span id="stepReview">2　核对机理</span><span id="stepPlan">3　生成计划</span></div>
-<p class="dd-boundary">先根据资料核对可能的原因，再决定需要哪些观测。这里的判断还需数据验证。</p>
+<div class="wb-step-tabs" role="tablist" aria-label="机理分析步骤" id="mechanismTabs">
+<button type="button" role="tab" id="mw-tab-source" data-tab="source" aria-controls="mw-pane-source" aria-selected="true">设备资料</button>
+<button type="button" role="tab" id="mw-tab-review" data-tab="review" aria-controls="mw-pane-review" aria-selected="false" disabled tabindex="-1">核对原因</button>
+<button type="button" role="tab" id="mw-tab-plan" data-tab="plan" aria-controls="mw-pane-plan" aria-selected="false" disabled tabindex="-1">排查计划</button>
+<button type="button" role="tab" id="mw-tab-evidence" data-tab="evidence" aria-controls="mw-pane-evidence" aria-selected="false" disabled tabindex="-1">观测建议</button>
+<button type="button" role="tab" id="mw-tab-design" data-tab="design" aria-controls="mw-pane-design" aria-selected="false" disabled tabindex="-1">特征与数据</button>
+</div>
+<div id="mw-pane-source" role="tabpanel" aria-labelledby="mw-tab-source">
+<section class="dd-panel mw-trial">
+<div><h2>试一试：执行器响应异常</h2><p>用合成设备说明找出可能原因，查看每个原因对应的原文。</p></div>
+<div class="mw-actions"><button type="button" class="primary" id="runMechanismExample">运行执行器案例</button><button type="button" id="example">只载入示例资料</button></div>
+<p id="mechanismCaseStatus" class="dd-note" role="status" aria-live="polite"></p>
+</section>
 <form id="inputs">
 <section class="dd-panel">
-<div class="dd-section-head"><h2>设备与诊断目标</h2><button id="example" type="button">载入合成示例</button></div>
+<h2>设备与诊断目标</h2>
 <label>设备名称<input id="equipment" required maxlength="120" placeholder="例如：电液伺服执行器"></label>
 <label>想排查什么现象？<textarea id="goal" required maxlength="1200" rows="3" placeholder="例如：指令改变后，执行器的推力有时很久才跟上。可直接写测点名称。"></textarea></label>
 <label>设备资料 / 机理说明<textarea id="documentText" required maxlength="40000" rows="7" placeholder="粘贴已授权的技术资料。请写明输入、响应、适用条件和机理描述。"></textarea></label>
@@ -46,13 +60,15 @@
 <p id="inputStatus" role="status" aria-live="polite"></p>
 </section>
 </form>
+</div>
+<div id="mw-pane-review" role="tabpanel" aria-labelledby="mw-tab-review" hidden>
 <section class="dd-panel" id="reviewPanel" hidden>
 <h2>核对候选机理</h2><p id="reviewStatus" role="status"></p>
 <div id="candidateList"></div>
 <div id="clarifyActions" hidden>
 <button type="button" id="editMechanismSource">返回补充设备资料</button>
 <button type="button" id="saveDraftAndDetect" data-save-independent>保存草稿后单独检测遥测</button>
-<p class="dd-note">独立检测的报告保存在检测工作台。可稍后回到本项目继续补充资料。</p>
+<p class="dd-note">单独检测的报告保存在「遥测异常检测与回放」。可稍后回到本项目补充资料。</p>
 </div>
 <div id="reviewControls" hidden>
 <label>本次核对哪两个参量？<select id="pair"></select></label>
@@ -67,15 +83,20 @@
 <p id="planStatus" role="status" aria-live="polite"></p>
 </div>
 </section>
+</div>
+<div id="mw-pane-plan" role="tabpanel" aria-labelledby="mw-tab-plan" hidden>
 <section class="dd-panel" id="planPanel" hidden>
-<h2>本次诊断计划</h2><p id="planSummary"></p>
-<div id="requirements"></div><ol id="tasks" class="mw-tasks"></ol>
-<p id="handoff" class="dd-note"></p>
-<div class="mw-actions"><button id="downloadText" type="button" class="primary">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">打开独立异常检测设计</a></div>
+<h2>本次排查计划</h2><p id="planSummary"></p>
+<details><summary>查看各机理的要求与审核任务</summary><div id="requirements"></div><ol id="tasks" class="mw-tasks"></ol></details>
+<p id="handoff"></p>
+<div class="mw-actions"><button id="goEvidence" type="button" class="primary">选择下一项观测</button><button id="goDesign" type="button">准备特征与数据</button></div>
+<div class="mw-actions"><button id="downloadText" type="button">下载可读计划</button><button id="downloadJson" type="button">导出完整审核包（JSON）</button><a class="dd-link" href="index.html#diagnostic-design" target="_top">遥测异常检测与回放</a></div>
 <p class="dd-note">审核包含已授权原文和参量信息，请仅向有权访问的人员交付。如需在本机保留本次进度，请点击“保存当前项目”。</p>
 </section>
+</div>
+<div id="mw-pane-evidence" role="tabpanel" aria-labelledby="mw-tab-evidence" hidden>
 <section class="dd-panel" id="evidencePanel" hidden>
-<h2>4. 规划下一项离线观测</h2>
+<h2>规划下一项离线观测</h2>
 <p id="evidenceScope" class="dd-note"></p>
 <div id="evidenceControls" hidden>
 <p>使用相同参量对的正常仿真回放，比较动态滞后与双侧静态饱和。不会启动设备或仿真实验。</p>
@@ -100,12 +121,14 @@
 <div class="dd-table-scroll"><table id="evidenceRank"><thead><tr><th>候选实验</th><th>成本</th><th>类别增益 (bit)</th><th>类别增益 / 成本</th><th>结构增益 (bit)</th></tr></thead><tbody id="evidenceRows"></tbody></table></div>
 <div id="evidenceFrontier"></div><button type="button" id="downloadEvidence">导出数值规划回执（JSON）</button></div>
 </div></section>
+</div>
+<div id="mw-pane-design" role="tabpanel" aria-labelledby="mw-tab-design" hidden>
 <section class="dd-panel" id="algorithmPanel" hidden>
-<h2>5. 准备检测算法设计</h2>
+<h2>整理检测所需的特征和数据</h2>
 <p id="algorithmScope"></p>
 <div id="algorithmControls" hidden>
-<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我确认使用已审核的机理，在本机生成所需特征和数据清单。模型训练在检测工作台单独进行。</label>
-<button type="button" id="algorithmCompile" class="primary" disabled>生成算法设计需求</button>
+<label class="dd-check"><input type="checkbox" id="algorithmConfirm"> 我确认使用已审核的机理，在本机生成所需特征和数据清单。模型训练在「遥测异常检测与回放」中单独进行。</label>
+<button type="button" id="algorithmCompile" class="primary" disabled>生成特征与数据清单</button>
 <p id="algorithmStatus" role="status" aria-live="polite"></p>
 <div id="algorithmResult" hidden>
 <p id="algorithmSummary"></p><div id="algorithmCandidates"></div>
@@ -115,4 +138,4 @@
 <div class="mw-actions"><button id="downloadAlgorithm" type="button">导出算法设计回执（JSON）</button><button id="openBaseline" type="button" class="primary">保存并继续检测</button></div>
 </div></div>
 </section>
-</div></main></body></html>
+</div></div></main></body></html>

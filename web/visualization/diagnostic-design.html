@@ -3,34 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>传统故障检测 · AAS</title>
+<title>遥测异常检测与回放 · AAS</title>
 <link rel="stylesheet" href="diagnostic-design.css">
+<link rel="stylesheet" href="workbench-tabs.css">
+<script src="workbench-tabs.js" defer></script>
+<script src="diagnostic-tabs.js" defer></script>
 <script src="diagnostic-design-p2.js" defer></script>
 <script src="diagnostic-design-run.js" defer></script>
 <script src="mechanism-example.js" defer></script>
 <script src="diagnostic-design.js" defer></script>
+<script src="diagnostic-cases.js" defer></script>
 </head>
 <body>
 <main class="dd-shell">
-<header class="dd-header"><div><p class="dd-kicker">AAS / 传统故障检测</p><h1>设计异常检测算法</h1><p>导入设备遥测，核对参量和正常时段后，即可比较异常检测方案。</p></div><a class="dd-link" href="/" target="_top">返回首页</a></header>
-<div class="dd-steps" aria-label="当前流程"><span class="active">1　导入遥测</span><span id="step2">2　确认机理与参量</span><span id="step3">3　审查并冻结</span></div>
-<p class="dd-boundary">仅用于地面离线设计和历史数据分析，不连接在轨控制系统，不自动取得上线资格。</p>
+<header class="dd-header"><div><p class="dd-kicker">AAS / 诊断工作台</p><h1>遥测异常检测与回放</h1><p>用正常遥测训练检测算法，比较误报与漏报，再回放新数据。</p></div><a class="dd-link" href="/" target="_top">返回首页</a></header>
+<div class="wb-step-tabs" id="detectionTabs" role="tablist" aria-label="检测步骤">
+<button type="button" role="tab" id="dd-tab-import" data-tab="import" aria-controls="dd-panel-import" aria-selected="true">导入遥测</button>
+<button type="button" role="tab" id="dd-tab-configure" data-tab="configure" aria-controls="dd-panel-configure" disabled title="先检查遥测文件" aria-selected="false" tabindex="-1">检测设置</button>
+<button type="button" role="tab" id="dd-tab-review" data-tab="review" aria-controls="dd-panel-review" disabled title="先在检测设置中审查数据" aria-selected="false" tabindex="-1">数据审查</button>
+<button type="button" role="tab" id="dd-tab-compare" data-tab="compare" aria-controls="dd-panel-compare" disabled title="先冻结数据方案或打开已存项目" aria-selected="false" tabindex="-1">算法比较</button>
+<button type="button" role="tab" id="dd-tab-replay" data-tab="replay" aria-controls="dd-panel-replay" disabled title="先锁定检测算法并检验留出时段" aria-selected="false" tabindex="-1">历史回放</button>
+<button type="button" role="tab" id="dd-tab-projects" data-tab="projects" aria-controls="dd-panel-projects" aria-selected="false" tabindex="-1">已存项目</button>
+</div>
+<div id="caseFeedback" class="dd-case-feedback" hidden><span id="caseStatus" role="status" aria-live="polite"></span> <button type="button" id="caseRecover" hidden></button></div>
+<div id="dd-panel-import" role="tabpanel" aria-labelledby="dd-tab-import" tabindex="0">
 <section class="dd-panel" aria-label="开始使用" style="margin-top:12px">
-<div class="dd-section-head"><h2>开始使用</h2><a href="#projects" class="dd-link">打开已有项目</a></div>
-<p>还没有遥测文件？先打开<a id="mechanismRouteLink" class="dd-link" href="index.html#mechanism-workbench" target="_top">机理诊断规划</a>，从设备资料生成审核计划和数据需求。</p>
-<p id="telemetryExampleRow"><a id="telemetryExampleDownload" class="dd-link" href="diagnostic-design-example.csv" download="diagnostic-design-example.csv">下载示例遥测</a> <span id="telemetryExampleKind">飞轮练习（合成数据）</span></p>
+<div class="dd-section-head"><h2>开始使用</h2><button type="button" data-detection-tab="projects">打开已有项目</button></div>
+<div id="detectionCases" class="dd-case">
+<label for="detectionCase">试用内置案例</label>
+<select id="detectionCase"><option value="wheel">飞轮温度异常 · 合成遥测</option><option value="rig">液压台架流量 · 公开实测</option></select>
+<p id="caseDescription">用 480 行转速和温度记录比较三种检测算法，查看各自的误报和漏报。</p>
+<button id="runFlywheelCase" class="primary" type="button">运行案例并查看结果</button>
+<button id="loadFlywheelCase" type="button">用案例试用机理助手</button>
+<p class="dd-note">运行时采用案例的参量和已知正常时段，在本机保存示例项目。</p>
+<a id="caseNewWorkspace" class="dd-link" href="index.html#diagnostic-design" target="_blank" rel="noopener" hidden>在新窗口试用案例</a>
+</div>
+<p>还没有遥测文件？先打开<a id="mechanismRouteLink" class="dd-link" href="index.html#mechanism-workbench" target="_top">机理分析与观测规划</a>，从设备资料梳理可能原因和观测需求。</p>
+<details id="caseFileHelp"><summary>下载案例文件与填写说明</summary>
+<p id="telemetryExampleRow"><a id="telemetryExampleDownload" class="dd-link" href="diagnostic-design-example.csv" download="diagnostic-design-example.csv">下载示例遥测</a> <span id="telemetryExampleKind">飞轮练习（合成数据）</span> <a id="telemetryReplayDownload" class="dd-link" hidden>下载回放数据</a></p>
 <p id="telemetryExampleHelp" class="dd-note">飞轮练习使用 rw_speed（rpm）和 rw_temp（°C）。时间选 time_s，工况选 mode，异常标签选 label，隔离 2 秒。</p>
+</details>
 </section>
 <section class="dd-panel" id="mechanismPrefillPanel" hidden>
-<h2>从机理规划继续</h2><p id="mechanismPrefillSummary"></p>
-<p class="dd-note" id="mechanismPrefillNote">本次从旧版工作台临时带入了设备和参量。先检查遥测文件，再核对单位和正常时段。如需将比较结果存回原项目，请从已保存的机理项目重新进入。</p>
+<h2>从「机理分析与观测规划」继续</h2><p id="mechanismPrefillSummary"></p>
+<p class="dd-note" id="mechanismPrefillNote">本次从旧版工作台临时带入了设备和参量。先检查遥测文件，再核对单位和正常时段。如需将比较结果存回原项目，请从已保存的机理分析项目重新进入。</p>
+<button type="button" id="loadProjectTelemetry" hidden>载入本项目配套遥测</button>
 <button type="button" id="applyMechanismPrefill" disabled>带入已审核参量</button><button type="button" id="discardMechanismPrefill">取消交接</button>
-<button type="button" id="returnToMechanismProject" hidden>返回机理诊断项目</button>
+<button type="button" id="returnToMechanismProject" hidden>返回机理分析项目</button>
 <a id="savedSourceReport" class="dd-link" target="_blank" rel="noopener" hidden>查看此项目已保存的检测报告</a>
 <p id="mechanismPrefillStatus" role="status" aria-live="polite"></p>
 </section>
 <section class="dd-panel" aria-labelledby="uploadTitle">
-<h2 id="uploadTitle">1. 导入历史遥测</h2>
+<h2 id="uploadTitle">导入自己的遥测</h2>
 <p>同一设备、同一连续采集时段。支持 CSV / Excel (.xlsx)，最大 8 MB、50,000 行。必须有真实时间列。</p>
 <details class="dd-result-note" id="measuredExample"><summary>查看真实遥测的表格格式</summary>
 <p>每行一个采样时刻，每个测点一列。液压台架示例中，time_s 是周期内的秒数，FS1、FS2 是流量（L/min），state_label 是整个周期的工况标签。</p>
@@ -43,10 +67,14 @@
 <p id="fileStatus" role="status" aria-live="polite"></p>
 <div id="preview" hidden><h3>原始数据预览</h3><div class="dd-table-scroll"><table id="previewTable"></table></div></div>
 </section>
+<button type="button" class="dd-step-action" data-detection-tab="configure" disabled>继续检测设置</button>
+</div>
+<div id="dd-panel-configure" role="tabpanel" aria-labelledby="dd-tab-configure" tabindex="0" hidden>
 <form id="config" hidden>
 <section class="dd-panel">
-<h2>2. 告诉系统检测什么</h2>
-<div class="dd-grid"><label>设备标识<input id="equipment" required maxlength="120" placeholder="例：卫星 A / 1 号飞轮"></label><label>任务类型<input value="异常检测（正常行为学习）" readonly></label></div>
+<div class="dd-section-head"><h2>检测对象与参量</h2><button type="button" data-detection-tab="import">查看文件</button></div>
+<p id="draftFileInfo" class="dd-note"></p>
+<label>设备标识<input id="equipment" required maxlength="120" placeholder="例：卫星 A / 1 号飞轮"></label>
 <label>检测需求<textarea id="goal" required maxlength="1200" rows="3" placeholder="例：区分正常姿态机动与飞轮异常，避免机动期间误报。"></textarea></label>
 <label>设备机理与正常工况<textarea id="mechanism" required maxlength="2400" rows="5" placeholder="例：飞轮转速受指令力矩影响；温度随负载变化；姿态机动期间允许快速变化。请说明可能的异常和已知正常工况。"></textarea></label>
 <p class="dd-note">保留你确认的机理原文。请确认可观测参量和机理关系；系统不会把文字描述直接当成物理定律。</p>
@@ -55,32 +83,31 @@
 <p class="dd-note">隔离间隔由维护人员根据设备响应、采样间隔及相关性确认。当前默认建议 1 秒，仅供检查，不能证明独立性。</p>
 <div class="dd-table-scroll"><table><thead><tr><th>用于检测</th><th>原始参量</th><th>有效数值</th><th>缺测 / 非数值</th><th>工程单位</th></tr></thead><tbody id="channels"></tbody></table></div>
 <label class="dd-check"><input id="observable" type="checkbox" required>我确认选中的是检测时能够实际获得的遥测/命令，不含故障真值、未来数据或仿真内部状态。</label>
-<h3>机理理解助手（可选）</h3>
-<details id="documentRetrieval" class="dd-result-note">
-<summary>从设备资料查找机理依据（可选）</summary>
-<p class="dd-note">粘贴已获授权的设备说明或机理章节（最多 40000 字）。本机检索，不调用模型；请核对完整资料的适用范围、例外和版本，再自行填写机理说明。检索结果不会自动进入规划或模型。</p>
-<label>技术资料原文<textarea id="documentText" maxlength="40000" rows="6" placeholder="请保留段落、限制条件及原文。不要粘贴遥测数据或账号凭据。"></textarea></label>
+<details id="mechanismAssistant" class="dd-assistant">
+<summary>机理助手 · 检查参量关系（可选）</summary>
+<div id="plannerPanel">
+<p id="plannerIntro">用已填写的机理说明，检查哪些参量适合一起用于检测。</p>
+<label id="plannerCloudWrap" class="dd-check" hidden><input id="plannerCloudConsent" type="checkbox">我已获授权，允许本次向已配置的云端模型发送机理文本、检索到的原文片段及参量信息。</label>
+<button id="plannerAsk" type="button" class="primary" disabled>检查参量关系</button>
+<p id="plannerStatus" role="status" aria-live="polite"></p>
+<div id="plannerResults" hidden><div id="plannerQuestions"></div><div id="plannerCandidates"></div></div>
+</div>
+<details id="documentRetrieval">
+<summary>从设备资料查找依据</summary>
+<label>技术资料原文<textarea id="documentText" maxlength="40000" rows="4" placeholder="粘贴已获授权的设备说明，保留适用条件和例外。"></textarea></label>
 <label class="dd-check"><input id="documentAuthorized" type="checkbox">我有权在本机服务处理这些资料</label>
-<button id="documentSearch" type="button">按当前检测需求查找原文</button>
-<button id="documentPlan" type="button">从全文提取候选机理与诊断任务</button>
-<p class="dd-note">全文抽取仅支持同时刻跟踪与线性响应关系；遇到限制条件、参量歧义或不支持的机理时停止。候选仅供审核，不直接绑定执行许可。</p>
+<button id="documentSearch" type="button">按检测需求查找原文</button>
+<button id="documentPlan" type="button">从全文提取参量关系</button>
+<button id="documentHypothesisExpand" type="button" disabled>从原文查找可能原因</button>
+<button id="hypothesisExpand" type="button" hidden disabled>请模型补充可能原因</button>
 <p id="documentStatus" role="status" aria-live="polite"></p>
 <div id="documentResults"></div>
-</details>
-<div id="plannerPanel" class="dd-result-note">
-<p id="plannerAvailability" role="status">正在检查机理助手配置…</p>
-<p class="dd-note">仅使用上方机理与需求、已选参量名称和单位、工况列名称。不发送原始遥测行、标签或留出数据。建议必须经你确认，不能自动执行或控制卫星。</p>
-<label id="plannerCloudWrap" class="dd-check" hidden><input id="plannerCloudConsent" type="checkbox">本次允许向配置的云端模型发送机理文本或检索到的原文片段及参量元数据；我已获得资料传输授权。</label>
-<button id="plannerAsk" type="button" disabled>理解机理并建议方案</button>
-<button id="hypothesisExpand" type="button" disabled>请模型补充可能原因</button>
-<button id="documentHypothesisExpand" type="button" disabled>从原文查找可能原因</button>
-<p class="dd-note">现有关系不足时使用。资料先在本机提取明确的输入、响应、机理族和限制条件；不确定时要求补充证据。此步骤不调用模型。自由文本模型扩展仍保留为实验入口。</p>
+<p id="hypothesisStatus" role="status" aria-live="polite"></p>
 <div id="hypothesisResults" hidden></div>
-<p id="plannerStatus" role="status" aria-live="polite"></p>
-<div id="plannerResults" hidden><div id="plannerCandidates"></div><div id="plannerQuestions"></div><p id="plannerUsage" class="dd-note"></p></div>
-</div>
+</details>
+<details id="assistantSimulationTools"><summary>使用已有离线仿真证据</summary>
 <details id="activeDiscovery" class="dd-result-note">
-<summary>机理仍有歧义？使用离线仿真证据（可选）</summary>
+<summary>评估现有观测与下一步观测</summary>
 <p class="dd-note">仅接受已准备好的 AAS 主动机理发现 JSON（最多 2 MB）：候选粒子、仿真样本与已获取的离线观测。不会读取当前遥测或留出集，不会执行实验，不会自动修改已确认机理。需安装可选 DOR/ISGN 运行组件。</p>
 <p class="dd-note"><a href="active-discovery-synthetic-example.json" download>下载合成仿真示例 JSON</a>（仅用于学习和功能验证，不是设备数据）。</p>
 <label>离线仿真证据文件<input id="activeDiscoveryFile" type="file" accept=".json,application/json"></label>
@@ -90,7 +117,7 @@
 <div id="activeDiscoveryResults"></div>
 </details>
 <details id="laggedSolver" class="dd-result-note">
-<summary>把候选滞后机理转成仿真模型并规划下一证据（可选）</summary>
+<summary>拟合滞后响应</summary>
 <p class="dd-note">当前仅支持一阶稳定 ARX 动态响应与整数采样滞后。需要已审核的 lagged_response 候选、原文证据、至少 3 组正常仿真训练序列和 4 组不同 scenario_id 的验证场景。验证按完整场景隔离、按时间顺序自由递推，不随机打散采样点；验证数据只用于比较模型，不进入参数拟合或 ISGN 后验。不得包含最终留出、故障标签或隐藏真值。系统不会执行实验或修改当前冻结方案。</p>
 <p class="dd-note"><a href="lagged-solver-synthetic-example.json" download>下载滞后响应合成示例 JSON</a>（仅用于功能验证，不是设备数据）。</p>
 <label>候选机理与正常仿真序列 JSON<input id="laggedSolverFile" type="file" accept=".json,application/json"></label>
@@ -100,7 +127,7 @@
 <div id="laggedSolverResults"></div>
 </details>
 <details id="saturationSolver" class="dd-result-note">
-<summary>把候选饱和机理转成静态非线性模型并规划下一证据（可选）</summary>
+<summary>拟合双侧饱和</summary>
 <p class="dd-note">当前只支持单输入/单响应、静态记忆无关、双侧硬饱和且中间区间为线性响应的模型 y=b+g·clip(u,L,U)。需要至少 6 组正常仿真升/降程训练场景、8 组独立验证场景，以及 2 组独立升/降程校准回放。验证场景不参与拟合或 ISGN 后验。单侧饱和、死区、滞回、动态滞后和工况切换不由此模型解释；方向不一致时系统拒绝作出静态饱和结论。</p>
 <p class="dd-note"><a href="saturation-solver-synthetic-example.json" download>下载双侧饱和合成示例 JSON</a>（仅用于功能验证，不是设备数据）。</p>
 <label>候选饱和机理与升/降程仿真 JSON<input id="saturationSolverFile" type="file" accept=".json,application/json"></label>
@@ -110,7 +137,7 @@
 <div id="saturationSolverResults"></div>
 </details>
 <details id="modelPortfolio" class="dd-result-note">
-<summary>联合比较动态滞后与饱和机理，并规划区分性证据（进阶）</summary>
+<summary>比较滞后与饱和两种解释</summary>
 <p class="dd-note">将一阶 ARX 滞后模型与静态双侧饱和模型放入同一 ISGN 粒子库，只执行一次 DOR/ISGN 联合规划。两个候选必须使用相同输入/响应通道、训练场景、验证场景和校准回放。至少 8 组升/降程正常训练场景、8 组独立验证场景、2 组独立校准回放及 至少 2 个未观测候选仿真实验；建议提供快/慢升程和降程扫频，让静态饱和与动态滞后产生可比较的预测差异。若某一模型不满足自身数据合同，会明确弃权，另一模型仍可独立进入规划。联合结果不是物理机理认证，也不会执行实验或修改冻结方案。</p>
 <p class="dd-note"><a href="model-portfolio-synthetic-example.json" download>下载联合机理合成示例 JSON</a>（仅用于软件验证，不是设备数据）。</p>
 <label>两个候选机理与共享正常仿真数据 JSON<input id="modelPortfolioFile" type="file" accept=".json,application/json"></label>
@@ -119,40 +146,48 @@
 <p id="modelPortfolioStatus" role="status" aria-live="polite"></p>
 <div id="modelPortfolioResults"></div>
 </details>
+</details>
+<details id="plannerDiagnostics"><summary>运行详情</summary>
+<p id="plannerAvailability">正在检查机理助手配置…</p>
+<p id="plannerUsage" class="dd-note"></p>
+<p class="dd-note">助手只读取设备说明、检测需求与参量信息。采用建议后，还需核对关系并手动确认。</p>
+</details>
+</details>
 <h3>让设备机理参与检测（可选）</h3>
 <p class="dd-note">可采用助手建议，或手动从已选参量中确认一条同时刻关系。暂不支持只适用部分工况或有动态滞后的关系。若不能确认，请保留仅数据驱动检测。</p>
 <label>关系类型<select id="relationKind"><option value="">不使用机理候选</option><option value="tracking_difference">指令与测量应该接近（同单位）</option><option value="affine_response">响应随输入变化（从正常数据学习）</option></select></label>
-<div id="relationFields" hidden><div class="dd-grid"><label>输入 / 指令参量<select id="relationDriver"></select></label><label>响应 / 测量参量<select id="relationResponse"></select></label></div><p id="relationExplanation" class="dd-note"></p><label class="dd-check"><input id="relationConfirmed" type="checkbox">我确认上述关系适用于正常运行的同时刻数据，并已核对单位。若存在明显动态滞后，不选择该关系。</label></div>
+<div id="relationFields" hidden><div class="dd-grid"><label>输入 / 指令参量<select id="relationDriver"></select></label><label>响应 / 测量参量<select id="relationResponse"></select></label></div><p id="relationExplanation" class="dd-note"></p><label class="dd-check"><input id="relationConfirmed" type="checkbox">我确认上述关系适用于正常运行的同时刻数据，并已核对单位。若存在明显动态滞后，不选择该关系。</label></div><div id="relationStaleNotice" class="dd-result-note" hidden><p>设备机理说明已修改，之前确认的参量关系已撤销。请重新检查关系，或不使用机理关系继续检测。</p><button type="button" id="skipStaleRelation">暂不使用这条关系，继续检测</button></div>
 <p id="plannerApplied" class="dd-note" hidden></p>
 <button type="submit" class="primary" id="audit">审查数据与建议划分</button>
 </section>
 </form>
+</div>
+<div id="dd-panel-review" role="tabpanel" aria-labelledby="dd-tab-review" tabindex="0" hidden>
 <section class="dd-panel" id="auditPanel" hidden>
-<h2>3. 审查并冻结数据方案</h2>
+<h2>核对数据划分</h2>
 <p id="auditSummary" role="status"></p><p class="dd-note">训练：学习正常行为；校准：确定报警参考；开发验证：比较实际效果；最终留出：选定方案后才用于独立时间段检验。</p>
 <div class="dd-table-scroll"><table><thead><tr><th>用途</th><th>数据行</th><th>起止时间</th><th>正常 / 异常 / 未知</th><th>隔离排除</th></tr></thead><tbody id="roleRows"></tbody></table></div>
 <div id="messages" aria-live="polite"></div>
 <label class="dd-check"><input id="normalConfirmed" type="checkbox">我已核实训练、校准时段为可信正常运行；理解时间隔离不代表统计独立。</label>
 <button id="freeze" class="primary" disabled>冻结数据方案</button>
 <p id="freezeStatus" role="status" aria-live="polite"></p>
+<button type="button" data-detection-tab="configure">返回修改检测设置</button>
 </section>
-<section class="dd-panel">
-<div class="dd-section-head"><h2>我的设计项目</h2><button id="refresh" class="secondary">刷新</button></div>
-<p>保存在当前 AAS 独立 CSV 工作区中，未写入历史库。冻结不等于训练完成。</p>
-<div id="projects" aria-live="polite">正在读取…</div><div id="savedDetail" hidden></div>
-</section>
+</div>
+<div id="dd-panel-compare" role="tabpanel" aria-labelledby="dd-tab-compare" tabindex="0" hidden>
 <section id="designRunPanel" class="dd-panel" hidden>
-  <h2>4. 自动设计异常检测算法</h2>
+  <h2>比较异常检测算法</h2>
+  <p id="comparisonFileInfo" class="dd-note"></p>
   <p id="designRuntime" role="status"></p>
   <p>对可信正常遥测进行建模。系统自动比较候选、按工况校准并处理不确定性。人工确认的关系可生成残差候选，与原始统计候选对照；不读取最终留出做模型评分。</p>
-  <button id="designStart" class="primary" disabled>自动设计异常检测算法</button>
+  <button id="designStart" class="primary" disabled>训练并比较检测算法</button>
   <button id="designCancel" hidden>取消任务</button>
   <p id="designProgress" role="status" aria-live="polite"></p>
   <div id="designReport" hidden>
     <h3>开发验证结果</h3>
     <p class="dd-note">仅在开发验证有充分标签和一致判定范围、存在唯一优势时推荐后续检验；DOR 在候选不一致或工况参考不足时保留未决。统计单位为遥测行，不是独立故障事件。</p>
     <div class="dd-result-note"><strong>本轮推荐</strong><p id="designRecommendation"></p></div><div id="mechanismReceipt" class="dd-note"></div>
-    <div class="dd-table-scroll"><table><thead><tr><th>诊断方案</th><th>判定覆盖率</th><th>误报</th><th>漏报</th><th>未决（异常）</th><th>拟合 / 评分秒数</th><th>可用工况参考</th></tr></thead><tbody id="designMetrics"></tbody></table></div>
+    <div class="dd-table-scroll"><table><thead><tr><th>检测方案</th><th>判定覆盖率</th><th>误报</th><th>漏报</th><th>未决（异常）</th><th>拟合 / 评分秒数</th><th>可用工况参考</th></tr></thead><tbody id="designMetrics"></tbody></table></div>
     <h3>开发验证参考曲线</h3>
     <label>查看候选（仅查看，不改变设计）<select id="designTraceChoice"></select></label>
     <p class="dd-note">经验 p 值越小，越偏离相应工况下的正常参考；虚线为 0.10。空白区间表示没有可用参考。不是故障概率。</p>
@@ -161,15 +196,15 @@
     <div id="designWarnings"></div>
     <p id="designProvenance" class="dd-note"></p>
     <section id="projectDetectionPanel" class="dd-result-note" hidden>
-      <h3 id="projectDetectionTitle">关联机理诊断项目</h3>
+      <h3 id="projectDetectionTitle">关联机理分析项目</h3>
       <p id="projectDetectionStatus" role="status" aria-live="polite"></p>
       <button type="button" id="attachProjectDetection" disabled>将开发验证比较保存到项目</button>
-      <button type="button" id="returnToReportProject">返回机理诊断项目</button>
+      <button type="button" id="returnToReportProject">返回机理分析项目</button>
     </section>
   </div>
 </section>
 <section id="frozenPanel" class="dd-panel" hidden>
-  <h2>5. 保存算法与检验未用时段</h2>
+  <h2>锁定算法并检验留出时段</h2>
   <p id="frozenAvailability" role="status"></p>
   <div id="frozenControls" hidden>
     <label>待检验的已保存方案<select id="finalCandidate"></select></label>
@@ -178,6 +213,13 @@
     <button id="finalStart" class="primary" disabled>锁定并检验最终留出</button>
     <p id="frozenProgress" role="status" aria-live="polite"></p>
     <button id="frozenCancel" hidden>取消当前任务</button>
+    <button type="button" class="dd-step-action" data-detection-tab="replay" disabled>查看留出结果并回放遥测</button>
+  </div>
+</section>
+<details id="frozenProjectInfo" class="dd-panel"><summary>查看已冻结的数据方案</summary><div id="savedDetail" hidden></div></details>
+</div>
+<div id="dd-panel-replay" role="tabpanel" aria-labelledby="dd-tab-replay" tabindex="0" hidden>
+<section id="replayPanel" class="dd-panel" hidden>
     <div id="finalReport" hidden>
       <h3>最终留出检验结果</h3>
       <p id="finalSummary"></p>
@@ -185,23 +227,31 @@
       <a id="exportFrozenModel" class="dd-link" download>下载冻结模型 ZIP</a>
       <p class="dd-note">模型包仅含数值参数、校准参考与来源/指标说明，不含原始遥测文件或可执行代码。请保管好派生数据。当前不支持导入外部模型包。</p>
     </div>
-  </div>
-</section>
-<section id="replayPanel" class="dd-panel" hidden>
-  <h2>6. 用已保存的算法检测新遥测</h2>
+  <h2>回放新遥测</h2>
   <p>使用已锁定的模型及原校准参考，不重新训练。不计算新文件的监督性能；工况未覆盖时保留未决。</p>
   <p id="replaySchema" class="dd-note"></p>
-  <label>选择遥测 CSV / Excel（最多5000行、8 MB）<input id="replayFile" type="file" accept=".csv,.xlsx"></label>
+  <button id="loadRigReplay" type="button" hidden>载入台架降压周期（600 行）</button>
+<p id="caseReplayStatus" class="dd-note" role="status" aria-live="polite"></p>
+<label>选择遥测 CSV / Excel（最多5000行、8 MB）<input id="replayFile" type="file" accept=".csv,.xlsx"></label>
   <label id="replaySheetWrap" hidden>Excel 工作表（仅单表时可留空）<input id="replaySheet" maxlength="128"></label>
   <label class="dd-check"><input id="replayConfirm" type="checkbox">确认同一设备、相同参量名称、单位、时间单位和工况含义；仅离线回放。</label>
   <button id="replayStart" class="primary" disabled>开始历史回放</button>
+  <button id="replayCancel" type="button" hidden>取消回放任务</button>
   <p id="replayProgress" role="status" aria-live="polite"></p>
   <h3>回放记录</h3><div id="replayList"></div>
   <div id="replayReport" hidden>
-    <p id="replaySummary"></p><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a>
-    <div class="dd-table-scroll"><table><thead><tr><th>时间</th><th>异常分数</th><th>参考 p 值</th><th>判定</th></tr></thead><tbody id="replayRows"></tbody></table></div>
+    <p id="replaySummary"></p><p id="replayFirstAlarm" class="dd-note" role="status"></p><div id="replayRowFilters" class="dd-replay-filters" hidden><span id="replayFilterCount" role="status" class="dd-note"></span><button type="button" data-replay-filter="all" aria-pressed="true">全部（前30行）</button><button type="button" data-replay-filter="alarm" aria-pressed="false">只看报警</button><button type="button" data-replay-filter="unresolved" aria-pressed="false">只看未决</button><button type="button" id="jumpFirstAlarm">跳到首个报警</button><a id="exportReplay" class="dd-link" download>下载全部回放判定 CSV</a></div>
+    <div class="dd-table-scroll" id="replayTableWrap"><table><thead><tr><th>时间</th><th>异常分数</th><th>参考 p 值</th><th>判定</th></tr></thead><tbody id="replayRows"></tbody></table></div>
     <p class="dd-note">界面显示前30行；下载文件包含全部结果。未决不等于正常，经验 p 值不是故障概率。</p>
   </div>
 </section>
+</div>
+<div id="dd-panel-projects" role="tabpanel" aria-labelledby="dd-tab-projects" tabindex="0" hidden>
+<section class="dd-panel">
+<div class="dd-section-head"><h2>我的设计项目</h2><button id="refresh" class="secondary">刷新</button></div>
+<p>保存在当前 AAS 独立 CSV 工作区中，未写入历史库。冻结不等于训练完成。</p>
+<div id="projects" aria-live="polite">正在读取…</div>
+</section>
+</div>
 </main>
 </body></html>

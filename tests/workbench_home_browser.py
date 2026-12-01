@@ -12,8 +12,10 @@ def test_home_routes_login_and_compact_navigation(tmp_path):
         page.goto(url + "/")
         first = page.locator('.task-entry[data-module="diagnostic-design"]')
         second = page.locator('.task-entry[data-module="mechanism-workbench"]')
-        expect(first).to_contain_text('传统故障检测')
-        expect(second).to_contain_text('智能诊断')
+        expect(first).to_contain_text('遥测异常检测与回放')
+        expect(second).to_contain_text('机理分析与观测规划')
+        for key, label in (("diagnostic-design", "遥测异常检测与回放"), ("mechanism-workbench", "机理分析与观测规划")):
+            expect(page.locator(f'.module-card[data-module="{key}"] strong')).to_have_text(label)
         for task in (first, second):
             expect(task).to_be_in_viewport()
         second.click()
@@ -24,6 +26,9 @@ def test_home_routes_login_and_compact_navigation(tmp_path):
         page.locator("#loginSubmit").click()
         expect(page).to_have_url(url + "/index.html#mechanism-workbench")
         frame = page.frame_locator("#workspace")
+        expect(page.locator("#crumbCurrent")).to_have_text("机理分析与观测规划")
+        expect(frame.get_by_role("heading", level=1, name="机理分析与观测规划", exact=True)).to_be_visible()
+        assert page.frame(url=url + "/mechanism-workbench.html").title() == "机理分析与观测规划 · AAS"
         expect(frame.locator("#projectHeading")).to_be_visible()
         expect(page.locator("#wbDbStatus")).to_be_hidden()
 
@@ -35,8 +40,11 @@ def test_home_routes_login_and_compact_navigation(tmp_path):
         expect(menu).to_be_focused()
         expect(page.locator("#workbenchSidebar")).to_be_hidden()
         menu.click()
-        expect(page.locator("#nav").get_by_role("link", name="智能诊断", exact=True)).to_be_visible()
-        page.locator("#nav").get_by_role("link", name="传统故障检测", exact=True).click()
+        expect(page.locator("#nav").get_by_role("link", name="机理分析与观测规划", exact=True)).to_be_visible()
+        page.locator("#nav").get_by_role("link", name="遥测异常检测与回放", exact=True).click()
+        expect(page.locator("#crumbCurrent")).to_have_text("遥测异常检测与回放")
+        expect(frame.get_by_role("heading", level=1, name="遥测异常检测与回放", exact=True)).to_be_visible()
+        assert page.frame(url=url + "/diagnostic-design.html").title() == "遥测异常检测与回放 · AAS"
         expect(frame.locator("#uploadTitle")).to_be_visible()
         expect(page.locator("#workbenchSidebar")).to_be_hidden()
         expect(page.locator("#wbDbStatus")).to_be_hidden()
@@ -61,7 +69,7 @@ def test_only_local_project_routes_are_restored(tmp_path):
         route = "diagnostic-design?source=" + project + "&revision=2"
         page.goto(url + "/index.html#" + route)
         expect(page.locator("#authForm")).to_be_visible()
-        expect(page.locator('#accessDesc')).to_contain_text('传统故障检测')
+        expect(page.locator('#accessDesc')).to_contain_text('遥测异常检测与回放')
         page.locator("#loginUser").fill("route-test")
         page.locator("#loginPassword").fill("Local-fixture-123")
         page.locator("#loginSubmit").click()
@@ -102,7 +110,7 @@ def test_back_can_keep_then_leave_an_unsaved_project_detection(tmp_path, monkeyp
         expect(frame.locator("#mechanismPrefillSummary")).to_contain_text("response_y")
         frame.locator("#file").set_input_files({"name": "unsaved.csv", "mimeType": "text/csv",
                                                "buffer": b"time,command_u,response_y\n0,1,2\n"})
-        for keep, route, active in ((True, detection, "传统故障检测"), (False, mechanism, "智能诊断")):
+        for keep, route, active in ((True, detection, "遥测异常检测与回放"), (False, mechanism, "机理分析与观测规划")):
             def decide(dialog):
                 assert dialog.type == "confirm" and "尚未保存" in dialog.message
                 dialog.dismiss() if keep else dialog.accept()

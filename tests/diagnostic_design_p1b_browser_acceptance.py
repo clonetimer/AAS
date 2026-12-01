@@ -47,6 +47,7 @@ def test_p1b_confirmed_relation_browser(tmp_path):
         assert r['mechanism_compiled'] and not r['final_scored']
         page.reload(wait_until='domcontentloaded')
         expect(f.locator('#projects')).to_contain_text('机理验证夹具',timeout=15000)
+        f.locator('#dd-tab-projects').click()
         f.get_by_role('button',name='查看',exact=True).click()
         expect(f.locator('#mechanismReceipt')).to_contain_text('训练拟合 R²',timeout=15000)
         assert not errors,errors

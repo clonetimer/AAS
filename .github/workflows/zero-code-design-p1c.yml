@@ -29,6 +29,10 @@ on:
       - 'tests/test_p1c_workbench_projects.py'
       - 'tests/test_p1c_project_detection.py'
       - 'tests/workbench_project_browser.py'
+      - 'tests/diagnostic_cases_browser.py'
+      - 'web/visualization/diagnostic-cases.js'
+      - 'web/visualization/diagnostic-tabs.js'
+      - 'web/visualization/workbench-tabs.*'
       - 'tests/diagnostic_project_flow.py'
       - 'tests/workbench_home_browser.py'
       - 'web/visualization/workbench.css'
@@ -243,7 +247,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pytest -q tests/workbench_home_browser.py tests/mechanism_workbench_browser.py tests/workbench_autogen_browser.py tests/workbench_project_browser.py tests/diagnostic_mechanism_planner_browser.py tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
+          python -m pytest -q tests/workbench_home_browser.py tests/diagnostic_cases_browser.py tests/mechanism_workbench_browser.py tests/workbench_autogen_browser.py tests/workbench_project_browser.py tests/diagnostic_mechanism_planner_browser.py tests/diagnostic_design_p2a_browser_acceptance.py tests/diagnostic_design_p1b_browser_acceptance.py tests/diagnostic_design_p1_browser_acceptance.py tests/diagnostic_design_browser_acceptance.py 2>&1 | tee evidence/browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
