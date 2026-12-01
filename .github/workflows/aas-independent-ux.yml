@@ -1,5 +1,6 @@
 name: AAS independent first-use UX regression
 on:
+  workflow_call:
   pull_request:
     branches: [main]
     paths:
