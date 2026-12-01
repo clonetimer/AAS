@@ -46,6 +46,9 @@ def test_selected_case_download_help_matches_case(tmp_path):
 def test_mechanism_edit_invalidates_old_relation_with_clear_next_step(tmp_path):
     with ux_page(tmp_path) as (_, frame, _):
         frame.locator("#loadFlywheelCase").click()
+        expect(frame.locator("#dd-tab-configure")).to_have_attribute("aria-selected", "true", timeout=15000)
+        expect(frame.locator("#mechanismAssistant")).to_have_js_property("open", True, timeout=15000)
+        expect(frame.locator("#relationKind")).to_be_visible(timeout=15000)
         frame.locator("#relationKind").select_option("affine_response")
         frame.locator("#relationDriver").select_option("rw_speed")
         frame.locator("#relationResponse").select_option("rw_temp")
